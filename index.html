@@ -27,7 +27,6 @@
       --warn-bg: rgba(245, 158, 11, 0.14);
       --danger: #ef4444;
       --danger-bg: rgba(239, 68, 68, 0.14);
-      --purple: #a855f7;
       --radius: 14px;
       --radius-sm: 10px;
       --touch: 42px;
@@ -51,7 +50,7 @@
       overscroll-behavior-y: none;
     }
 
-    button, input, select {
+    button, input, select, textarea {
       font-family: inherit;
       color: inherit;
     }
@@ -153,6 +152,46 @@
     .muted { color: var(--text-muted); font-size: 13px; }
     .dim { color: var(--text-dim); font-size: 12px; }
 
+    /* Banner */
+    .nudge-banner {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 48px;
+    }
+
+    .warn-card {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .danger-card {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
     /* Week strip */
     .week-strip {
       display: grid;
@@ -188,6 +227,118 @@
     .day-btn.active .d-label { color: rgba(255, 255, 255, 0.85); }
     .day-btn.has-done .d-dot { background: var(--success); }
     .day-btn.active.has-done .d-dot { background: #fff; }
+
+    /* Calendar Grid */
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-cell {
+      min-height: 58px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      position: relative;
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+
+    .cal-cell.today {
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.4);
+    }
+
+    .cal-cell.selected {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--primary);
+    }
+
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .cal-cell.today .cal-day-num { color: #93c5fd; }
+
+    .cal-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex-wrap: wrap;
+      line-height: 1;
+    }
+
+    .cal-badge {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .cal-badge.faded { opacity: 0.4; }
+
+    .cal-missed-dot {
+      position: absolute;
+      top: -2px;
+      right: -3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      border: 1px solid var(--bg);
+    }
+
+    .cal-more {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .cal-set-chip {
+      min-height: 36px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cal-set-chip.done {
+      background: var(--success-bg);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
 
     /* Option bar */
     .option-row {
@@ -259,10 +410,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin: 14px 2px 8px;
+      margin: 12px 2px 8px;
       font-size: 14px;
       font-weight: 800;
       color: #cbd5e1;
+      gap: 8px;
     }
 
     /* Exercise card */
@@ -459,8 +611,10 @@
     .btn:active { opacity: 0.85; transform: scale(0.98); }
     .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn.success { background: var(--success); border-color: var(--success); color: #052e1e; }
+    .btn.warn { background: var(--warn-bg); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
     .btn.danger { background: var(--danger-bg); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
     .btn.sm { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+    .btn.xs { min-height: 36px; padding: 4px 8px; font-size: 12px; }
     .btn.block { width: 100%; }
 
     /* Checkable list item */
@@ -489,7 +643,7 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
 
-    .input, .select {
+    .input, .select, .textarea {
       width: 100%;
       min-height: var(--touch);
       padding: 8px 11px;
@@ -500,13 +654,139 @@
       outline: none;
     }
 
-    .input:focus, .select:focus { border-color: var(--primary); }
+    .textarea { min-height: 76px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
     .flex-row { display: flex; align-items: center; gap: 8px; }
     .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .flex-wrap { flex-wrap: wrap; }
+
+    /* Sub tabs & Item chips */
+    .sub-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-tab {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sub-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .sub-tab.add-chip {
+      border-style: dashed;
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+
+    /* RPE Grid */
+    .rpe-btn {
+      min-height: 40px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .rpe-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Plan Day Row */
+    .plan-day-row {
+      padding: 10px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .plan-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      min-height: 36px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .plan-chip-x {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* Volume comparison row */
+    .vol-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .vol-row.focus {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+    }
 
     /* Diet presets */
     .preset-grid {
@@ -543,6 +823,15 @@
       margin-bottom: 6px;
     }
 
+    /* SVG Chart box */
+    .chart-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+      margin: 10px 0;
+    }
+
     /* Timeline */
     .timeline-row {
       display: flex;
@@ -563,33 +852,6 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       margin-bottom: 8px;
-    }
-
-    /* Template editor tabs */
-    .sub-tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 10px;
-    }
-
-    .sub-tab {
-      min-height: 40px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-      color: var(--text-muted);
-    }
-
-    .sub-tab.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
     }
 
     .tpl-ex-row {
@@ -624,7 +886,7 @@
     .timer-time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: #93c5fd; }
     .timer-label { font-size: 11px; color: var(--text-muted); }
 
-    /* Bottom Navigation */
+    /* Bottom Navigation (6 Tabs) */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -643,7 +905,7 @@
       margin: 0 auto;
       height: 100%;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(6, 1fr);
     }
 
     .nav-btn {
@@ -653,12 +915,12 @@
       justify-content: center;
       gap: 2px;
       color: var(--text-dim);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       min-height: 48px;
     }
 
-    .nav-btn .nav-ico { font-size: 19px; line-height: 1.1; }
+    .nav-btn .nav-ico { font-size: 17px; line-height: 1.1; }
     .nav-btn.active { color: var(--primary); }
 
     /* Toast */
@@ -701,13 +963,30 @@
 
     .modal-box {
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       max-height: 88vh;
       overflow-y: auto;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
+    }
+
+    .scope-box {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .scope-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      font-size: 13px;
+      cursor: pointer;
     }
 
     .hidden { display: none !important; }
@@ -742,12 +1021,20 @@
     </div>
   </div>
 
-  <!-- Bottom Navigation -->
+  <!-- Bottom Navigation (6 Tabs) -->
   <nav class="bottom-nav">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-btn active" data-tab="workout">
         <span class="nav-ico">🏋️</span>
         <span>운동</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="plan">
+        <span class="nav-ico">📋</span>
+        <span>계획</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="calendar">
+        <span class="nav-ico">📅</span>
+        <span>달력</span>
       </button>
       <button type="button" class="nav-btn" data-tab="diet">
         <span class="nav-ico">🥗</span>
@@ -798,15 +1085,35 @@
         '발목 & 어깨 동적 스트레칭 (1분)'
       ];
 
-      const DEFAULT_MEAL_PRESETS = [
-        { name: '프로틴 쉐이크 (1스쿱)', kcal: 130, protein: 25 },
-        { name: '닭가슴살 도시락 + 현미밥', kcal: 520, protein: 42 },
-        { name: '돼지 안심/소 우둔 180g + 밥', kcal: 580, protein: 45 },
-        { name: '삶은 계란 3알', kcal: 230, protein: 19 },
-        { name: '그릭요거트 200g + 베리', kcal: 210, protein: 18 },
-        { name: '풋살 전후 바나나 + 이온음료', kcal: 300, protein: 2 },
-        { name: '편의점 닭가슴살 + 삼각김밥', kcal: 360, protein: 28 }
-      ];
+      function createDefaultMealPresets() {
+        return [
+          { id: 'mp_1', name: '프로틴 쉐이크 (1스쿱)', kcal: 130, protein: 25 },
+          { id: 'mp_2', name: '닭가슴살 도시락 + 현미밥', kcal: 520, protein: 42 },
+          { id: 'mp_3', name: '돼지 안심/소 우둔 180g + 밥', kcal: 580, protein: 45 },
+          { id: 'mp_4', name: '삶은 계란 3알', kcal: 230, protein: 19 },
+          { id: 'mp_5', name: '그릭요거트 200g + 베리', kcal: 210, protein: 18 },
+          { id: 'mp_6', name: '풋살 전후 바나나 + 이온음료', kcal: 300, protein: 2 },
+          { id: 'mp_7', name: '편의점 닭가슴살 + 삼각김밥', kcal: 360, protein: 28 }
+        ];
+      }
+
+      function createDefaultActivityTypes() {
+        return [
+          { id: 'weights', label: '웨이트', emoji: '💪', kind: 'sets', legLoad: 'low', extraKcal: 0 },
+          { id: 'futsal', label: '풋살', emoji: '⚽', kind: 'duration', legLoad: 'high', extraKcal: 300 },
+          { id: 'badminton', label: '배드민턴', emoji: '🏸', kind: 'duration', legLoad: 'mid', extraKcal: 200 },
+          { id: 'tennis', label: '테니스', emoji: '🎾', kind: 'duration', legLoad: 'mid', extraKcal: 200 }
+        ];
+      }
+
+      function createDefaultNutritionTargets() {
+        return {
+          rest:  { label: '휴식', kcal: 2200, carbs: 250, protein: 150, fat: 65 },
+          upper: { label: '웨이트(상체)', kcal: 2200, carbs: 250, protein: 150, fat: 65 },
+          lower: { label: '웨이트(하체)', kcal: 2200, carbs: 250, protein: 150, fat: 65 },
+          ball:  { label: '구기 활동', kcal: 2500, carbs: 325, protein: 150, fat: 65 }
+        };
+      }
 
       function createDefaultTemplates() {
         return {
@@ -857,7 +1164,8 @@
             6: [],
             0: [{ id: 'futsal', kind: 'activity', label: '풋살', emoji: '⚽' }]
           },
-          lowerVol70: false
+          lowerVol70: false,
+          exerciseOverrides: {}
         };
       }
 
@@ -869,6 +1177,8 @@
           targetWeightMax: 75,
           targetSmm: 35,
           targetBf: 15,
+          focusPart: 'chest',
+          nutritionTargets: createDefaultNutritionTargets(),
           timeline: [
             { id: 'tl_1', time: '18:00', text: '퇴근 (오후 3~4시 이후 카페인 금지)' },
             { id: 'tl_2', time: '18:30~19:00', text: '저지방 고단백 저녁 (소화 편한 메뉴)' },
@@ -884,10 +1194,13 @@
         return {
           version: 2,
           templates: createDefaultTemplates(),
+          activityTypes: createDefaultActivityTypes(),
+          mealPresets: createDefaultMealPresets(),
           weeklyPlans: {
             [mondayKey]: createDefaultWeekPlan()
           },
           dailyLogs: {},
+          bodyLogs: {},
           settings: createDefaultSettings()
         };
       }
@@ -913,6 +1226,12 @@
       function parseDateLocal(str) {
         const [y, m, d] = str.split('-').map(Number);
         return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateStr, delta) {
+        const d = parseDateLocal(dateStr);
+        d.setDate(d.getDate() + delta);
+        return formatDateLocal(d);
       }
 
       function getTodayStr() {
@@ -969,15 +1288,43 @@
         document.getElementById('modalBackdrop').classList.remove('show');
       }
 
-      /* ============ Storage & Migration ============ */
-      function migrateV1ToV2(rawV1) {
-        // Backup original raw v1 string before any conversion
-        if (!localStorage.getItem(STORAGE_KEY_V1_BACKUP)) {
-          try {
-            localStorage.setItem(STORAGE_KEY_V1_BACKUP, rawV1);
-          } catch (e) {
-            console.warn('v1 backup failed:', e);
+      /* ============ Storage, Migration & Normalization ============ */
+      function normalizeState(st) {
+        if (!st || typeof st !== 'object') return createInitialState();
+        if (!st.templates) st.templates = createDefaultTemplates();
+        if (!Array.isArray(st.activityTypes) || st.activityTypes.length === 0) {
+          st.activityTypes = createDefaultActivityTypes();
+        }
+        if (!Array.isArray(st.mealPresets)) {
+          st.mealPresets = createDefaultMealPresets();
+        }
+        if (!st.weeklyPlans) st.weeklyPlans = { [getMondayKey(getTodayStr())]: createDefaultWeekPlan() };
+        Object.keys(st.weeklyPlans).forEach(wk => {
+          if (!st.weeklyPlans[wk].exerciseOverrides) {
+            st.weeklyPlans[wk].exerciseOverrides = {};
           }
+        });
+        if (!st.dailyLogs) st.dailyLogs = {};
+        if (!st.bodyLogs || typeof st.bodyLogs !== 'object') st.bodyLogs = {};
+        if (!st.settings) st.settings = createDefaultSettings();
+        if (!st.settings.focusPart) st.settings.focusPart = 'chest';
+        if (!st.settings.nutritionTargets) {
+          st.settings.nutritionTargets = createDefaultNutritionTargets();
+        } else {
+          const defNT = createDefaultNutritionTargets();
+          ['rest', 'upper', 'lower', 'ball'].forEach(k => {
+            if (!st.settings.nutritionTargets[k]) st.settings.nutritionTargets[k] = defNT[k];
+          });
+        }
+        if (!Array.isArray(st.settings.timeline)) {
+          st.settings.timeline = createDefaultSettings().timeline;
+        }
+        return st;
+      }
+
+      function migrateV1ToV2(rawV1) {
+        if (!localStorage.getItem(STORAGE_KEY_V1_BACKUP)) {
+          try { localStorage.setItem(STORAGE_KEY_V1_BACKUP, rawV1); } catch (e) {}
         }
 
         const fresh = createInitialState();
@@ -987,12 +1334,9 @@
 
           const nameToIdMap = {};
           Object.values(fresh.templates).forEach(list => {
-            list.forEach(ex => {
-              nameToIdMap[ex.name] = ex.id;
-            });
+            list.forEach(ex => { nameToIdMap[ex.name] = ex.id; });
           });
 
-          // Migrate logs if present in common v1 shapes
           const oldLogs = old.logs || old.dailyLogs || old.history || {};
           if (oldLogs && typeof oldLogs === 'object') {
             Object.keys(oldLogs).forEach(dateKey => {
@@ -1002,7 +1346,9 @@
 
               const migratedLog = {
                 items: [],
+                extraItems: [],
                 exercises: {},
+                activityLogs: {},
                 warmupChecks: [],
                 cardioDone: Boolean(entry.cardioDone),
                 meals: Array.isArray(entry.meals) ? entry.meals.map((m, idx) => ({
@@ -1053,7 +1399,9 @@
               if (!fresh.dailyLogs[dateKey]) {
                 fresh.dailyLogs[dateKey] = {
                   items: [],
+                  extraItems: [],
                   exercises: {},
+                  activityLogs: {},
                   warmupChecks: [],
                   cardioDone: false,
                   meals: [],
@@ -1078,7 +1426,7 @@
         } catch (err) {
           console.warn('v1 parse/migration fallback:', err);
         }
-        return fresh;
+        return normalizeState(fresh);
       }
 
       function loadState() {
@@ -1087,11 +1435,11 @@
           try {
             const parsed = JSON.parse(rawV2);
             if (parsed && parsed.templates && parsed.weeklyPlans && parsed.dailyLogs && parsed.settings) {
-              return parsed;
+              const normalized = normalizeState(parsed);
+              saveState(normalized);
+              return normalized;
             }
-          } catch (e) {
-            console.warn('v2 parse error:', e);
-          }
+          } catch (e) {}
         }
         const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
         if (rawV1) {
@@ -1115,8 +1463,16 @@
       /* ============ App Runtime State ============ */
       let state = loadState();
       let activeTab = 'workout';
-      let selectedDate = getTodayStr(); // Always open on today
+      let selectedDate = getTodayStr(); // Always starts on today
+      let selectedDayItemId = null;
+      let planWeekMode = 'next';
       let selectedTplPart = 'chest';
+
+      const todayObj = new Date();
+      let calYear = todayObj.getFullYear();
+      let calMonth = todayObj.getMonth(); // 0-indexed
+      let calSelectedDate = getTodayStr();
+      let recordsDietDate = ''; // Selected past diet date in Records tab
 
       // Timestamp-based Rest Timer
       let timerEndAt = null;
@@ -1127,17 +1483,25 @@
       let wakeLockSentinel = null;
 
       /* ============ Pure Data Selectors (No Mutation!) ============ */
+      function getActivityTypeById(actId) {
+        return (state.activityTypes || []).find(a => a.id === actId) || null;
+      }
+
+      function getBodyPartById(partId) {
+        return BODY_PARTS.find(p => p.id === partId) || null;
+      }
+
       function getWeekPlanReadOnly(mondayKey) {
         if (state.weeklyPlans[mondayKey]) {
           return state.weeklyPlans[mondayKey];
         }
-        // Fallback to most recent earlier plan or default without mutating state
         const keys = Object.keys(state.weeklyPlans).sort();
         const prev = keys.filter(k => k < mondayKey).pop();
         if (prev) {
           return {
             days: state.weeklyPlans[prev].days,
-            lowerVol70: false // Always resets to false for new weeks
+            lowerVol70: false,
+            exerciseOverrides: {}
           };
         }
         return createDefaultWeekPlan();
@@ -1148,17 +1512,61 @@
           const base = getWeekPlanReadOnly(mondayKey);
           state.weeklyPlans[mondayKey] = {
             days: JSON.parse(JSON.stringify(base.days)),
-            lowerVol70: false
+            lowerVol70: false,
+            exerciseOverrides: {}
           };
         }
+        if (!state.weeklyPlans[mondayKey].exerciseOverrides) {
+          state.weeklyPlans[mondayKey].exerciseOverrides = {};
+        }
         return state.weeklyPlans[mondayKey];
+      }
+
+      function enrichItem(item) {
+        if (item.kind === 'part') {
+          const bp = getBodyPartById(item.id);
+          return {
+            id: item.id,
+            kind: 'part',
+            label: bp ? bp.label : item.label,
+            emoji: bp ? bp.emoji : (item.emoji || '💪')
+          };
+        }
+        const act = getActivityTypeById(item.id);
+        return {
+          id: item.id,
+          kind: 'activity',
+          label: act ? act.label : item.label,
+          emoji: act ? act.emoji : (item.emoji || '🏃'),
+          activityKind: act ? act.kind : (item.activityKind || 'duration'),
+          legLoad: act ? act.legLoad : (item.legLoad || 'low'),
+          extraKcal: act ? Number(act.extraKcal || 0) : Number(item.extraKcal || 0)
+        };
       }
 
       function getPlannedItemsForDate(dateStr) {
         const mondayKey = getMondayKey(dateStr);
         const plan = getWeekPlanReadOnly(mondayKey);
         const dow = getDayOfWeekFromDateStr(dateStr);
-        return Array.isArray(plan.days[dow]) ? plan.days[dow] : [];
+        const raw = Array.isArray(plan.days[dow]) ? plan.days[dow] : [];
+        return raw.map(enrichItem);
+      }
+
+      function getEffectiveItemsForDate(dateStr) {
+        const planned = getPlannedItemsForDate(dateStr);
+        const extras = (state.dailyLogs[dateStr]?.extraItems || []).map(it => ({
+          ...enrichItem(it),
+          isExtra: true
+        }));
+        const seen = new Set(planned.map(p => p.id));
+        const merged = planned.map(p => ({ ...p, isExtra: false }));
+        extras.forEach(ex => {
+          if (!seen.has(ex.id)) {
+            seen.add(ex.id);
+            merged.push(ex);
+          }
+        });
+        return merged;
       }
 
       function isLowerVol70ForDate(dateStr) {
@@ -1167,25 +1575,162 @@
         return Boolean(plan.lowerVol70);
       }
 
-      function getAutoDietMode(dateStr) {
-        const items = getPlannedItemsForDate(dateStr);
-        const hasFutsal = items.some(it => it.id === 'futsal' || it.kind === 'activity');
-        return hasFutsal ? 'futsal' : 'normal';
-      }
-
-      function getEffectiveDietMode(dateStr) {
-        const log = state.dailyLogs[dateStr];
-        if (log && log.dietModeOverride) return log.dietModeOverride;
-        return getAutoDietMode(dateStr);
-      }
-
-      function getDietTargets(mode) {
-        if (mode === 'futsal') {
-          return { kcal: 2500, protein: 150, carbs: 325, fat: 65, label: '풋살일' };
+      function getExercisesForPart(partId, mondayKey) {
+        const plan = getWeekPlanReadOnly(mondayKey);
+        if (plan.exerciseOverrides && Array.isArray(plan.exerciseOverrides[partId])) {
+          return plan.exerciseOverrides[partId];
         }
-        return { kcal: 2200, protein: 150, carbs: 250, fat: 65, label: '일반일' };
+        return state.templates[partId] || [];
       }
 
+      function getExercisesForPartOnDate(partId, dateStr) {
+        return getExercisesForPart(partId, getMondayKey(dateStr));
+      }
+
+      function getLatestBodyLog() {
+        const dates = Object.keys(state.bodyLogs || {}).sort().reverse();
+        if (dates.length === 0) return null;
+        return { date: dates[0], ...state.bodyLogs[dates[0]] };
+      }
+
+      /* ============ Calendar Badge Computation (G) ============ */
+      function getCalendarBadgesForDate(dateStr) {
+        const todayStr = getTodayStr();
+        const isPast = dateStr < todayStr;
+        const effItems = getEffectiveItemsForDate(dateStr);
+        const log = state.dailyLogs[dateStr] || null;
+
+        const badges = [];
+        const parts = effItems.filter(it => it.kind === 'part');
+        const activities = effItems.filter(it => it.kind === 'activity');
+
+        if (parts.length > 0) {
+          // Check if any set across today's exercises is completed
+          let hasDoneSet = false;
+          if (log && log.exercises) {
+            hasDoneSet = Object.values(log.exercises).some(ex => (ex.sets || []).some(s => s && s.done));
+          }
+          const plannedWeight = parts.some(p => !p.isExtra);
+          if (hasDoneSet) {
+            badges.push({ emoji: '💪', status: 'done', planned: plannedWeight });
+          } else {
+            badges.push({ emoji: '💪', status: isPast ? 'missed' : 'future', planned: plannedWeight });
+          }
+        } else if (log && Object.values(log.exercises || {}).some(ex => (ex.sets || []).some(s => s && s.done))) {
+          badges.push({ emoji: '💪', status: 'done', planned: false });
+        }
+
+        activities.forEach(act => {
+          const actDone = Boolean(log?.activityLogs?.[act.id]?.done) || (act.id === 'futsal' && Boolean(log?.cardioDone));
+          const emoji = act.id === 'futsal' ? '⚽' : (act.emoji || '🏃');
+          if (actDone) {
+            badges.push({ emoji, status: 'done', planned: !act.isExtra });
+          } else {
+            badges.push({ emoji, status: isPast ? 'missed' : 'future', planned: !act.isExtra });
+          }
+        });
+
+        return badges;
+      }
+
+      function getThisWeekCompletionRatio() {
+        const mondayKey = getMondayKey(getTodayStr());
+        const weekDates = getWeekDatesFromMonday(mondayKey);
+        let plannedCount = 0;
+        let completedCount = 0;
+        weekDates.forEach(wd => {
+          const badges = getCalendarBadgesForDate(wd.dateStr);
+          badges.forEach(b => {
+            if (b.planned) {
+              plannedCount += 1;
+              if (b.status === 'done') completedCount += 1;
+            }
+          });
+        });
+        return { completedCount, plannedCount };
+      }
+
+      /* ============ Nutrition Automation (F) ============ */
+      function normalizeOverrideType(ov) {
+        if (!ov) return null;
+        if (ov === 'normal') return 'upper';
+        if (ov === 'futsal') return 'ball';
+        return ['rest', 'upper', 'lower', 'ball'].includes(ov) ? ov : null;
+      }
+
+      function evaluateAutoNutrition(dateStr) {
+        const nt = state.settings.nutritionTargets || createDefaultNutritionTargets();
+        const items = getEffectiveItemsForDate(dateStr);
+        if (items.length === 0) {
+          return { type: 'rest', reason: '휴식일', target: { ...nt.rest } };
+        }
+
+        const candidates = [];
+        items.forEach(item => {
+          if (item.kind === 'part') {
+            if (item.id === 'lower') {
+              candidates.push({ type: 'lower', reason: '웨이트(하체)', target: { ...nt.lower } });
+            } else {
+              candidates.push({ type: 'upper', reason: `웨이트(상체 · ${item.label})`, target: { ...nt.upper } });
+            }
+          } else if (item.kind === 'activity') {
+            if (item.activityKind === 'duration' || item.extraKcal > 0) {
+              const baseBall = { ...nt.ball };
+              const computedKcal = (nt.rest.kcal || 2200) + (Number(item.extraKcal) || 0);
+              if (computedKcal > baseBall.kcal) {
+                const diff = computedKcal - baseBall.kcal;
+                baseBall.kcal = computedKcal;
+                baseBall.carbs = baseBall.carbs + Math.round(diff / 4);
+              }
+              candidates.push({ type: 'ball', reason: `구기 활동 (${item.label})`, target: baseBall });
+            } else {
+              candidates.push({ type: 'upper', reason: item.label, target: { ...nt.upper } });
+            }
+          }
+        });
+
+        if (candidates.length === 0) {
+          return { type: 'rest', reason: '휴식일', target: { ...nt.rest } };
+        }
+
+        const prio = { ball: 4, lower: 3, upper: 2, rest: 1 };
+        candidates.sort((a, b) => {
+          if (b.target.kcal !== a.target.kcal) return b.target.kcal - a.target.kcal;
+          return (prio[b.type] || 0) - (prio[a.type] || 0);
+        });
+
+        const best = candidates[0];
+        return {
+          type: best.type,
+          reason: candidates.length > 1 ? `${best.reason} (최고 목표 적용)` : best.reason,
+          target: best.target
+        };
+      }
+
+      function getEffectiveNutrition(dateStr) {
+        const auto = evaluateAutoNutrition(dateStr);
+        const rawOv = state.dailyLogs[dateStr]?.dietModeOverride;
+        const ov = normalizeOverrideType(rawOv);
+        if (ov) {
+          const nt = state.settings.nutritionTargets || createDefaultNutritionTargets();
+          return {
+            type: ov,
+            isOverridden: true,
+            reason: `${nt[ov].label} (오늘만 수동)`,
+            target: { ...nt[ov] },
+            autoReason: auto.reason
+          };
+        }
+        return {
+          type: auto.type,
+          isOverridden: false,
+          reason: auto.reason,
+          target: auto.target,
+          autoReason: auto.reason
+        };
+      }
+
+      /* ============ Exercise Set & Overload Selectors ============ */
       function getLastCompletedSession(exId, beforeDateStr) {
         const dates = Object.keys(state.dailyLogs)
           .filter(d => d < beforeDateStr)
@@ -1261,12 +1806,7 @@
           } else {
             const w = (!prevAchieved && prevSet) ? Number(prevSet.weight) : defaultWeight;
             const r = (!prevAchieved && prevSet) ? Number(prevSet.reps) : defaultReps;
-            sets.push({
-              weight: w,
-              reps: r,
-              done: false,
-              prevSet
-            });
+            sets.push({ weight: w, reps: r, done: false, prevSet });
           }
         }
 
@@ -1274,11 +1814,11 @@
       }
 
       function getTodayExerciseList(dateStr) {
-        const items = getPlannedItemsForDate(dateStr);
+        const items = getEffectiveItemsForDate(dateStr);
         const list = [];
         items.forEach(item => {
-          if (item.kind === 'part' && Array.isArray(state.templates[item.id])) {
-            state.templates[item.id].forEach(ex => {
+          if (item.kind === 'part') {
+            getExercisesForPartOnDate(item.id, dateStr).forEach(ex => {
               list.push({ part: item, ex });
             });
           }
@@ -1287,33 +1827,37 @@
       }
 
       /* ============ Lazy Mutation Helpers ============ */
+      function syncLogItemsSnapshot(log, dateStr) {
+        const eff = getEffectiveItemsForDate(dateStr);
+        log.items = eff.map(it => ({
+          id: it.id,
+          kind: it.kind,
+          label: it.label,
+          emoji: it.emoji,
+          activityKind: it.activityKind || null
+        }));
+      }
+
       function ensureDailyLog(dateStr) {
         if (!state.dailyLogs[dateStr]) {
-          const planned = getPlannedItemsForDate(dateStr);
           state.dailyLogs[dateStr] = {
-            items: planned.map(it => ({
-              id: it.id,
-              kind: it.kind,
-              label: it.label,
-              emoji: it.emoji
-            })),
+            items: [],
+            extraItems: [],
             exercises: {},
+            activityLogs: {},
             warmupChecks: [],
             cardioDone: false,
             meals: [],
             water: 0,
             dietModeOverride: null
           };
-        } else if (!state.dailyLogs[dateStr].items || state.dailyLogs[dateStr].items.length === 0) {
-          const planned = getPlannedItemsForDate(dateStr);
-          state.dailyLogs[dateStr].items = planned.map(it => ({
-            id: it.id,
-            kind: it.kind,
-            label: it.label,
-            emoji: it.emoji
-          }));
         }
-        return state.dailyLogs[dateStr];
+        const log = state.dailyLogs[dateStr];
+        if (!Array.isArray(log.extraItems)) log.extraItems = [];
+        if (!log.activityLogs) log.activityLogs = {};
+        if (!log.exercises) log.exercises = {};
+        syncLogItemsSnapshot(log, dateStr);
+        return log;
       }
 
       function ensureExerciseLog(dateStr, ex, partId) {
@@ -1322,6 +1866,7 @@
           const display = getDisplaySetsForExercise(ex, partId, dateStr);
           log.exercises[ex.id] = {
             name: ex.name,
+            partId,
             type: ex.type,
             isTimed: Boolean(ex.isTimed),
             repMin: Number(ex.repMin),
@@ -1331,10 +1876,10 @@
             sets: display.sets.map(s => ({ weight: s.weight, reps: s.reps, done: s.done }))
           };
         } else {
-          // Keep snapshot name synced with current active session & adjust set length if needed
           const targetCount = getTargetSetCount(ex, partId, dateStr);
           const cur = log.exercises[ex.id];
           cur.name = ex.name;
+          cur.partId = partId;
           while (cur.sets.length < targetCount) {
             const last = cur.sets[cur.sets.length - 1] || { weight: ex.defaultWeight || 0, reps: ex.repMin || 8 };
             cur.sets.push({ weight: last.weight, reps: last.reps, done: false });
@@ -1355,16 +1900,12 @@
             wakeLockSentinel = null;
             document.getElementById('wakeBadge').classList.add('hidden');
           });
-        } catch (e) {
-          // Ignore silently if unsupported or blocked
-        }
+        } catch (e) {}
       }
 
       async function releaseWakeLock() {
         if (wakeLockSentinel) {
-          try {
-            await wakeLockSentinel.release();
-          } catch (e) {}
+          try { await wakeLockSentinel.release(); } catch (e) {}
           wakeLockSentinel = null;
           document.getElementById('wakeBadge').classList.add('hidden');
         }
@@ -1391,10 +1932,7 @@
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start();
-          setTimeout(() => {
-            osc.stop();
-            ctx.close();
-          }, 220);
+          setTimeout(() => { osc.stop(); ctx.close(); }, 220);
         } catch (e) {}
       }
 
@@ -1465,15 +2003,16 @@
           fillEl.classList.toggle('success', pct === 100 && totalSets > 0);
         }
 
-        // Update week strip dot for selectedDate
         const dayBtn = document.querySelector(`.day-btn[data-date="${selectedDate}"]`);
         if (dayBtn) {
-          dayBtn.classList.toggle('has-done', doneSets > 0);
+          const l = state.dailyLogs[selectedDate];
+          const hasAct = l && Object.values(l.activityLogs || {}).some(a => a.done);
+          dayBtn.classList.toggle('has-done', doneSets > 0 || hasAct);
         }
       }
 
       function updateExerciseCardStatus(exId, partId) {
-        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        const ex = getExercisesForPartOnDate(partId, selectedDate).find(e => e.id === exId);
         if (!ex) return;
         const card = document.querySelector(`.ex-card[data-ex-id="${exId}"]`);
         if (!card) return;
@@ -1505,26 +2044,23 @@
       }
 
       function mutateSetValue(exId, partId, setIdx, field, newVal) {
-        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        const ex = getExercisesForPartOnDate(partId, selectedDate).find(e => e.id === exId);
         if (!ex) return;
         const exLog = ensureExerciseLog(selectedDate, ex, partId);
         const cleaned = Math.max(0, roundNum(Number(newVal) || 0));
         exLog.sets[setIdx][field] = cleaned;
         saveState(state);
 
-        // Granular DOM sync
         const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
         if (row) {
           const inp = row.querySelector(`input[data-field="${field}"]`);
-          if (inp && document.activeElement !== inp) {
-            inp.value = cleaned;
-          }
+          if (inp && document.activeElement !== inp) inp.value = cleaned;
         }
         updateExerciseCardStatus(exId, partId);
       }
 
       function stepSetValue(exId, partId, setIdx, field, dir) {
-        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        const ex = getExercisesForPartOnDate(partId, selectedDate).find(e => e.id === exId);
         if (!ex) return;
         const exLog = ensureExerciseLog(selectedDate, ex, partId);
         const step = field === 'weight'
@@ -1544,14 +2080,13 @@
       }
 
       function toggleSetDone(exId, partId, setIdx) {
-        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        const ex = getExercisesForPartOnDate(partId, selectedDate).find(e => e.id === exId);
         if (!ex) return;
         const exLog = ensureExerciseLog(selectedDate, ex, partId);
         const nextDone = !exLog.sets[setIdx].done;
         exLog.sets[setIdx].done = nextDone;
         saveState(state);
 
-        // Granular DOM update
         const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
         if (row) {
           row.classList.toggle('done', nextDone);
@@ -1561,7 +2096,6 @@
         updateExerciseCardStatus(exId, partId);
         updateWorkoutProgressSummary();
 
-        // Rest timer rule: Do NOT start on last set of last exercise
         if (nextDone) {
           const allList = getTodayExerciseList(selectedDate);
           const lastEntry = allList[allList.length - 1];
@@ -1581,14 +2115,26 @@
       /* ============ Render: Workout Tab ============ */
       function renderWorkoutTab() {
         const todayStr = getTodayStr();
+        const todayDow = getDayOfWeekFromDateStr(todayStr);
+        const thisMondayKey = getMondayKey(todayStr);
+        const nextMondayKey = addDays(thisMondayKey, 7);
+        const showNextWeekBanner = (todayDow === 5 || todayDow === 6 || todayDow === 0) && !state.weeklyPlans[nextMondayKey];
+
         const mondayKey = getMondayKey(selectedDate);
         const weekDates = getWeekDatesFromMonday(mondayKey);
-        const plannedItems = getPlannedItemsForDate(selectedDate);
+        const effItems = getEffectiveItemsForDate(selectedDate);
         const lower70 = isLowerVol70ForDate(selectedDate);
         const log = state.dailyLogs[selectedDate] || null;
         const dow = getDayOfWeekFromDateStr(selectedDate);
 
-        // Calculate progress (read-only)
+        if (effItems.length > 0) {
+          if (!selectedDayItemId || !effItems.some(it => it.id === selectedDayItemId)) {
+            selectedDayItemId = effItems[0].id;
+          }
+        } else {
+          selectedDayItemId = null;
+        }
+
         const allExercises = getTodayExerciseList(selectedDate);
         let totalSets = 0;
         let doneSets = 0;
@@ -1599,13 +2145,29 @@
         });
         const pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
 
-        let html = `
+        let html = '';
+
+        if (showNextWeekBanner) {
+          html += `
+            <button type="button" class="nudge-banner" id="goNextWeekPlanBtn">
+              <div>
+                <div style="font-size:14px;font-weight:800;color:#93c5fd;">📋 다음 주 계획 세우기</div>
+                <div class="dim">이번 주 계획을 복사해 1분 만에 다음 주 루틴을 확정하세요.</div>
+              </div>
+              <span style="font-size:18px;color:#93c5fd;">→</span>
+            </button>
+          `;
+        }
+
+        html += `
           <div class="week-strip">
             ${weekDates.map(wd => {
               const isSelected = wd.dateStr === selectedDate;
               const isToday = wd.dateStr === todayStr;
               const dLog = state.dailyLogs[wd.dateStr];
-              const hasDone = dLog && Object.values(dLog.exercises || {}).some(e => (e.sets || []).some(s => s.done));
+              const hasSetDone = dLog && Object.values(dLog.exercises || {}).some(e => (e.sets || []).some(s => s.done));
+              const hasActDone = dLog && Object.values(dLog.activityLogs || {}).some(a => a.done);
+              const hasDone = hasSetDone || hasActDone || Boolean(dLog?.cardioDone);
               return `
                 <button type="button" class="day-btn ${isSelected ? 'active' : ''} ${isToday ? 'today' : ''} ${hasDone ? 'has-done' : ''}" data-date="${wd.dateStr}">
                   <span class="d-label">${DAY_NAMES_KR[wd.dow]}</span>
@@ -1625,14 +2187,39 @@
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </button>
           </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:8px;">
+              <div>
+                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]})</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">
+                  ${effItems.length > 0 ? escapeHtml(effItems.map(i => `${i.emoji} ${i.label}`).join(' + ')) : '🧘 휴식일'}
+                </div>
+              </div>
+              ${totalSets > 0 ? `<span id="workoutProgressText" class="pill ${pct === 100 ? 'success' : 'primary'}">${doneSets} / ${totalSets} 세트</span>` : ''}
+            </div>
+            ${totalSets > 0 ? `
+              <div class="progress-wrap" style="margin-bottom:10px;">
+                <div id="workoutProgressFill" class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+            <div class="sub-tabs" style="margin-bottom:0; padding-bottom:2px;">
+              ${effItems.map(it => `
+                <button type="button" class="sub-tab ${selectedDayItemId === it.id ? 'active' : ''}" data-day-item="${escapeHtml(it.id)}">
+                  <span>${escapeHtml(it.emoji)}</span>
+                  <span>${escapeHtml(it.label)}</span>
+                </button>
+              `).join('')}
+              <button type="button" class="sub-tab add-chip" id="addTodayActivityBtn">+ 활동 추가</button>
+            </div>
+          </div>
         `;
 
-        if (plannedItems.length === 0) {
+        if (effItems.length === 0) {
           html += `
-            <div class="card" style="text-align:center; padding: 28px 16px;">
-              <div style="font-size:34px; margin-bottom:8px;">🧘</div>
-              <h3 style="margin:0 0 6px; font-size:16px;">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]}) · 휴식일</h3>
-              <p class="muted" style="margin:0 0 14px;">만 보 걷기 + 폼롤러·정적 스트레칭 10분으로 회복하세요.</p>
+            <div class="card" style="text-align:center; padding: 24px 16px;">
+              <div style="font-size:32px; margin-bottom:8px;">🧘</div>
+              <p class="muted" style="margin:0 0 14px;">만 보 걷기 + 폼롤러·정적 스트레칭 10분으로 회복하세요.<br/>갑작스러운 운동은 위 <strong>+ 활동 추가</strong>로 바로 기록할 수 있습니다.</p>
               <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn" style="justify-content:center;">
                 <span>${log?.cardioDone ? '✅ 오늘 회복/스트레칭 완료' : '○ 회복·스트레칭 완료 체크'}</span>
               </button>
@@ -1641,194 +2228,619 @@
           return html;
         }
 
-        // Day Header & Progress
-        const planTitle = plannedItems.map(it => `${it.emoji} ${it.label}`).join(' + ');
-        html += `
-          <div class="card">
-            <div class="flex-between">
-              <div>
-                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]})</div>
-                <div style="font-size:16px;font-weight:800;margin-top:2px;">${escapeHtml(planTitle)}</div>
-              </div>
-              ${totalSets > 0 ? `<span id="workoutProgressText" class="pill ${pct === 100 ? 'success' : 'primary'}">${doneSets} / ${totalSets} 세트</span>` : ''}
-            </div>
-            ${totalSets > 0 ? `
-              <div class="progress-wrap">
-                <div id="workoutProgressFill" class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div>
-              </div>
-            ` : ''}
-          </div>
-        `;
+        const currentItem = effItems.find(it => it.id === selectedDayItemId) || effItems[0];
 
-        // Non-weight activities (e.g. Sunday Futsal)
-        const activities = plannedItems.filter(it => it.kind === 'activity');
-        activities.forEach(act => {
+        if (currentItem.kind === 'activity' && currentItem.activityKind !== 'sets') {
+          const actLog = log?.activityLogs?.[currentItem.id] || {
+            duration: currentItem.id === 'futsal' ? 120 : 60,
+            rpe: 7,
+            memo: '',
+            done: false
+          };
+          const loadText = currentItem.legLoad === 'high' ? '하체 부담 높음' : (currentItem.legLoad === 'mid' ? '하체 부담 보통' : '하체 부담 낮음');
+
           html += `
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</h3>
-                <span class="pill warn">+300 kcal 탄수/전해질</span>
+                <h3 class="card-title">${escapeHtml(currentItem.emoji)} ${escapeHtml(currentItem.label)} 기록</h3>
+                <div class="flex-row">
+                  <span class="pill warn">${loadText}</span>
+                  ${currentItem.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(currentItem.id)}">제거</button>` : ''}
+                </div>
               </div>
-              <p class="muted" style="margin:0 0 12px;">경기 전후 빠른 탄수화물과 수분(전해질)을 충분히 보충하고, 경기 후 폼롤러·하체 스트레칭을 진행하세요.</p>
-              <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn">
-                <span>${log?.cardioDone ? '✅ 오늘 풋살 활동 완료' : '○ 오늘 풋살 활동 완료 체크'}</span>
-              </button>
+              <form id="durationActivityForm" data-act-id="${escapeHtml(currentItem.id)}">
+                <div class="field">
+                  <label>운동 시간 (분)</label>
+                  <div class="stepper">
+                    <button type="button" class="step-btn" data-dur-adj="-10">−</button>
+                    <div class="step-input-wrap">
+                      <input type="text" inputmode="numeric" id="actDurationInput" class="step-input" value="${actLog.duration}" />
+                      <span class="step-unit">분</span>
+                    </div>
+                    <button type="button" class="step-btn" data-dur-adj="10">+</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>체감 강도 RPE (1~10)</label>
+                  <div class="grid-5">
+                    ${[1,2,3,4,5,6,7,8,9,10].map(n => `
+                      <button type="button" class="rpe-btn ${Number(actLog.rpe) === n ? 'active' : ''}" data-rpe-val="${n}">${n}</button>
+                    `).join('')}
+                  </div>
+                  <input type="hidden" id="actRpeInput" value="${actLog.rpe}" />
+                </div>
+                <div class="field">
+                  <label for="actMemoInput">메모</label>
+                  <textarea id="actMemoInput" class="textarea" placeholder="경기 컨디션, 통증 부위, 좋았던 플레이 등">${escapeHtml(actLog.memo || '')}</textarea>
+                </div>
+                <button type="submit" class="btn ${actLog.done ? 'success' : 'primary'} block">
+                  ${actLog.done ? '✅ 활동 기록 저장됨 (수정 저장)' : '활동 완료 & 저장'}
+                </button>
+              </form>
+            </div>
+          `;
+          return html;
+        }
+
+        if (currentItem.kind === 'activity' && currentItem.activityKind === 'sets') {
+          html += `
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">${escapeHtml(currentItem.emoji)} ${escapeHtml(currentItem.label)}</h3>
+                ${currentItem.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(currentItem.id)}">제거</button>` : ''}
+              </div>
+              <p class="muted" style="margin:0 0 10px;">구체적인 부위를 추가하면 종목별 세트와 자동 증량을 기록할 수 있습니다.</p>
+              <button type="button" class="btn primary block" id="addTodayActivityBtnInner">+ 부위 선택하기 (가슴/등/하체/어깨/복근)</button>
+            </div>
+          `;
+          return html;
+        }
+
+        const part = currentItem;
+        const exList = getExercisesForPartOnDate(part.id, selectedDate);
+        const isOverriddenWeek = Boolean(getWeekPlanReadOnly(mondayKey).exerciseOverrides?.[part.id]);
+        const checks = log?.warmupChecks || [];
+
+        html += `
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🔥 5분 동적 워밍업</h3>
+              <span class="dim">${checks.length}/${WARMUP_ITEMS.length}</span>
+            </div>
+            ${WARMUP_ITEMS.map((w, idx) => {
+              const isChk = checks.includes(idx);
+              return `
+                <button type="button" class="check-item ${isChk ? 'checked' : ''}" data-warmup-idx="${idx}">
+                  <span style="font-size:13px;">${escapeHtml(w)}</span>
+                  <span>${isChk ? '✓' : '○'}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="part-banner">
+            <span>${escapeHtml(part.emoji)} ${escapeHtml(part.label)} (${exList.length}종목) ${isOverriddenWeek ? '· 이번주 커스텀' : ''}</span>
+            <div class="flex-row">
+              <button type="button" class="btn xs" data-add-ex-part="${escapeHtml(part.id)}">+ 종목</button>
+              ${part.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(part.id)}">제거</button>` : ''}
+            </div>
+          </div>
+        `;
+
+        exList.forEach((ex, exIdx) => {
+          const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
+          const doneCount = disp.sets.filter(s => s.done).length;
+          const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
+          const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax);
+          const typeBadge = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
+          const repRangeText = ex.isTimed
+            ? `${ex.repMin}~${ex.repMax}초`
+            : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
+          const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
+
+          let bannerHtml = '';
+          if (achievedNow) {
+            bannerHtml = `<div class="overload-banner achieved">🔥 증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
+          } else if (disp.prevAchieved) {
+            bannerHtml = `<div class="overload-banner ready">⚡ 지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
+          }
+
+          html += `
+            <div class="ex-card ${allDone ? 'all-done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}">
+              <div class="ex-top">
+                <div>
+                  <div class="ex-name">${escapeHtml(ex.name)}</div>
+                  <div class="ex-meta">
+                    <span>${typeBadge}</span>
+                    <span>· 목표 ${disp.targetCount}세트 × ${repRangeText}</span>
+                    <span>· 휴식 ${ex.restSec}초</span>
+                  </div>
+                </div>
+                <div class="flex-row" style="gap:5px;">
+                  <button type="button" class="btn xs" data-edit-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">수정</button>
+                  <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
+                </div>
+              </div>
+              <div data-overload-slot>${bannerHtml}</div>
+              <div>
+                ${disp.sets.map((s, idx) => {
+                  const prevLabel = s.prevSet
+                    ? (ex.isTimed ? `지난번 ${s.prevSet.reps}초` : `지난번 ${s.prevSet.weight}kg×${s.prevSet.reps}`)
+                    : '첫 기록';
+                  return `
+                    <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
+                      <div class="set-row-top">
+                        <span class="set-num">${idx + 1}세트</span>
+                        <span class="set-prev">${escapeHtml(prevLabel)}</span>
+                      </div>
+                      <div class="set-controls">
+                        ${!ex.isTimed ? `
+                          <div class="stepper">
+                            <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1" aria-label="무게 감소">−</button>
+                            <div class="step-input-wrap">
+                              <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" aria-label="무게" />
+                              <span class="step-unit">kg</span>
+                            </div>
+                            <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1" aria-label="무게 증가">+</button>
+                          </div>
+                        ` : ''}
+                        <div class="stepper">
+                          <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1" aria-label="횟수 감소">−</button>
+                          <div class="step-input-wrap">
+                            <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" aria-label="${ex.isTimed ? '초' : '횟수'}" />
+                            <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
+                          </div>
+                          <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1" aria-label="횟수 증가">+</button>
+                        </div>
+                        <button type="button" class="done-btn" data-done-btn aria-label="세트 완료">${s.done ? '✓' : '○'}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
             </div>
           `;
         });
 
-        // Weight parts
-        const parts = plannedItems.filter(it => it.kind === 'part');
-        if (parts.length > 0) {
-          // 5-min dynamic warm-up
-          const checks = log?.warmupChecks || [];
-          html += `
-            <div class="card">
-              <div class="card-header">
-                <h3 class="card-title">🔥 5분 동적 워밍업</h3>
-                <span class="dim">${checks.length}/${WARMUP_ITEMS.length}</span>
-              </div>
-              ${WARMUP_ITEMS.map((w, idx) => {
-                const isChk = checks.includes(idx);
-                return `
-                  <button type="button" class="check-item ${isChk ? 'checked' : ''}" data-warmup-idx="${idx}">
-                    <span style="font-size:13px;">${escapeHtml(w)}</span>
-                    <span>${isChk ? '✓' : '○'}</span>
-                  </button>
-                `;
-              }).join('')}
+        const cardioDesc = part.id === 'lower'
+          ? '가벼운 실내 자전거 10~15분 (쿨다운)'
+          : '인클라인 걷기 20분 (심박 120~130)';
+        html += `
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🏃 마무리 유산소</h3>
             </div>
-          `;
-
-          parts.forEach(part => {
-            const exList = state.templates[part.id] || [];
-            html += `<div class="part-banner"><span>${escapeHtml(part.emoji)} ${escapeHtml(part.label)} (${exList.length}종목)</span></div>`;
-
-            exList.forEach(ex => {
-              const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
-              const doneCount = disp.sets.filter(s => s.done).length;
-              const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
-              const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax);
-              const typeBadge = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
-              const repRangeText = ex.isTimed
-                ? `${ex.repMin}~${ex.repMax}초`
-                : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
-              const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
-
-              let bannerHtml = '';
-              if (achievedNow) {
-                bannerHtml = `<div class="overload-banner achieved">🔥 증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
-              } else if (disp.prevAchieved) {
-                bannerHtml = `<div class="overload-banner ready">⚡ 지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
-              }
-
-              html += `
-                <div class="ex-card ${allDone ? 'all-done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}">
-                  <div class="ex-top">
-                    <div>
-                      <div class="ex-name">${escapeHtml(ex.name)}</div>
-                      <div class="ex-meta">
-                        <span>${typeBadge}</span>
-                        <span>· 목표 ${disp.targetCount}세트 × ${repRangeText}</span>
-                        <span>· 휴식 ${ex.restSec}초</span>
-                      </div>
-                    </div>
-                    <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
-                  </div>
-                  <div data-overload-slot>${bannerHtml}</div>
-                  <div>
-                    ${disp.sets.map((s, idx) => {
-                      const prevLabel = s.prevSet
-                        ? (ex.isTimed ? `지난번 ${s.prevSet.reps}초` : `지난번 ${s.prevSet.weight}kg×${s.prevSet.reps}`)
-                        : '첫 기록';
-                      return `
-                        <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
-                          <div class="set-row-top">
-                            <span class="set-num">${idx + 1}세트</span>
-                            <span class="set-prev">${escapeHtml(prevLabel)}</span>
-                          </div>
-                          <div class="set-controls">
-                            ${!ex.isTimed ? `
-                              <div class="stepper">
-                                <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1" aria-label="무게 감소">−</button>
-                                <div class="step-input-wrap">
-                                  <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" aria-label="무게" />
-                                  <span class="step-unit">kg</span>
-                                </div>
-                                <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1" aria-label="무게 증가">+</button>
-                              </div>
-                            ` : ''}
-                            <div class="stepper">
-                              <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1" aria-label="횟수 감소">−</button>
-                              <div class="step-input-wrap">
-                                <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" aria-label="${ex.isTimed ? '초' : '횟수'}" />
-                                <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
-                              </div>
-                              <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1" aria-label="횟수 증가">+</button>
-                            </div>
-                            <button type="button" class="done-btn" data-done-btn aria-label="세트 완료">${s.done ? '✓' : '○'}</button>
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              `;
-            });
-          });
-
-          const isLowerDay = parts.some(p => p.id === 'lower');
-          const cardioDesc = isLowerDay ? '가벼운 실내 자전거 10~15분 (쿨다운)' : '인클라인 걷기 20분 (심박 120~130)';
-          html += `
-            <div class="card">
-              <div class="card-header">
-                <h3 class="card-title">🏃 마무리 유산소</h3>
-              </div>
-              <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn">
-                <span style="font-size:13px;">${escapeHtml(cardioDesc)}</span>
-                <span>${log?.cardioDone ? '✓' : '○'}</span>
-              </button>
-            </div>
-          `;
-        }
+            <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn">
+              <span style="font-size:13px;">${escapeHtml(cardioDesc)}</span>
+              <span>${log?.cardioDone ? '✓' : '○'}</span>
+            </button>
+          </div>
+        `;
 
         return html;
       }
 
-      /* ============ Render: Diet Tab ============ */
+      /* ============ Render: Plan Tab ============ */
+      function analyzeWeekPlan(mondayKey, plan) {
+        const prevMondayKey = addDays(mondayKey, -7);
+        const prevWeekDates = getWeekDatesFromMonday(prevMondayKey);
+
+        const plannedSets = { chest: 0, back: 0, lower: 0, shoulders: 0, abs: 0 };
+        WEEK_ORDER.forEach(dow => {
+          const items = (plan.days[dow] || []).map(enrichItem);
+          items.forEach(it => {
+            if (it.kind === 'part' && plannedSets[it.id] !== undefined) {
+              const exList = getExercisesForPart(it.id, mondayKey);
+              exList.forEach(ex => {
+                let cnt = Number(ex.sets) || 3;
+                if (it.id === 'lower' && plan.lowerVol70) cnt = Math.max(2, Math.round(cnt * 0.7));
+                plannedSets[it.id] += cnt;
+              });
+            }
+          });
+        });
+
+        const exIdToPart = {};
+        BODY_PARTS.forEach(bp => {
+          (state.templates[bp.id] || []).forEach(ex => { exIdToPart[ex.id] = bp.id; });
+        });
+
+        const lastWeekDoneSets = { chest: 0, back: 0, lower: 0, shoulders: 0, abs: 0 };
+        prevWeekDates.forEach(wd => {
+          const l = state.dailyLogs[wd.dateStr];
+          if (!l || !l.exercises) return;
+          Object.keys(l.exercises).forEach(exId => {
+            const ex = l.exercises[exId];
+            const pId = ex.partId || exIdToPart[exId];
+            if (pId && lastWeekDoneSets[pId] !== undefined) {
+              lastWeekDoneSets[pId] += (ex.sets || []).filter(s => s && s.done).length;
+            }
+          });
+        });
+
+        const consecutiveWarnings = [];
+        for (let i = 0; i < WEEK_ORDER.length; i++) {
+          const d1 = WEEK_ORDER[i];
+          const d2 = WEEK_ORDER[(i + 1) % WEEK_ORDER.length];
+          const p1 = (plan.days[d1] || []).filter(it => it.kind === 'part');
+          const p2 = (plan.days[d2] || []).filter(it => it.kind === 'part');
+          p1.forEach(item1 => {
+            if (p2.some(item2 => item2.id === item1.id)) {
+              const bp = getBodyPartById(item1.id);
+              consecutiveWarnings.push({ d1, d2, partLabel: bp ? bp.label : item1.label });
+            }
+          });
+        }
+
+        const legLoadWarnings = [];
+        for (let i = 0; i < WEEK_ORDER.length; i++) {
+          const d1 = WEEK_ORDER[i];
+          const d2 = WEEK_ORDER[(i + 1) % WEEK_ORDER.length];
+          const items1 = (plan.days[d1] || []).map(enrichItem);
+          const items2 = (plan.days[d2] || []).map(enrichItem);
+          const heavyAct = items1.find(it => it.kind === 'activity' && (it.legLoad === 'high' || it.legLoad === 'mid'));
+          const hasLowerNext = items2.some(it => it.kind === 'part' && it.id === 'lower');
+          if (heavyAct && hasLowerNext) {
+            legLoadWarnings.push({
+              d1, d2, actLabel: heavyAct.label, actEmoji: heavyAct.emoji, legLoad: heavyAct.legLoad
+            });
+          }
+        }
+
+        return { plannedSets, lastWeekDoneSets, consecutiveWarnings, legLoadWarnings };
+      }
+
+      function renderPlanTab() {
+        const thisMondayKey = getMondayKey(getTodayStr());
+        const targetMondayKey = planWeekMode === 'next' ? addDays(thisMondayKey, 7) : thisMondayKey;
+        const targetSundayKey = addDays(targetMondayKey, 6);
+        const isSavedExplicitly = Boolean(state.weeklyPlans[targetMondayKey]);
+        const plan = getWeekPlanReadOnly(targetMondayKey);
+        const weekDates = getWeekDatesFromMonday(targetMondayKey);
+        const analysis = analyzeWeekPlan(targetMondayKey, plan);
+        const focusPart = state.settings.focusPart || 'chest';
+
+        const orderedParts = [
+          ...BODY_PARTS.filter(p => p.id === focusPart),
+          ...BODY_PARTS.filter(p => p.id !== focusPart)
+        ];
+
+        const focusDropped = analysis.plannedSets[focusPart] < analysis.lastWeekDoneSets[focusPart];
+
+        let html = `
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <div>
+                <div style="font-size:16px;font-weight:800;">📋 주간 계획</div>
+                <div class="dim">${targetMondayKey} ~ ${targetSundayKey}</div>
+              </div>
+              <span class="pill ${isSavedExplicitly ? 'success' : 'warn'}">${isSavedExplicitly ? '저장됨' : '이전 주 자동 이월'}</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <button type="button" class="btn sm ${planWeekMode === 'this' ? 'primary' : ''}" data-plan-week="this">이번 주</button>
+              <button type="button" class="btn sm ${planWeekMode === 'next' ? 'primary' : ''}" data-plan-week="next">다음 주 (기본)</button>
+            </div>
+            ${!isSavedExplicitly ? `
+              <button type="button" class="btn success sm block" id="confirmInheritedPlanBtn">이대로 ${planWeekMode === 'next' ? '다음 주' : '이번 주'} 계획 확정하기</button>
+            ` : ''}
+          </div>
+
+          <div class="option-row">
+            <div>
+              <div style="font-size:13px;font-weight:700;">이 주 하체 볼륨 70%</div>
+              <div class="dim">이 주 계획에만 저장됩니다 (다음 주 자동 해제)</div>
+            </div>
+            <button type="button" class="switch-btn ${plan.lowerVol70 ? 'on' : ''}" id="planLower70Btn" data-monday="${targetMondayKey}">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🗓️ 요일별 배치 (다중 선택 가능)</h3>
+            </div>
+            ${weekDates.map(wd => {
+              const items = (plan.days[wd.dow] || []).map(enrichItem);
+              return `
+                <div class="plan-day-row">
+                  <div class="flex-between" style="margin-bottom:8px;">
+                    <strong>${DAY_NAMES_KR[wd.dow]}요일 <span class="dim">(${wd.dateStr.slice(5)})</span></strong>
+                    <select class="select" style="width:auto; min-width:142px; min-height:40px; padding:4px 8px; font-size:13px;" data-plan-add-dow="${wd.dow}" data-monday="${targetMondayKey}">
+                      <option value="">+ 항목 추가 / 휴식</option>
+                      <optgroup label="웨이트 부위">
+                        ${BODY_PARTS.map(bp => `<option value="part:${bp.id}">${bp.emoji} ${bp.label}</option>`).join('')}
+                      </optgroup>
+                      <optgroup label="활동 종류">
+                        ${(state.activityTypes || []).map(a => `<option value="activity:${escapeHtml(a.id)}">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</option>`).join('')}
+                      </optgroup>
+                      <optgroup label="초기화">
+                        <option value="rest">🧘 휴식 (비우기)</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                  <div class="flex-row flex-wrap" style="gap:6px;">
+                    ${items.length === 0 ? `<span class="pill">🧘 휴식</span>` : items.map(it => `
+                      <span class="plan-chip">
+                        <span>${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span>
+                        <button type="button" class="plan-chip-x" data-plan-rm-dow="${wd.dow}" data-plan-rm-id="${escapeHtml(it.id)}" data-monday="${targetMondayKey}" aria-label="제거">×</button>
+                      </span>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🧭 계획 판단 재료 & 경고</h3>
+            </div>
+
+            ${focusDropped ? `
+              <div class="danger-card">
+                <strong>⚠️ 중점 부위(${escapeHtml(getBodyPartById(focusPart)?.label)}) 세트 수 감소</strong><br/>
+                지난주 완료 ${analysis.lastWeekDoneSets[focusPart]}세트 → 이번 계획 ${analysis.plannedSets[focusPart]}세트
+              </div>
+            ` : ''}
+
+            ${analysis.consecutiveWarnings.map(w => `
+              <div class="warn-card">
+                <strong>⚠️ 같은 부위 이틀 연속 배치</strong><br/>
+                ${DAY_NAMES_KR[w.d1]}요일 → ${DAY_NAMES_KR[w.d2]}요일에 <strong>${escapeHtml(w.partLabel)}</strong>이(가) 연속되어 회복이 부족할 수 있어요.
+              </div>
+            `).join('')}
+
+            ${analysis.legLoadWarnings.map(w => {
+              const loadTxt = w.legLoad === 'high' ? '높음' : '보통';
+              return `
+                <button type="button" class="warn-card" data-swap-days="${w.d1},${w.d2}" data-monday="${targetMondayKey}">
+                  <div class="flex-between" style="margin-bottom:4px;">
+                    <strong>⚠️ 하체 피로 경고 (눌러서 자리 바꾸기)</strong>
+                    <span class="pill warn">원탭 적용</span>
+                  </div>
+                  <div>
+                    ${DAY_NAMES_KR[w.d1]}요일(${escapeHtml(w.actEmoji)} ${escapeHtml(w.actLabel)} · 하체부담 ${loadTxt}) 다음 날 ${DAY_NAMES_KR[w.d2]}요일이 하체 데이입니다.<br/>
+                    👉 탭하면 <strong>${DAY_NAMES_KR[w.d1]}요일 ↔ ${DAY_NAMES_KR[w.d2]}요일</strong> 자리를 바로 바꿉니다.
+                  </div>
+                </button>
+              `;
+            }).join('')}
+
+            ${(!focusDropped && analysis.consecutiveWarnings.length === 0 && analysis.legLoadWarnings.length === 0) ? `
+              <div style="padding:10px;border-radius:10px;background:var(--success-bg);color:#6ee7b7;font-size:13px;font-weight:700;margin-bottom:10px;">
+                ✅ 연속 배치·하체 피로 충돌 없이 균형 잡힌 주간 계획입니다!
+              </div>
+            ` : ''}
+
+            <div class="dim" style="margin: 10px 0 6px;">부위별 주간 계획 세트 수 vs 지난주 실제 완료</div>
+            ${orderedParts.map(bp => {
+              const isFocus = bp.id === focusPart;
+              const pSets = analysis.plannedSets[bp.id];
+              const lSets = analysis.lastWeekDoneSets[bp.id];
+              const diff = pSets - lSets;
+              const diffTxt = diff > 0 ? `+${diff}` : `${diff}`;
+              return `
+                <div class="vol-row ${isFocus ? 'focus' : ''}">
+                  <div>
+                    <strong>${bp.emoji} ${bp.label}</strong>
+                    ${isFocus ? `<span class="pill primary" style="margin-left:5px;">⭐ 중점</span>` : ''}
+                  </div>
+                  <div class="flex-row" style="gap:6px;">
+                    <span>계획 <strong>${pSets}</strong>세트</span>
+                    <span class="dim">/ 지난주 ${lSets}세트</span>
+                    <span class="pill ${diff < 0 ? (isFocus ? 'danger' : 'warn') : 'success'}">${diffTxt}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        return html;
+      }
+
+      /* ============ Render: Calendar Tab (G) ============ */
+      function renderCalendarTab() {
+        const todayStr = getTodayStr();
+        const ratio = getThisWeekCompletionRatio();
+        const firstDay = new Date(calYear, calMonth, 1);
+        const startDow = firstDay.getDay(); // 0=Sun
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+        const cells = [];
+        for (let i = 0; i < startDow; i++) {
+          cells.push(`<div class="cal-cell empty"></div>`);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isToday = dateStr === todayStr;
+          const isSelected = dateStr === calSelectedDate;
+          const badges = getCalendarBadgesForDate(dateStr);
+          const visible = badges.slice(0, 2);
+          const overflow = badges.length - visible.length;
+
+          cells.push(`
+            <button type="button" class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-cal-date="${dateStr}">
+              <span class="cal-day-num">${d}</span>
+              <div class="cal-badges">
+                ${visible.map(b => `
+                  <span class="cal-badge ${b.status !== 'done' ? 'faded' : ''}">
+                    ${escapeHtml(b.emoji)}
+                    ${b.status === 'missed' ? `<span class="cal-missed-dot"></span>` : ''}
+                  </span>
+                `).join('')}
+                ${overflow > 0 ? `<span class="cal-more">+${overflow}</span>` : ''}
+              </div>
+            </button>
+          `);
+        }
+
+        // Detail panel for calSelectedDate
+        const selDow = DAY_NAMES_KR[getDayOfWeekFromDateStr(calSelectedDate)];
+        const effItems = getEffectiveItemsForDate(calSelectedDate);
+        const log = state.dailyLogs[calSelectedDate] || null;
+        const parts = effItems.filter(it => it.kind === 'part');
+        const activities = effItems.filter(it => it.kind === 'activity');
+
+        let detailHtml = '';
+        if (effItems.length === 0) {
+          detailHtml = `<p class="muted" style="margin:6px 0;">계획되거나 기록된 활동이 없는 휴식일입니다.</p>`;
+        } else {
+          // Weight parts details with inline set toggle
+          parts.forEach(part => {
+            const exList = getExercisesForPartOnDate(part.id, calSelectedDate);
+            let partVol = 0;
+            let partDoneSets = 0;
+            let partTotalSets = 0;
+
+            const exBlocks = exList.map(ex => {
+              const disp = getDisplaySetsForExercise(ex, part.id, calSelectedDate);
+              partTotalSets += disp.targetCount;
+              let exVol = 0;
+              disp.sets.forEach(s => {
+                if (s.done) {
+                  partDoneSets += 1;
+                  if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+                }
+              });
+              partVol += exVol;
+
+              return `
+                <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
+                  <div class="flex-between" style="margin-bottom:6px;">
+                    <strong style="font-size:13px;">${escapeHtml(ex.name)}</strong>
+                    <span class="dim">${ex.isTimed ? '시간형' : `${Math.round(exVol).toLocaleString()}kg`}</span>
+                  </div>
+                  <div class="flex-row flex-wrap" style="gap:5px;">
+                    ${disp.sets.map((s, idx) => `
+                      <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
+                        <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : `${s.weight}×${s.reps}`}</span>
+                        <span>${s.done ? '✓' : '○'}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            detailHtml += `
+              <div class="tpl-ex-row">
+                <div class="flex-between" style="margin-bottom:8px;">
+                  <strong>${escapeHtml(part.emoji)} ${escapeHtml(part.label)}</strong>
+                  <span class="pill ${partDoneSets > 0 ? 'success' : ''}">${partDoneSets}/${partTotalSets}세트 · ${Math.round(partVol).toLocaleString()}kg</span>
+                </div>
+                ${exBlocks}
+              </div>
+            `;
+          });
+
+          // Duration / Other activities details
+          activities.forEach(act => {
+            const actLog = log?.activityLogs?.[act.id];
+            detailHtml += `
+              <div class="tpl-ex-row">
+                <div class="flex-between" style="margin-bottom:6px;">
+                  <strong>${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</strong>
+                  <div class="flex-row" style="gap:5px;">
+                    <span class="pill ${actLog?.done ? 'success' : 'warn'}">${actLog?.done ? '완료' : '미기록'}</span>
+                    <button type="button" class="btn xs" data-cal-edit-act="${escapeHtml(act.id)}">수정</button>
+                  </div>
+                </div>
+                ${actLog?.done ? `
+                  <div class="muted">시간 ${actLog.duration}분 · RPE ${actLog.rpe}${actLog.memo ? ` · ${escapeHtml(actLog.memo)}` : ''}</div>
+                ` : `<div class="dim">아직 기록되지 않았습니다. 수정을 눌러 시간·RPE·메모를 입력하세요.</div>`}
+              </div>
+            `;
+          });
+        }
+
+        return `
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <div style="font-size:15px;font-weight:800;">이번 주 계획 대비 완료</div>
+                <div class="dim">불투명: 완료 · 흐림: 예정 · 빨간 점: 미완료</div>
+              </div>
+              <span class="pill ${ratio.plannedCount > 0 && ratio.completedCount >= ratio.plannedCount ? 'success' : 'primary'}" style="font-size:14px;padding:6px 12px;">
+                ${ratio.completedCount} / ${ratio.plannedCount}
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <button type="button" class="btn sm" id="calPrevMonthBtn">◀</button>
+              <strong style="font-size:16px;">${calYear}년 ${calMonth + 1}월</strong>
+              <button type="button" class="btn sm" id="calNextMonthBtn">▶</button>
+            </div>
+            <div class="cal-weekdays">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div class="cal-grid">
+              ${cells.join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;">${escapeHtml(calSelectedDate)} (${selDow}) 상세</div>
+                <div class="dim">세트 칩을 눌러 누락된 세트를 바로 체크할 수 있어요.</div>
+              </div>
+              <div class="flex-row" style="gap:6px;">
+                <button type="button" class="btn xs primary" id="calAddActivityBtn">+ 활동 추가</button>
+                <button type="button" class="btn xs" id="calOpenWorkoutBtn">운동 탭 열기</button>
+              </div>
+            </div>
+            ${detailHtml}
+          </div>
+        `;
+      }
+
+      /* ============ Render: Diet Tab (I) ============ */
       function renderDietTab() {
-        const autoMode = getAutoDietMode(selectedDate);
-        const effMode = getEffectiveDietMode(selectedDate);
-        const isOverridden = Boolean(state.dailyLogs[selectedDate]?.dietModeOverride);
-        const targets = getDietTargets(effMode);
+        const eff = getEffectiveNutrition(selectedDate);
+        const targets = eff.target;
+        const nt = state.settings.nutritionTargets || createDefaultNutritionTargets();
         const log = state.dailyLogs[selectedDate] || { meals: [], water: 0 };
 
         const totalKcal = (log.meals || []).reduce((sum, m) => sum + (Number(m.kcal) || 0), 0);
         const totalProt = (log.meals || []).reduce((sum, m) => sum + (Number(m.protein) || 0), 0);
         const remainKcal = targets.kcal - totalKcal;
         const remainProt = targets.protein - totalProt;
-        const kcalPct = Math.min(100, Math.round((totalKcal / targets.kcal) * 100));
-        const protPct = Math.min(100, Math.round((totalProt / targets.protein) * 100));
+        const kcalPct = Math.min(100, Math.round((totalKcal / Math.max(1, targets.kcal)) * 100));
+        const protPct = Math.min(100, Math.round((totalProt / Math.max(1, targets.protein)) * 100));
         const water = Number(log.water) || 0;
         const waterPct = Math.min(100, Math.round((water / 2500) * 100));
         const dow = getDayOfWeekFromDateStr(selectedDate);
 
         return `
           <div class="card">
-            <div class="flex-between" style="margin-bottom:10px;">
+            <div class="flex-between" style="margin-bottom:8px;">
               <div>
-                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]}) 식단</div>
+                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]}) 식단 목표</div>
                 <div style="font-size:15px;font-weight:800;margin-top:2px;">
-                  ${targets.label} 목표 · ${targets.kcal.toLocaleString()} kcal
+                  ${escapeHtml(eff.reason)}
                 </div>
               </div>
-              <span class="pill ${isOverridden ? 'warn' : 'primary'}">${isOverridden ? '오늘만 수동' : '계획 자동'}</span>
+              <span class="pill ${eff.isOverridden ? 'warn' : 'primary'}">${eff.isOverridden ? '오늘만 수동' : '계획 자동'}</span>
             </div>
-            <div class="flex-row" style="margin-bottom:12px;">
-              <button type="button" class="btn sm ${effMode === 'normal' ? 'primary' : ''}" data-diet-override="normal" style="flex:1;">일반일 (2,200)</button>
-              <button type="button" class="btn sm ${effMode === 'futsal' ? 'primary' : ''}" data-diet-override="futsal" style="flex:1;">풋살일 (2,500)</button>
-              ${isOverridden ? `<button type="button" class="btn sm" data-diet-override="auto">자동</button>` : ''}
+
+            <div class="dim" style="margin-bottom:10px;">
+              목표: ${targets.kcal.toLocaleString()}kcal · 탄 ${targets.carbs}g / 단 ${targets.protein}g / 지 ${targets.fat}g
             </div>
+
+            <div class="grid-4" style="margin-bottom:12px;">
+              ${['rest', 'upper', 'lower', 'ball'].map(k => `
+                <button type="button" class="btn xs ${eff.type === k ? 'primary' : ''}" data-diet-override="${k}">
+                  ${escapeHtml(nt[k].label.replace('웨이트', ''))}
+                </button>
+              `).join('')}
+            </div>
+            ${eff.isOverridden ? `
+              <button type="button" class="btn xs block" data-diet-override="auto" style="margin-bottom:12px;">계획 자동 모드로 되돌리기 (${escapeHtml(eff.autoReason)})</button>
+            ` : ''}
 
             <div style="margin-bottom:10px;">
               <div class="flex-between" style="font-size:13px;">
@@ -1864,11 +2876,11 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">⚡ 퀵 식단 추가</h3>
-              <span class="dim">탭해서 바로 기록</span>
+              <h3 class="card-title">⚡ 퀵 식단 (즐겨찾기)</h3>
+              <button type="button" class="btn xs" id="manageMealPresetsBtn">편집</button>
             </div>
             <div class="preset-grid">
-              ${DEFAULT_MEAL_PRESETS.map((p, idx) => `
+              ${(state.mealPresets || []).map((p, idx) => `
                 <button type="button" class="preset-btn" data-preset-idx="${idx}">
                   <span class="preset-name">${escapeHtml(p.name)}</span>
                   <span class="preset-sub">${p.kcal}kcal · 단 ${p.protein}g</span>
@@ -1880,6 +2892,7 @@
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">✏️ 식단 직접 입력</h3>
+              <button type="button" class="btn xs" id="copyYesterdayDietBtn">어제와 같게</button>
             </div>
             <form id="customMealForm">
               <div class="field">
@@ -1896,6 +2909,10 @@
                   <input id="mealProtInput" class="input" type="text" inputmode="numeric" placeholder="40" required />
                 </div>
               </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="saveMealAsPresetChk" />
+                <span>즐겨찾기(퀵 식단)에 저장</span>
+              </label>
               <button type="submit" class="btn primary block">식단 추가</button>
             </form>
           </div>
@@ -1930,17 +2947,142 @@
         `;
       }
 
-      /* ============ Render: Records & Backup Tab ============ */
+      /* ============ SVG 7-Day Moving Average Chart (H) ============ */
+      function buildWeightSvgChart(bodyDates) {
+        if (bodyDates.length === 0) {
+          return `<div class="chart-box" style="text-align:center;padding:20px;"><span class="dim">체중을 입력하면 7일 이동평균 그래프가 표시됩니다.</span></div>`;
+        }
+
+        // Compute 7-day moving average for each recorded date
+        const points = bodyDates.map(d => {
+          const curTs = parseDateLocal(d).getTime();
+          const winStart = curTs - 6 * 86400000;
+          const inWin = bodyDates.filter(k => {
+            const t = parseDateLocal(k).getTime();
+            return t >= winStart && t <= curTs;
+          });
+          const avg = inWin.reduce((acc, k) => acc + Number(state.bodyLogs[k].weight), 0) / inWin.length;
+          return {
+            date: d,
+            weight: Number(state.bodyLogs[d].weight),
+            ma7: roundNum(avg)
+          };
+        });
+
+        const recent = points.slice(-30);
+        const s = state.settings;
+        const allVals = recent.flatMap(p => [p.weight, p.ma7]);
+        allVals.push(Number(s.targetWeightMin) || 73, Number(s.targetWeightMax) || 75);
+        const minV = Math.floor((Math.min(...allVals) - 0.8) * 10) / 10;
+        const maxV = Math.ceil((Math.max(...allVals) + 0.8) * 10) / 10;
+        const range = Math.max(1, maxV - minV);
+
+        const W = 340, H = 150, padL = 36, padR = 12, padT = 14, padB = 24;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+
+        const getX = (i) => recent.length === 1 ? padL + innerW / 2 : padL + (i / (recent.length - 1)) * innerW;
+        const getY = (v) => padT + ((maxV - v) / range) * innerH;
+
+        const bandTop = getY(Number(s.targetWeightMax) || 75);
+        const bandBot = getY(Number(s.targetWeightMin) || 73);
+        const bandH = Math.max(2, bandBot - bandTop);
+
+        const maPointsStr = recent.map((p, i) => `${getX(i).toFixed(1)},${getY(p.ma7).toFixed(1)}`).join(' ');
+        const rawDots = recent.map((p, i) =>
+          `<circle cx="${getX(i).toFixed(1)}" cy="${getY(p.weight).toFixed(1)}" r="2.8" fill="#64748b" />`
+        ).join('');
+        const lastPt = recent[recent.length - 1];
+        const firstPt = recent[0];
+
+        return `
+          <div class="chart-box">
+            <svg viewBox="0 0 ${W} ${H}" width="100%" height="150" style="display:block;">
+              <!-- Target range band -->
+              <rect x="${padL}" y="${bandTop.toFixed(1)}" width="${innerW}" height="${bandH.toFixed(1)}" fill="rgba(16, 185, 129, 0.14)" />
+              <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#252d3f" stroke-dasharray="3 3" />
+              <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="#252d3f" />
+              <text x="2" y="${padT + 4}" fill="#64748b" font-size="10">${maxV.toFixed(1)}</text>
+              <text x="2" y="${padT + innerH}" fill="#64748b" font-size="10">${minV.toFixed(1)}</text>
+              ${rawDots}
+              ${recent.length > 1 ? `<polyline fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${maPointsStr}" />` : ''}
+              <circle cx="${getX(recent.length - 1).toFixed(1)}" cy="${getY(lastPt.ma7).toFixed(1)}" r="4.2" fill="#3b82f6" stroke="#f1f5f9" stroke-width="1.5" />
+              <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="10">${firstPt.date.slice(5)}</text>
+              <text x="${W - padR}" y="${H - 6}" fill="#94a3b8" font-size="10" text-anchor="end">${lastPt.date.slice(5)} (${lastPt.ma7}kg)</text>
+            </svg>
+            <div class="flex-between dim" style="margin-top:4px; padding:0 4px;">
+              <span>초록 띠: 목표 ${s.targetWeightMin}~${s.targetWeightMax}kg</span>
+              <span>파란 선: 7일 이동평균</span>
+            </div>
+          </div>
+        `;
+      }
+
+      /* ============ Render: Records & Body & Diet Stats Tab (H, I) ============ */
       function renderRecordsTab() {
         const s = state.settings;
-        const mondayKey = getMondayKey(getTodayStr());
-        const weekDates = getWeekDatesFromMonday(mondayKey);
+        const latestBody = getLatestBodyLog();
+        const displayWeight = latestBody ? latestBody.weight : s.currentWeight;
+        const displayWeightSub = latestBody ? `${latestBody.date.slice(5)} 측정` : `${s.height}cm`;
+
+        // Body logs & 2-week diff
+        const bodyDatesAsc = Object.keys(state.bodyLogs || {}).sort();
+        let twoWeekDiffHtml = `<span class="pill">2주 전 비교 데이터 대기</span>`;
+        if (bodyDatesAsc.length >= 2) {
+          const latestDate = bodyDatesAsc[bodyDatesAsc.length - 1];
+          const targetPrevDate = addDays(latestDate, -14);
+          const targetPrevTs = parseDateLocal(targetPrevDate).getTime();
+          // Find closest record within 10~18 days before latestDate
+          let bestKey = null;
+          let bestDist = Infinity;
+          bodyDatesAsc.forEach(d => {
+            if (d === latestDate) return;
+            const dist = Math.abs(parseDateLocal(d).getTime() - targetPrevTs);
+            if (dist <= 4 * 86400000 && dist < bestDist) {
+              bestDist = dist;
+              bestKey = d;
+            }
+          });
+          if (bestKey) {
+            const diff = roundNum(Number(state.bodyLogs[latestDate].weight) - Number(state.bodyLogs[bestKey].weight));
+            const sign = diff > 0 ? '+' : '';
+            twoWeekDiffHtml = `<span class="pill ${Math.abs(diff) <= 1 ? 'success' : 'warn'}">2주 전 대비 ${sign}${diff}kg</span>`;
+          }
+        }
+
+        // Last 7 days diet average
+        const todayStr = getTodayStr();
+        let sum7Kcal = 0, sum7Prot = 0, count7Days = 0;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(todayStr, -i);
+          const meals = state.dailyLogs[d]?.meals || [];
+          if (meals.length > 0) {
+            count7Days += 1;
+            sum7Kcal += meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+            sum7Prot += meals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
+          }
+        }
+        const avg7Kcal = count7Days > 0 ? Math.round(sum7Kcal / count7Days) : 0;
+        const avg7Prot = count7Days > 0 ? Math.round(sum7Prot / count7Days) : 0;
+
+        // Past dates with meal logs
+        const mealDatesDesc = Object.keys(state.dailyLogs)
+          .filter(d => (state.dailyLogs[d]?.meals || []).length > 0)
+          .sort()
+          .reverse();
+        if (!recordsDietDate || !mealDatesDesc.includes(recordsDietDate)) {
+          recordsDietDate = mealDatesDesc[0] || '';
+        }
+        const selectedPastMeals = recordsDietDate ? (state.dailyLogs[recordsDietDate]?.meals || []) : [];
+        const pastKcal = selectedPastMeals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+        const pastProt = selectedPastMeals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
 
         const historyDates = Object.keys(state.dailyLogs)
           .filter(d => {
             const l = state.dailyLogs[d];
             const hasSets = Object.values(l.exercises || {}).some(e => (e.sets || []).some(st => st.done));
-            return hasSets || l.cardioDone || (l.meals && l.meals.length > 0);
+            const hasAct = Object.values(l.activityLogs || {}).some(a => a.done);
+            return hasSets || hasAct || l.cardioDone || (l.meals && l.meals.length > 0);
           })
           .sort()
           .reverse();
@@ -1949,44 +3091,109 @@
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">🎯 목표 체성분 프로필</h3>
-              <span class="dim">설정 연동</span>
+              <span class="dim">${s.height}cm · 최신 기록 연동</span>
             </div>
             <div class="grid-3" style="text-align:center;">
               <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
-                <div class="dim">현재</div>
-                <div style="font-size:15px;font-weight:800;margin-top:2px;">${s.currentWeight}kg</div>
-                <div class="dim">${s.height}cm</div>
+                <div class="dim">현재 체중</div>
+                <div style="font-size:15px;font-weight:800;margin-top:2px;">${displayWeight}kg</div>
+                <div class="dim">${escapeHtml(displayWeightSub)}</div>
               </div>
               <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
                 <div class="dim">목표 체중</div>
                 <div style="font-size:15px;font-weight:800;margin-top:2px;">${s.targetWeightMin}~${s.targetWeightMax}kg</div>
-                <div class="dim">유지·리컴프</div>
+                <div class="dim">${latestBody?.waist ? `허리 ${latestBody.waist}cm` : '유지·리컴프'}</div>
               </div>
               <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
                 <div class="dim">목표 체성분</div>
                 <div style="font-size:15px;font-weight:800;margin-top:2px;">근 ${s.targetSmm}kg+</div>
-                <div class="dim">체지방 ~${s.targetBf}%</div>
+                <div class="dim">${latestBody?.chest ? `가슴 ${latestBody.chest}cm` : `체지방 ~${s.targetBf}%`}</div>
               </div>
             </div>
           </div>
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">📅 이번 주 운동 완료 현황</h3>
+              <h3 class="card-title">⚖️ 몸 기록 & 7일 이동평균</h3>
+              ${twoWeekDiffHtml}
             </div>
-            <div class="week-strip" style="margin-bottom:0;">
-              ${weekDates.map(wd => {
-                const l = state.dailyLogs[wd.dateStr];
-                const doneSets = l ? Object.values(l.exercises || {}).reduce((acc, e) => acc + (e.sets || []).filter(st => st.done).length, 0) : 0;
-                const completed = doneSets > 0 || Boolean(l?.cardioDone);
-                return `
-                  <div class="day-btn ${completed ? 'has-done' : ''}" style="cursor:default; ${completed ? 'border-color:var(--success);background:var(--success-bg);' : ''}">
-                    <span class="d-label">${DAY_NAMES_KR[wd.dow]}</span>
-                    <span class="d-num">${completed ? '✓' : wd.dayNum}</span>
-                  </div>
-                `;
-              }).join('')}
+            ${buildWeightSvgChart(bodyDatesAsc)}
+            <form id="bodyLogForm" style="margin-top:10px;">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="bodyDateInput">날짜</label>
+                  <input id="bodyDateInput" class="input" type="date" value="${todayStr}" required />
+                </div>
+                <div class="field">
+                  <label for="bodyWeightInput">체중 (kg · 필수)</label>
+                  <input id="bodyWeightInput" class="input" type="text" inputmode="decimal" placeholder="${displayWeight}" required />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="bodyWaistInput">허리둘레 (cm · 선택)</label>
+                  <input id="bodyWaistInput" class="input" type="text" inputmode="decimal" placeholder="예: 80.5" />
+                </div>
+                <div class="field">
+                  <label for="bodyChestInput">가슴둘레 (cm · 선택)</label>
+                  <input id="bodyChestInput" class="input" type="text" inputmode="decimal" placeholder="예: 98.0" />
+                </div>
+              </div>
+              <button type="submit" class="btn primary block">몸 기록 저장</button>
+            </form>
+            ${bodyDatesAsc.length > 0 ? `
+              <div style="margin-top:10px;">
+                <div class="dim" style="margin-bottom:6px;">최근 측정 기록</div>
+                ${bodyDatesAsc.slice().reverse().slice(0, 5).map(d => {
+                  const b = state.bodyLogs[d];
+                  return `
+                    <div class="meal-item">
+                      <div style="font-size:13px;">
+                        <strong>${escapeHtml(d)}</strong> · ${b.weight}kg
+                        ${b.waist ? `<span class="dim"> / 허리 ${b.waist}cm</span>` : ''}
+                        ${b.chest ? `<span class="dim"> / 가슴 ${b.chest}cm</span>` : ''}
+                      </div>
+                      <button type="button" class="btn xs danger" data-del-body="${escapeHtml(d)}">삭제</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🥗 최근 7일 식단 평균</h3>
+              <span class="dim">${count7Days > 0 ? `기록 ${count7Days}일 기준` : '기록 없음'}</span>
             </div>
+            <div class="grid-2" style="text-align:center; margin-bottom:12px;">
+              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
+                <div class="dim">일 평균 칼로리</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">${avg7Kcal.toLocaleString()} kcal</div>
+              </div>
+              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
+                <div class="dim">일 평균 단백질</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;color:#6ee7b7;">${avg7Prot} g</div>
+              </div>
+            </div>
+
+            <div class="flex-between" style="margin-bottom:8px;">
+              <strong style="font-size:13px;">과거 날짜 식단 열람</strong>
+              ${mealDatesDesc.length > 0 ? `
+                <select id="pastDietDateSelect" class="select" style="width:auto;min-width:140px;min-height:38px;padding:4px 8px;font-size:13px;">
+                  ${mealDatesDesc.map(d => `<option value="${d}" ${d === recordsDietDate ? 'selected' : ''}>${d} (${DAY_NAMES_KR[getDayOfWeekFromDateStr(d)]})</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
+            ${selectedPastMeals.length > 0 ? `
+              <div class="dim" style="margin-bottom:6px;">합계: ${pastKcal.toLocaleString()} kcal · 단백질 ${pastProt}g</div>
+              ${selectedPastMeals.map(m => `
+                <div class="meal-item">
+                  <div style="font-size:13px;"><strong>${escapeHtml(m.name)}</strong></div>
+                  <div class="dim">${m.kcal}kcal · 단 ${m.protein}g</div>
+                </div>
+              `).join('')}
+            ` : `<p class="muted" style="margin:4px 0;">열람할 식단 기록이 없습니다.</p>`}
           </div>
 
           <div class="card">
@@ -2028,6 +3235,10 @@
                 }
               });
 
+              const actSummaries = Object.values(l.activityLogs || {})
+                .filter(a => a.done)
+                .map(a => `${a.emoji || ''} ${a.label} ${a.duration}분 (RPE ${a.rpe})${a.memo ? ` · ${a.memo}` : ''}`);
+
               const kcal = (l.meals || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
               const prot = (l.meals || []).reduce((a, m) => a + (Number(m.protein) || 0), 0);
 
@@ -2037,9 +3248,9 @@
                     <strong>${escapeHtml(d)} (${actualDow})</strong>
                     <span class="pill">${escapeHtml(itemLabels)}</span>
                   </div>
-                  <div class="muted">
-                    ${doneSets > 0 ? `완료 ${doneSets}세트 · 총 볼륨 ${Math.round(vol).toLocaleString()}kg` : (l.cardioDone ? '유산소/활동 완료' : '운동 미기록')}
-                  </div>
+                  ${doneSets > 0 ? `<div class="muted">웨이트 완료 ${doneSets}세트 · 총 볼륨 ${Math.round(vol).toLocaleString()}kg</div>` : ''}
+                  ${actSummaries.map(txt => `<div class="muted">${escapeHtml(txt)}</div>`).join('')}
+                  ${(doneSets === 0 && actSummaries.length === 0 && l.cardioDone) ? `<div class="muted">유산소/회복 완료</div>` : ''}
                   ${kcal > 0 ? `<div class="dim" style="margin-top:2px;">식단 ${kcal.toLocaleString()}kcal · 단백질 ${prot}g · 수분 ${((l.water || 0) / 1000).toFixed(1)}L</div>` : ''}
                   ${achievedList.length > 0 ? `<div style="margin-top:5px;font-size:12px;color:#6ee7b7;font-weight:700;">🔥 증량 달성: ${escapeHtml(achievedList.join(', '))}</div>` : ''}
                 </div>
@@ -2049,12 +3260,82 @@
         `;
       }
 
-      /* ============ Render: Settings & Template Tab ============ */
+      /* ============ Render: Settings Tab ============ */
       function renderSettingsTab() {
         const s = state.settings;
         const tplList = state.templates[selectedTplPart] || [];
+        const nt = s.nutritionTargets || createDefaultNutritionTargets();
 
         return `
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⭐ 중점 부위 설정</h3>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="focusPartSelect">주간 계획 화면 맨 위에 강조하고 세트 수 감소를 경고합니다.</label>
+              <select id="focusPartSelect" class="select">
+                ${BODY_PARTS.map(bp => `<option value="${bp.id}" ${s.focusPart === bp.id ? 'selected' : ''}>${bp.emoji} ${bp.label}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⚽ 활동 종류 관리</h3>
+              <button type="button" class="btn sm primary" id="addActivityTypeBtn">+ 활동 추가</button>
+            </div>
+            ${(state.activityTypes || []).map((a, idx) => {
+              const kindTxt = a.kind === 'sets' ? '세트 기록' : '시간 기록';
+              const loadTxt = a.legLoad === 'high' ? '하체부담 높음' : (a.legLoad === 'mid' ? '하체부담 보통' : '하체부담 낮음');
+              return `
+                <div class="tpl-ex-row">
+                  <div class="flex-between" style="margin-bottom:6px;">
+                    <div>
+                      <div style="font-weight:700;font-size:14px;">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</div>
+                      <div class="dim">${kindTxt} · ${loadTxt} · 추가 +${a.extraKcal}kcal</div>
+                    </div>
+                  </div>
+                  <div class="flex-row">
+                    <button type="button" class="btn sm" data-act-edit="${idx}" style="flex:1;">수정</button>
+                    <button type="button" class="btn sm danger" data-act-del="${idx}">삭제</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🥗 날 유형별 영양 목표</h3>
+            </div>
+            <form id="nutritionTargetsForm">
+              ${['rest', 'upper', 'lower', 'ball'].map(k => `
+                <div class="tpl-ex-row">
+                  <div style="font-weight:700;font-size:13px;margin-bottom:6px;">${escapeHtml(nt[k].label)}</div>
+                  <div class="grid-4">
+                    <div>
+                      <div class="dim">kcal</div>
+                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="kcal" value="${nt[k].kcal}" />
+                    </div>
+                    <div>
+                      <div class="dim">탄수(g)</div>
+                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="carbs" value="${nt[k].carbs}" />
+                    </div>
+                    <div>
+                      <div class="dim">단백(g)</div>
+                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="protein" value="${nt[k].protein}" />
+                    </div>
+                    <div>
+                      <div class="dim">지방(g)</div>
+                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="fat" value="${nt[k].fat}" />
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+              <button type="submit" class="btn primary block">영양 목표 저장</button>
+            </form>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">🧩 부위별 종목 템플릿 편집</h3>
@@ -2102,7 +3383,7 @@
                   <input id="setHeight" class="input" type="text" inputmode="decimal" value="${s.height}" />
                 </div>
                 <div class="field">
-                  <label for="setCurWeight">현재 체중 (kg)</label>
+                  <label for="setCurWeight">기본 체중 (kg)</label>
                   <input id="setCurWeight" class="input" type="text" inputmode="decimal" value="${s.currentWeight}" />
                 </div>
               </div>
@@ -2153,9 +3434,269 @@
         `;
       }
 
-      /* ============ Template & Timeline Modals ============ */
-      function openExerciseModal(editIdx) {
-        const list = state.templates[selectedTplPart] || [];
+      /* ============ Modals ============ */
+      function openAddActivityModalForDate(targetDate) {
+        openModal(`
+          <h3 style="margin:0 0 10px;font-size:16px;">${escapeHtml(targetDate)} 활동 추가</h3>
+          <div class="dim" style="margin-bottom:8px;">웨이트 부위</div>
+          <div class="grid-2" style="margin-bottom:12px;">
+            ${BODY_PARTS.map(bp => `
+              <button type="button" class="btn sm" data-pick-extra="part:${bp.id}">${bp.emoji} ${bp.label}</button>
+            `).join('')}
+          </div>
+          <div class="dim" style="margin-bottom:8px;">구기 · 기타 활동</div>
+          <div class="grid-2" style="margin-bottom:12px;">
+            ${(state.activityTypes || []).map(a => `
+              <button type="button" class="btn sm" data-pick-extra="activity:${escapeHtml(a.id)}">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</button>
+            `).join('')}
+          </div>
+          <button type="button" class="btn block" id="modalCancelBtn">닫기</button>
+        `);
+
+        document.getElementById('modalCancelBtn').onclick = closeModal;
+        document.querySelectorAll('[data-pick-extra]').forEach(btn => {
+          btn.onclick = () => {
+            const [kind, id] = btn.dataset.pickExtra.split(':');
+            const log = ensureDailyLog(targetDate);
+            const eff = getEffectiveItemsForDate(targetDate);
+            if (eff.some(it => it.id === id)) {
+              if (targetDate === selectedDate) selectedDayItemId = id;
+              closeModal();
+              renderApp();
+              showToast('이미 해당 날짜에 있는 항목입니다.');
+              return;
+            }
+            const newItem = enrichItem({ id, kind });
+            log.extraItems.push(newItem);
+            syncLogItemsSnapshot(log, targetDate);
+            if (targetDate === selectedDate) selectedDayItemId = newItem.id;
+            saveState(state);
+            closeModal();
+            renderApp();
+            showToast(`${newItem.emoji} ${newItem.label} 추가됨`);
+          };
+        });
+      }
+
+      function openCalendarActivityEditModal(targetDate, actId) {
+        const act = enrichItem({ id: actId, kind: 'activity' });
+        const existing = state.dailyLogs[targetDate]?.activityLogs?.[actId] || {
+          duration: actId === 'futsal' ? 120 : 60,
+          rpe: 7,
+          memo: '',
+          done: false
+        };
+
+        openModal(`
+          <h3 style="margin:0 0 12px;font-size:16px;">${escapeHtml(targetDate)} · ${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</h3>
+          <form id="calActEditForm">
+            <div class="field">
+              <label>운동 시간 (분)</label>
+              <input id="cActDur" class="input" type="text" inputmode="numeric" value="${existing.duration}" required />
+            </div>
+            <div class="field">
+              <label>체감 강도 RPE (1~10)</label>
+              <input id="cActRpe" class="input" type="text" inputmode="numeric" value="${existing.rpe}" required />
+            </div>
+            <div class="field">
+              <label>메모</label>
+              <textarea id="cActMemo" class="textarea">${escapeHtml(existing.memo || '')}</textarea>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="submit" class="btn primary">완료 저장</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('modalCancelBtn').onclick = closeModal;
+        document.getElementById('calActEditForm').onsubmit = (e) => {
+          e.preventDefault();
+          const log = ensureDailyLog(targetDate);
+          log.activityLogs[actId] = {
+            id: act.id,
+            label: act.label,
+            emoji: act.emoji,
+            duration: Math.max(1, parseInt(document.getElementById('cActDur').value, 10) || 60),
+            rpe: Math.min(10, Math.max(1, parseInt(document.getElementById('cActRpe').value, 10) || 7)),
+            memo: document.getElementById('cActMemo').value.trim(),
+            done: true
+          };
+          saveState(state);
+          closeModal();
+          renderApp();
+          showToast('활동 기록이 저장되었습니다.');
+        };
+      }
+
+      function openMealPresetsModal() {
+        const renderList = () => {
+          const itemsHtml = (state.mealPresets || []).map((p, idx) => `
+            <div class="meal-item">
+              <div>
+                <div style="font-size:13px;font-weight:700;">${escapeHtml(p.name)}</div>
+                <div class="dim">${p.kcal}kcal · 단 ${p.protein}g</div>
+              </div>
+              <div class="flex-row" style="gap:4px;">
+                <button type="button" class="btn xs" data-mp-edit="${idx}">수정</button>
+                <button type="button" class="btn xs danger" data-mp-del="${idx}">삭제</button>
+              </div>
+            </div>
+          `).join('');
+
+          openModal(`
+            <div class="flex-between" style="margin-bottom:10px;">
+              <h3 style="margin:0;font-size:16px;">⚡ 퀵 식단 프리셋 관리</h3>
+              <button type="button" class="btn xs primary" id="mpAddNewBtn">+ 추가</button>
+            </div>
+            <div style="margin-bottom:12px;">
+              ${itemsHtml || '<p class="muted">등록된 프리셋이 없습니다.</p>'}
+            </div>
+            <button type="button" class="btn block" id="modalCancelBtn">닫기</button>
+          `);
+
+          document.getElementById('modalCancelBtn').onclick = () => { closeModal(); renderApp(); };
+          document.getElementById('mpAddNewBtn').onclick = () => openMealPresetFormModal(null, renderList);
+          document.querySelectorAll('[data-mp-edit]').forEach(b => {
+            b.onclick = () => openMealPresetFormModal(Number(b.dataset.mpEdit), renderList);
+          });
+          document.querySelectorAll('[data-mp-del]').forEach(b => {
+            b.onclick = () => {
+              state.mealPresets.splice(Number(b.dataset.mpDel), 1);
+              saveState(state);
+              renderList();
+            };
+          });
+        };
+        renderList();
+      }
+
+      function openMealPresetFormModal(editIdx, onDone) {
+        const isEdit = editIdx !== null && editIdx !== undefined;
+        const p = isEdit ? state.mealPresets[editIdx] : { id: `mp_${Date.now()}`, name: '', kcal: 300, protein: 25 };
+
+        openModal(`
+          <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '프리셋 수정' : '새 프리셋 추가'}</h3>
+          <form id="mpForm">
+            <div class="field">
+              <label>메뉴명</label>
+              <input id="mpName" class="input" type="text" value="${escapeHtml(p.name)}" required />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>칼로리 (kcal)</label>
+                <input id="mpKcal" class="input" type="text" inputmode="numeric" value="${p.kcal}" required />
+              </div>
+              <div class="field">
+                <label>단백질 (g)</label>
+                <input id="mpProt" class="input" type="text" inputmode="numeric" value="${p.protein}" required />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <button type="button" class="btn" id="mpBackBtn">뒤로</button>
+              <button type="submit" class="btn primary">저장</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('mpBackBtn').onclick = onDone;
+        document.getElementById('mpForm').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('mpName').value.trim();
+          if (!name) return;
+          const updated = {
+            id: p.id,
+            name,
+            kcal: Math.max(0, parseInt(document.getElementById('mpKcal').value, 10) || 0),
+            protein: Math.max(0, parseInt(document.getElementById('mpProt').value, 10) || 0)
+          };
+          if (isEdit) state.mealPresets[editIdx] = updated;
+          else state.mealPresets.push(updated);
+          saveState(state);
+          onDone();
+        };
+      }
+
+      function openActivityTypeModal(editIdx) {
+        const isEdit = editIdx !== null && editIdx !== undefined;
+        const a = isEdit ? state.activityTypes[editIdx] : {
+          id: `act_${Date.now()}`,
+          label: '',
+          emoji: '🏃',
+          kind: 'duration',
+          legLoad: 'mid',
+          extraKcal: 200
+        };
+
+        openModal(`
+          <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '활동 종류 수정' : '새 활동 종류 추가'}</h3>
+          <form id="actTypeModalForm">
+            <div class="grid-2">
+              <div class="field">
+                <label>활동 이름</label>
+                <input id="mActLabel" class="input" type="text" value="${escapeHtml(a.label)}" placeholder="예: 러닝" required />
+              </div>
+              <div class="field">
+                <label>이모지</label>
+                <input id="mActEmoji" class="input" type="text" value="${escapeHtml(a.emoji)}" placeholder="🏃" required />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>기록 방식</label>
+                <select id="mActKind" class="select">
+                  <option value="duration" ${a.kind === 'duration' ? 'selected' : ''}>시간·RPE·메모</option>
+                  <option value="sets" ${a.kind === 'sets' ? 'selected' : ''}>세트 기록</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>하체 부담도</label>
+                <select id="mActLegLoad" class="select">
+                  <option value="high" ${a.legLoad === 'high' ? 'selected' : ''}>높음 (high)</option>
+                  <option value="mid" ${a.legLoad === 'mid' ? 'selected' : ''}>보통 (mid)</option>
+                  <option value="low" ${a.legLoad === 'low' ? 'selected' : ''}>낮음 (low)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>추가 칼로리 (kcal)</label>
+              <input id="mActKcal" class="input" type="text" inputmode="numeric" value="${a.extraKcal}" required />
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="submit" class="btn primary">저장</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('modalCancelBtn').onclick = closeModal;
+        document.getElementById('actTypeModalForm').onsubmit = (e) => {
+          e.preventDefault();
+          const label = document.getElementById('mActLabel').value.trim();
+          const emoji = document.getElementById('mActEmoji').value.trim() || '🏃';
+          if (!label) return;
+          const updated = {
+            id: a.id,
+            label,
+            emoji,
+            kind: document.getElementById('mActKind').value,
+            legLoad: document.getElementById('mActLegLoad').value,
+            extraKcal: Math.max(0, parseInt(document.getElementById('mActKcal').value, 10) || 0)
+          };
+          if (isEdit) state.activityTypes[editIdx] = updated;
+          else state.activityTypes.push(updated);
+          saveState(state);
+          closeModal();
+          renderApp();
+          showToast(isEdit ? '활동 종류가 수정되었습니다.' : '새 활동 종류가 추가되었습니다.');
+        };
+      }
+
+      function openExerciseModal(partId, editIdx, defaultScope) {
+        const mondayKey = getMondayKey(selectedDate);
+        const list = defaultScope === 'week'
+          ? getExercisesForPart(partId, mondayKey)
+          : (state.templates[partId] || []);
         const isEdit = editIdx !== null && editIdx !== undefined;
         const ex = isEdit ? list[editIdx] : {
           id: `ex_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
@@ -2173,6 +3714,17 @@
         openModal(`
           <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '종목 수정' : '새 종목 추가'}</h3>
           <form id="tplExModalForm">
+            <div class="scope-box">
+              <div class="dim" style="margin-bottom:4px;">적용 범위 선택</div>
+              <label class="scope-opt">
+                <input type="radio" name="exScope" value="week" ${defaultScope === 'week' ? 'checked' : ''} />
+                <span><strong>이번 주만 적용</strong> (주간 계획 오버라이드)</span>
+              </label>
+              <label class="scope-opt">
+                <input type="radio" name="exScope" value="template" ${defaultScope !== 'week' ? 'checked' : ''} />
+                <span><strong>계속 적용</strong> (기본 템플릿 수정)</span>
+              </label>
+            </div>
             <div class="field">
               <label>종목 이름 (수정해도 과거 기록 연결 유지)</label>
               <input id="mExName" class="input" type="text" value="${escapeHtml(ex.name)}" required />
@@ -2230,8 +3782,9 @@
           e.preventDefault();
           const name = document.getElementById('mExName').value.trim();
           if (!name) return;
+          const scope = document.querySelector('input[name="exScope"]:checked')?.value || 'template';
           const updated = {
-            id: ex.id, // Preserve immutable ID
+            id: ex.id,
             name,
             type: document.getElementById('mExType').value,
             isTimed: document.getElementById('mExTimed').value === 'true',
@@ -2244,15 +3797,28 @@
           };
           if (updated.repMax < updated.repMin) updated.repMax = updated.repMin;
 
-          if (isEdit) {
-            state.templates[selectedTplPart][editIdx] = updated;
+          if (scope === 'week') {
+            const plan = ensureWeekPlanForWrite(mondayKey);
+            if (!Array.isArray(plan.exerciseOverrides[partId])) {
+              plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(state.templates[partId] || []));
+            }
+            if (isEdit && plan.exerciseOverrides[partId][editIdx]) {
+              plan.exerciseOverrides[partId][editIdx] = updated;
+            } else {
+              plan.exerciseOverrides[partId].push(updated);
+            }
+            showToast('이번 주 계획에만 적용되었습니다.');
           } else {
-            state.templates[selectedTplPart].push(updated);
+            if (isEdit && state.templates[partId][editIdx]) {
+              state.templates[partId][editIdx] = updated;
+            } else {
+              state.templates[partId].push(updated);
+            }
+            showToast('기본 템플릿에 계속 적용되었습니다.');
           }
           saveState(state);
           closeModal();
           renderApp();
-          showToast(isEdit ? '종목이 수정되었습니다.' : '새 종목이 추가되었습니다.');
         };
       }
 
@@ -2284,11 +3850,8 @@
           const time = document.getElementById('mTlTime').value.trim();
           const text = document.getElementById('mTlText').value.trim();
           if (!time || !text) return;
-          if (isEdit) {
-            state.settings.timeline[editIdx] = { id: item.id, time, text };
-          } else {
-            state.settings.timeline.push({ id: item.id, time, text });
-          }
+          if (isEdit) state.settings.timeline[editIdx] = { id: item.id, time, text };
+          else state.settings.timeline.push({ id: item.id, time, text });
           saveState(state);
           closeModal();
           renderApp();
@@ -2310,33 +3873,40 @@
       }
 
       function exportJson() {
-        const filename = `workout_backup_${getTodayStr()}.json`;
-        downloadFile(JSON.stringify(state, null, 2), filename, 'application/json');
+        downloadFile(JSON.stringify(state, null, 2), `workout_backup_${getTodayStr()}.json`, 'application/json');
         showToast('JSON 전체 백업 파일이 저장되었습니다.');
       }
 
       function exportCsv() {
-        const rows = [['날짜', '요일', '항목', '종목', '완료세트', '최고무게(kg)', '총볼륨(kg)', '칼로리', '단백질(g)', '수분(ml)']];
-        const dates = Object.keys(state.dailyLogs).sort().reverse();
+        const rows = [['날짜', '요일', '항목', '종목/활동', '완료세트/시간(분)', '최고무게(kg)/RPE', '총볼륨(kg)', '칼로리', '단백질(g)', '수분(ml)', '체중(kg)']];
+        const dates = Array.from(new Set([...Object.keys(state.dailyLogs), ...Object.keys(state.bodyLogs || {})])).sort().reverse();
         dates.forEach(d => {
-          const l = state.dailyLogs[d];
+          const l = state.dailyLogs[d] || {};
+          const b = state.bodyLogs?.[d];
           const dow = DAY_NAMES_KR[getDayOfWeekFromDateStr(d)];
           const itemsStr = (l.items || []).map(i => i.label).join('+');
           const kcal = (l.meals || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
           const prot = (l.meals || []).reduce((a, m) => a + (Number(m.protein) || 0), 0);
           const water = Number(l.water) || 0;
+          const wt = b ? b.weight : '';
           const exList = Object.values(l.exercises || {});
+          const actList = Object.values(l.activityLogs || {}).filter(a => a.done);
 
-          if (exList.length === 0) {
-            rows.push([d, dow, itemsStr || '기록', '-', 0, 0, 0, kcal, prot, water]);
-          } else {
-            exList.forEach(ex => {
-              const done = (ex.sets || []).filter(s => s.done);
-              if (done.length === 0) return;
-              const maxW = ex.isTimed ? 0 : Math.max(...done.map(s => Number(s.weight) || 0));
-              const vol = ex.isTimed ? 0 : done.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
-              rows.push([d, dow, itemsStr, ex.name, done.length, maxW, Math.round(vol), kcal, prot, water]);
-            });
+          let pushed = false;
+          exList.forEach(ex => {
+            const done = (ex.sets || []).filter(s => s.done);
+            if (done.length === 0) return;
+            const maxW = ex.isTimed ? 0 : Math.max(...done.map(s => Number(s.weight) || 0));
+            const vol = ex.isTimed ? 0 : done.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+            rows.push([d, dow, itemsStr, ex.name, done.length, maxW, Math.round(vol), kcal, prot, water, wt]);
+            pushed = true;
+          });
+          actList.forEach(a => {
+            rows.push([d, dow, itemsStr, a.label, `${a.duration}분`, `RPE ${a.rpe}`, 0, kcal, prot, water, wt]);
+            pushed = true;
+          });
+          if (!pushed) {
+            rows.push([d, dow, itemsStr || '기록', '-', 0, 0, 0, kcal, prot, water, wt]);
           }
         });
         const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -2358,7 +3928,7 @@
             openModal(`
               <h3 style="margin:0 0 8px;font-size:16px;">JSON 데이터 복원 확인</h3>
               <p class="muted" style="margin:0 0 10px;">
-                복원 전 현재 데이터는 브라우저에 자동 백업(<code>${STORAGE_KEY_PRE_IMPORT}</code>)됩니다.<br/>
+                복원 전 현재 데이터는 브라우저에 자동 백업됩니다.<br/>
                 가져올 날짜별 기록: <strong>${logCount}일</strong>
               </p>
               <div class="grid-2" style="margin-top:14px;">
@@ -2368,10 +3938,8 @@
             `);
             document.getElementById('modalCancelBtn').onclick = closeModal;
             document.getElementById('confirmImportBtn').onclick = () => {
-              try {
-                localStorage.setItem(STORAGE_KEY_PRE_IMPORT, JSON.stringify(state));
-              } catch (e) {}
-              state = parsed;
+              try { localStorage.setItem(STORAGE_KEY_PRE_IMPORT, JSON.stringify(state)); } catch (e) {}
+              state = normalizeState(parsed);
               saveState(state);
               closeModal();
               renderApp();
@@ -2384,7 +3952,7 @@
         reader.readAsText(file);
       }
 
-      /* ============ Main Render & Event Binding ============ */
+      /* ============ Main Render ============ */
       function renderApp() {
         updateHeader();
         const main = document.getElementById('appMain');
@@ -2393,7 +3961,9 @@
           requestWakeLock();
         } else {
           releaseWakeLock();
-          if (activeTab === 'diet') main.innerHTML = renderDietTab();
+          if (activeTab === 'plan') main.innerHTML = renderPlanTab();
+          else if (activeTab === 'calendar') main.innerHTML = renderCalendarTab();
+          else if (activeTab === 'diet') main.innerHTML = renderDietTab();
           else if (activeTab === 'records') main.innerHTML = renderRecordsTab();
           else if (activeTab === 'settings') main.innerHTML = renderSettingsTab();
         }
@@ -2441,10 +4011,10 @@
         window.addEventListener(evt, clearHold);
       });
 
-      // Input direct edits (granular, no re-render)
+      // Input direct edits (granular)
       appMain.addEventListener('input', (e) => {
         const inp = e.target.closest('.step-input');
-        if (!inp) return;
+        if (!inp || inp.id === 'actDurationInput') return;
         const row = inp.closest('.set-row');
         if (!row) return;
         const val = parseFloat(inp.value);
@@ -2455,15 +4025,68 @@
 
       // Click delegation
       appMain.addEventListener('click', (e) => {
-        // Day switch
-        const dayBtn = e.target.closest('.day-btn[data-date]');
-        if (dayBtn) {
-          selectedDate = dayBtn.dataset.date;
+        if (e.target.closest('#goNextWeekPlanBtn')) {
+          planWeekMode = 'next';
+          activeTab = 'plan';
           renderApp();
           return;
         }
 
-        // Lower 70% toggle (per-week plan)
+        const dayBtn = e.target.closest('.day-btn[data-date]');
+        if (dayBtn) {
+          selectedDate = dayBtn.dataset.date;
+          selectedDayItemId = null;
+          renderApp();
+          return;
+        }
+
+        const dayItemBtn = e.target.closest('[data-day-item]');
+        if (dayItemBtn) {
+          selectedDayItemId = dayItemBtn.dataset.dayItem;
+          renderApp();
+          return;
+        }
+
+        if (e.target.closest('#addTodayActivityBtn') || e.target.closest('#addTodayActivityBtnInner')) {
+          openAddActivityModalForDate(selectedDate);
+          return;
+        }
+
+        const rmExtraBtn = e.target.closest('[data-remove-extra]');
+        if (rmExtraBtn) {
+          const id = rmExtraBtn.dataset.removeExtra;
+          const log = state.dailyLogs[selectedDate];
+          if (log && Array.isArray(log.extraItems)) {
+            log.extraItems = log.extraItems.filter(it => it.id !== id);
+            syncLogItemsSnapshot(log, selectedDate);
+            selectedDayItemId = null;
+            saveState(state);
+            renderApp();
+            showToast('추가된 활동이 제거되었습니다.');
+          }
+          return;
+        }
+
+        const durAdjBtn = e.target.closest('[data-dur-adj]');
+        if (durAdjBtn) {
+          const inp = document.getElementById('actDurationInput');
+          if (inp) {
+            inp.value = Math.max(5, (parseInt(inp.value, 10) || 0) + Number(durAdjBtn.dataset.durAdj));
+          }
+          return;
+        }
+
+        const rpeBtn = e.target.closest('[data-rpe-val]');
+        if (rpeBtn) {
+          const val = Number(rpeBtn.dataset.rpeVal);
+          const hidden = document.getElementById('actRpeInput');
+          if (hidden) hidden.value = val;
+          document.querySelectorAll('.rpe-btn').forEach(b => {
+            b.classList.toggle('active', Number(b.dataset.rpeVal) === val);
+          });
+          return;
+        }
+
         if (e.target.closest('#toggleLower70Btn')) {
           const mondayKey = getMondayKey(selectedDate);
           const plan = ensureWeekPlanForWrite(mondayKey);
@@ -2474,17 +4097,24 @@
           return;
         }
 
-        // Done toggle (granular, no re-render)
-        const doneBtn = e.target.closest('[data-done-btn]');
-        if (doneBtn) {
-          const row = doneBtn.closest('.set-row');
-          if (row) {
-            toggleSetDone(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx));
-          }
+        const addExPartBtn = e.target.closest('[data-add-ex-part]');
+        if (addExPartBtn) {
+          openExerciseModal(addExPartBtn.dataset.addExPart, null, 'week');
+          return;
+        }
+        const editExInlineBtn = e.target.closest('[data-edit-ex-inline]');
+        if (editExInlineBtn) {
+          openExerciseModal(editExInlineBtn.dataset.partId, Number(editExInlineBtn.dataset.editExInline), 'week');
           return;
         }
 
-        // Warmup check
+        const doneBtn = e.target.closest('[data-done-btn]');
+        if (doneBtn) {
+          const row = doneBtn.closest('.set-row');
+          if (row) toggleSetDone(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx));
+          return;
+        }
+
         const warmupBtn = e.target.closest('[data-warmup-idx]');
         if (warmupBtn) {
           const idx = Number(warmupBtn.dataset.warmupIdx);
@@ -2497,7 +4127,6 @@
           return;
         }
 
-        // Cardio / Rest check
         if (e.target.closest('#toggleCardioBtn')) {
           const log = ensureDailyLog(selectedDate);
           log.cardioDone = !log.cardioDone;
@@ -2506,7 +4135,100 @@
           return;
         }
 
-        // Diet mode override (today only)
+        // Calendar Tab events
+        if (e.target.closest('#calPrevMonthBtn')) {
+          calMonth -= 1;
+          if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#calNextMonthBtn')) {
+          calMonth += 1;
+          if (calMonth > 11) { calMonth = 0; calYear += 1; }
+          renderApp();
+          return;
+        }
+        const calCell = e.target.closest('[data-cal-date]');
+        if (calCell) {
+          calSelectedDate = calCell.dataset.calDate;
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#calAddActivityBtn')) {
+          openAddActivityModalForDate(calSelectedDate);
+          return;
+        }
+        if (e.target.closest('#calOpenWorkoutBtn')) {
+          selectedDate = calSelectedDate;
+          selectedDayItemId = null;
+          activeTab = 'workout';
+          renderApp();
+          return;
+        }
+        const calSetChip = e.target.closest('[data-cal-toggle-set]');
+        if (calSetChip) {
+          const exId = calSetChip.dataset.calToggleSet;
+          const partId = calSetChip.dataset.partId;
+          const setIdx = Number(calSetChip.dataset.setIdx);
+          const ex = getExercisesForPartOnDate(partId, calSelectedDate).find(x => x.id === exId);
+          if (ex) {
+            const exLog = ensureExerciseLog(calSelectedDate, ex, partId);
+            exLog.sets[setIdx].done = !exLog.sets[setIdx].done;
+            saveState(state);
+            renderApp();
+          }
+          return;
+        }
+        const calEditActBtn = e.target.closest('[data-cal-edit-act]');
+        if (calEditActBtn) {
+          openCalendarActivityEditModal(calSelectedDate, calEditActBtn.dataset.calEditAct);
+          return;
+        }
+
+        // Plan Tab events
+        const planWeekBtn = e.target.closest('[data-plan-week]');
+        if (planWeekBtn) { planWeekMode = planWeekBtn.dataset.planWeek; renderApp(); return; }
+        if (e.target.closest('#confirmInheritedPlanBtn')) {
+          const thisMon = getMondayKey(getTodayStr());
+          const targetMon = planWeekMode === 'next' ? addDays(thisMon, 7) : thisMon;
+          ensureWeekPlanForWrite(targetMon);
+          saveState(state);
+          renderApp();
+          showToast('주간 계획이 확정 저장되었습니다.');
+          return;
+        }
+        const planLowerBtn = e.target.closest('#planLower70Btn');
+        if (planLowerBtn) {
+          const plan = ensureWeekPlanForWrite(planLowerBtn.dataset.monday);
+          plan.lowerVol70 = !plan.lowerVol70;
+          saveState(state);
+          renderApp();
+          return;
+        }
+        const rmPlanBtn = e.target.closest('[data-plan-rm-dow]');
+        if (rmPlanBtn) {
+          const dow = Number(rmPlanBtn.dataset.planRmDow);
+          const id = rmPlanBtn.dataset.planRmId;
+          const plan = ensureWeekPlanForWrite(rmPlanBtn.dataset.monday);
+          plan.days[dow] = (plan.days[dow] || []).filter(it => it.id !== id);
+          saveState(state);
+          renderApp();
+          return;
+        }
+        const swapBtn = e.target.closest('[data-swap-days]');
+        if (swapBtn) {
+          const [d1, d2] = swapBtn.dataset.swapDays.split(',').map(Number);
+          const plan = ensureWeekPlanForWrite(swapBtn.dataset.monday);
+          const tmp = plan.days[d1] || [];
+          plan.days[d1] = plan.days[d2] || [];
+          plan.days[d2] = tmp;
+          saveState(state);
+          renderApp();
+          showToast(`${DAY_NAMES_KR[d1]}요일 ↔ ${DAY_NAMES_KR[d2]}요일 자리를 바꿨습니다!`);
+          return;
+        }
+
+        // Diet Tab events
         const dietOvBtn = e.target.closest('[data-diet-override]');
         if (dietOvBtn) {
           const mode = dietOvBtn.dataset.dietOverride;
@@ -2516,8 +4238,6 @@
           renderApp();
           return;
         }
-
-        // Water delta
         const waterBtn = e.target.closest('[data-water-delta]');
         if (waterBtn) {
           const delta = Number(waterBtn.dataset.waterDelta);
@@ -2527,11 +4247,35 @@
           renderApp();
           return;
         }
-
-        // Diet preset add
+        if (e.target.closest('#manageMealPresetsBtn')) {
+          openMealPresetsModal();
+          return;
+        }
+        if (e.target.closest('#copyYesterdayDietBtn')) {
+          const yDate = addDays(selectedDate, -1);
+          const yMeals = state.dailyLogs[yDate]?.meals || [];
+          if (yMeals.length === 0) {
+            showToast('어제 기록된 식단이 없습니다.');
+            return;
+          }
+          const log = ensureDailyLog(selectedDate);
+          yMeals.forEach((m, i) => {
+            log.meals.push({
+              id: `m_cp_${Date.now()}_${i}`,
+              name: m.name,
+              kcal: m.kcal,
+              protein: m.protein,
+              time: m.time || ''
+            });
+          });
+          saveState(state);
+          renderApp();
+          showToast(`어제 식단 ${yMeals.length}건을 오늘로 복사했습니다.`);
+          return;
+        }
         const presetBtn = e.target.closest('[data-preset-idx]');
         if (presetBtn) {
-          const p = DEFAULT_MEAL_PRESETS[Number(presetBtn.dataset.presetIdx)];
+          const p = (state.mealPresets || [])[Number(presetBtn.dataset.presetIdx)];
           if (!p) return;
           const log = ensureDailyLog(selectedDate);
           const now = new Date();
@@ -2542,8 +4286,6 @@
           showToast(`${p.name} 추가됨`);
           return;
         }
-
-        // Delete meal
         const delMealBtn = e.target.closest('[data-del-meal]');
         if (delMealBtn) {
           const id = delMealBtn.dataset.delMeal;
@@ -2556,13 +4298,20 @@
           return;
         }
 
+        // Body log delete
+        const delBodyBtn = e.target.closest('[data-del-body]');
+        if (delBodyBtn) {
+          delete state.bodyLogs[delBodyBtn.dataset.delBody];
+          saveState(state);
+          renderApp();
+          showToast('몸 기록이 삭제되었습니다.');
+          return;
+        }
+
         // Export / Import / Reset
         if (e.target.closest('#exportJsonBtn')) { exportJson(); return; }
         if (e.target.closest('#exportCsvBtn')) { exportCsv(); return; }
-        if (e.target.closest('#importJsonBtn')) {
-          document.getElementById('importJsonFile').click();
-          return;
-        }
+        if (e.target.closest('#importJsonBtn')) { document.getElementById('importJsonFile').click(); return; }
         if (e.target.closest('#resetTodayBtn')) {
           openModal(`
             <h3 style="margin:0 0 8px;font-size:16px;">오늘 기록 초기화</h3>
@@ -2583,22 +4332,40 @@
           return;
         }
 
-        // Template editor controls
+        // Settings: Activity Types
+        if (e.target.closest('#addActivityTypeBtn')) { openActivityTypeModal(null); return; }
+        const actEditBtn = e.target.closest('[data-act-edit]');
+        if (actEditBtn) { openActivityTypeModal(Number(actEditBtn.dataset.actEdit)); return; }
+        const actDelBtn = e.target.closest('[data-act-del]');
+        if (actDelBtn) {
+          const idx = Number(actDelBtn.dataset.actDel);
+          const target = state.activityTypes[idx];
+          if (!target) return;
+          openModal(`
+            <h3 style="margin:0 0 8px;font-size:16px;">활동 종류 삭제</h3>
+            <p class="muted" style="margin:0 0 14px;"><strong>${escapeHtml(target.emoji)} ${escapeHtml(target.label)}</strong>을(를) 삭제할까요? 과거 기록은 스냅샷으로 유지됩니다.</p>
+            <div class="grid-2">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="button" class="btn danger" id="confirmDelActBtn">삭제</button>
+            </div>
+          `);
+          document.getElementById('modalCancelBtn').onclick = closeModal;
+          document.getElementById('confirmDelActBtn').onclick = () => {
+            state.activityTypes.splice(idx, 1);
+            saveState(state);
+            closeModal();
+            renderApp();
+            showToast('활동 종류가 삭제되었습니다.');
+          };
+          return;
+        }
+
+        // Settings: Template editor
         const tplTab = e.target.closest('[data-tpl-part]');
-        if (tplTab) {
-          selectedTplPart = tplTab.dataset.tplPart;
-          renderApp();
-          return;
-        }
-        if (e.target.closest('#addTplExBtn')) {
-          openExerciseModal(null);
-          return;
-        }
+        if (tplTab) { selectedTplPart = tplTab.dataset.tplPart; renderApp(); return; }
+        if (e.target.closest('#addTplExBtn')) { openExerciseModal(selectedTplPart, null, 'template'); return; }
         const tplEdit = e.target.closest('[data-tpl-edit]');
-        if (tplEdit) {
-          openExerciseModal(Number(tplEdit.dataset.tplEdit));
-          return;
-        }
+        if (tplEdit) { openExerciseModal(selectedTplPart, Number(tplEdit.dataset.tplEdit), 'template'); return; }
         const tplDel = e.target.closest('[data-tpl-del]');
         if (tplDel) {
           const idx = Number(tplDel.dataset.tplDel);
@@ -2638,16 +4405,10 @@
           return;
         }
 
-        // Timeline editor controls
-        if (e.target.closest('#addTimelineBtn')) {
-          openTimelineModal(null);
-          return;
-        }
+        // Settings: Timeline editor
+        if (e.target.closest('#addTimelineBtn')) { openTimelineModal(null); return; }
         const tlEdit = e.target.closest('[data-tl-edit]');
-        if (tlEdit) {
-          openTimelineModal(Number(tlEdit.dataset.tlEdit));
-          return;
-        }
+        if (tlEdit) { openTimelineModal(Number(tlEdit.dataset.tlEdit)); return; }
         const tlDel = e.target.closest('[data-tl-del]');
         if (tlDel) {
           state.settings.timeline.splice(Number(tlDel.dataset.tlDel), 1);
@@ -2658,21 +4419,115 @@
         }
       });
 
+      // Change delegation
+      appMain.addEventListener('change', (e) => {
+        if (e.target.id === 'importJsonFile') {
+          handleJsonImportFile(e.target.files[0]);
+          e.target.value = '';
+          return;
+        }
+        if (e.target.id === 'focusPartSelect') {
+          state.settings.focusPart = e.target.value;
+          saveState(state);
+          showToast('중점 부위가 변경되었습니다.');
+          return;
+        }
+        if (e.target.id === 'pastDietDateSelect') {
+          recordsDietDate = e.target.value;
+          renderApp();
+          return;
+        }
+        const planSelect = e.target.closest('[data-plan-add-dow]');
+        if (planSelect) {
+          const val = planSelect.value;
+          if (!val) return;
+          const dow = Number(planSelect.dataset.planAddDow);
+          const plan = ensureWeekPlanForWrite(planSelect.dataset.monday);
+          if (val === 'rest') {
+            plan.days[dow] = [];
+          } else {
+            const [kind, id] = val.split(':');
+            if (!Array.isArray(plan.days[dow])) plan.days[dow] = [];
+            if (!plan.days[dow].some(it => it.id === id)) {
+              const enriched = enrichItem({ id, kind });
+              plan.days[dow].push({ id: enriched.id, kind: enriched.kind, label: enriched.label, emoji: enriched.emoji });
+            }
+          }
+          saveState(state);
+          renderApp();
+        }
+      });
+
       // Form submissions
       appMain.addEventListener('submit', (e) => {
+        if (e.target.id === 'durationActivityForm') {
+          e.preventDefault();
+          const actId = e.target.dataset.actId;
+          const act = enrichItem({ id: actId, kind: 'activity' });
+          const duration = Math.max(1, parseInt(document.getElementById('actDurationInput').value, 10) || 60);
+          const rpe = Math.min(10, Math.max(1, parseInt(document.getElementById('actRpeInput').value, 10) || 7));
+          const memo = document.getElementById('actMemoInput').value.trim();
+
+          const log = ensureDailyLog(selectedDate);
+          log.activityLogs[actId] = {
+            id: act.id, label: act.label, emoji: act.emoji, duration, rpe, memo, done: true
+          };
+          saveState(state);
+          renderApp();
+          showToast(`${act.emoji} ${act.label} 기록이 저장되었습니다!`);
+          return;
+        }
+
+        if (e.target.id === 'bodyLogForm') {
+          e.preventDefault();
+          const d = document.getElementById('bodyDateInput').value;
+          const weight = parseFloat(document.getElementById('bodyWeightInput').value);
+          const waistVal = document.getElementById('bodyWaistInput').value.trim();
+          const chestVal = document.getElementById('bodyChestInput').value.trim();
+          if (!d || isNaN(weight) || weight <= 0) {
+            showToast('올바른 체중을 입력해 주세요.');
+            return;
+          }
+          state.bodyLogs[d] = {
+            weight: roundNum(weight),
+            waist: waistVal ? roundNum(parseFloat(waistVal)) : null,
+            chest: chestVal ? roundNum(parseFloat(chestVal)) : null
+          };
+          saveState(state);
+          renderApp();
+          showToast(`${d} 몸 기록(${weight}kg)이 저장되었습니다.`);
+          return;
+        }
+
         if (e.target.id === 'customMealForm') {
           e.preventDefault();
           const name = document.getElementById('mealNameInput').value.trim();
           const kcal = parseInt(document.getElementById('mealKcalInput').value, 10) || 0;
           const protein = parseInt(document.getElementById('mealProtInput').value, 10) || 0;
+          const saveAsPreset = document.getElementById('saveMealAsPresetChk')?.checked;
           if (!name) return;
           const log = ensureDailyLog(selectedDate);
           const now = new Date();
           const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
           log.meals.push({ id: `m_${Date.now()}`, name, kcal, protein, time: timeStr });
+          if (saveAsPreset) {
+            state.mealPresets.push({ id: `mp_${Date.now()}`, name, kcal, protein });
+          }
           saveState(state);
           renderApp();
-          showToast('식단이 추가되었습니다.');
+          showToast(saveAsPreset ? '식단 추가 및 즐겨찾기에 저장되었습니다.' : '식단이 추가되었습니다.');
+          return;
+        }
+
+        if (e.target.id === 'nutritionTargetsForm') {
+          e.preventDefault();
+          document.querySelectorAll('[data-nt-key]').forEach(inp => {
+            const k = inp.dataset.ntKey;
+            const f = inp.dataset.ntField;
+            state.settings.nutritionTargets[k][f] = Math.max(0, parseInt(inp.value, 10) || 0);
+          });
+          saveState(state);
+          showToast('날 유형별 영양 목표가 저장되었습니다.');
           return;
         }
 
@@ -2687,14 +4542,6 @@
           saveState(state);
           renderApp();
           showToast('신체 및 목표 설정이 저장되었습니다.');
-        }
-      });
-
-      // File input change for JSON import
-      appMain.addEventListener('change', (e) => {
-        if (e.target.id === 'importJsonFile') {
-          handleJsonImportFile(e.target.files[0]);
-          e.target.value = '';
         }
       });
 
