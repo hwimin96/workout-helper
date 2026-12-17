@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>My Workout Helper</title>
+  <title>나의 운동 헬퍼</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -77,7 +77,7 @@
       background: rgba(11, 13, 17, 0.92);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
+      padding: 13px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -88,17 +88,6 @@
       font-size: 17px;
       font-weight: 800;
       letter-spacing: -0.3px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .header-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
     }
 
     .pill {
@@ -151,6 +140,67 @@
 
     .muted { color: var(--text-muted); font-size: 13px; }
     .dim { color: var(--text-dim); font-size: 12px; }
+
+    /* Segment control */
+    .segment-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .segment-btn {
+      min-height: 40px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .segment-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Date navigator */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      margin-bottom: 12px;
+    }
+
+    .date-nav-label {
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      flex: 1;
+    }
+
+    /* Body 1-line summary */
+    .body-summary-line {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
 
     /* Banner */
     .nudge-banner {
@@ -321,7 +371,7 @@
     }
 
     .cal-set-chip {
-      min-height: 36px;
+      min-height: 40px;
       padding: 4px 9px;
       border-radius: 8px;
       background: var(--surface-3);
@@ -338,6 +388,18 @@
       background: var(--success-bg);
       border-color: rgba(16, 185, 129, 0.45);
       color: #6ee7b7;
+    }
+
+    .cal-summary-box {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     /* Option bar */
@@ -614,7 +676,7 @@
     .btn.warn { background: var(--warn-bg); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
     .btn.danger { background: var(--danger-bg); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
     .btn.sm { min-height: 40px; padding: 6px 10px; font-size: 13px; }
-    .btn.xs { min-height: 36px; padding: 4px 8px; font-size: 12px; }
+    .btn.xs { min-height: 40px; padding: 6px 9px; font-size: 12px; }
     .btn.block { width: 100%; }
 
     /* Checkable list item */
@@ -637,6 +699,61 @@
       background: var(--success-bg);
       border-color: rgba(16, 185, 129, 0.4);
       color: #a7f3d0;
+    }
+
+    /* Settings Accordion (<details>/<summary>) */
+    .settings-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .settings-summary {
+      list-style: none;
+      min-height: 52px;
+      padding: 13px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .settings-summary::-webkit-details-marker { display: none; }
+
+    .settings-summary::after {
+      content: '▾';
+      color: var(--text-muted);
+      font-size: 15px;
+      transition: transform 0.15s;
+    }
+
+    .settings-details[open] .settings-summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-details[open] .settings-summary::after {
+      transform: rotate(180deg);
+    }
+
+    .settings-body {
+      padding: 12px;
+    }
+
+    .settings-subblock {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-subblock:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: none;
     }
 
     /* Forms */
@@ -749,7 +866,7 @@
       align-items: center;
       gap: 5px;
       padding: 5px 9px;
-      min-height: 36px;
+      min-height: 40px;
       border-radius: 999px;
       background: var(--surface-3);
       border: 1px solid var(--border);
@@ -758,8 +875,8 @@
     }
 
     .plan-chip-x {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
@@ -832,28 +949,6 @@
       margin: 10px 0;
     }
 
-    /* Timeline */
-    .timeline-row {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      padding: 6px 0;
-      border-bottom: 1px dashed var(--border);
-      font-size: 13px;
-    }
-
-    .timeline-row:last-child { border-bottom: none; }
-    .timeline-time { font-weight: 700; color: #93c5fd; min-width: 82px; font-size: 12px; }
-
-    /* History */
-    .history-item {
-      padding: 10px 12px;
-      border-radius: 11px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      margin-bottom: 8px;
-    }
-
     .tpl-ex-row {
       padding: 10px;
       border-radius: 10px;
@@ -886,7 +981,7 @@
     .timer-time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: #93c5fd; }
     .timer-label { font-size: 11px; color: var(--text-muted); }
 
-    /* Bottom Navigation (6 Tabs) */
+    /* Bottom Navigation (5 Tabs) */
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -905,7 +1000,7 @@
       margin: 0 auto;
       height: 100%;
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(5, 1fr);
     }
 
     .nav-btn {
@@ -915,12 +1010,12 @@
       justify-content: center;
       gap: 2px;
       color: var(--text-dim);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 700;
       min-height: 48px;
     }
 
-    .nav-btn .nav-ico { font-size: 17px; line-height: 1.1; }
+    .nav-btn .nav-ico { font-size: 18px; line-height: 1.1; }
     .nav-btn.active { color: var(--primary); }
 
     /* Toast */
@@ -984,7 +1079,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      min-height: 36px;
+      min-height: 40px;
       font-size: 13px;
       cursor: pointer;
     }
@@ -995,14 +1090,7 @@
 <body>
   <div class="app-shell">
     <header class="app-header">
-      <div class="brand-title">
-        <span>💪</span>
-        <span>Workout Helper</span>
-      </div>
-      <div class="header-meta">
-        <span id="wakeBadge" class="pill hidden">🔆 화면켜짐</span>
-        <span id="headerGoalBadge" class="pill primary">목표 73~75kg</span>
-      </div>
+      <div id="headerTitle" class="brand-title">오늘</div>
     </header>
 
     <main id="appMain" class="main-content"></main>
@@ -1021,28 +1109,24 @@
     </div>
   </div>
 
-  <!-- Bottom Navigation (6 Tabs) -->
+  <!-- Bottom Navigation (5 Tabs) -->
   <nav class="bottom-nav">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-btn active" data-tab="workout">
         <span class="nav-ico">🏋️</span>
-        <span>운동</span>
+        <span>오늘</span>
       </button>
       <button type="button" class="nav-btn" data-tab="plan">
-        <span class="nav-ico">📋</span>
-        <span>계획</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="calendar">
         <span class="nav-ico">📅</span>
-        <span>달력</span>
+        <span>계획</span>
       </button>
       <button type="button" class="nav-btn" data-tab="diet">
         <span class="nav-ico">🥗</span>
         <span>식단</span>
       </button>
-      <button type="button" class="nav-btn" data-tab="records">
-        <span class="nav-ico">📊</span>
-        <span>기록</span>
+      <button type="button" class="nav-btn" data-tab="body">
+        <span class="nav-ico">⚖️</span>
+        <span>몸</span>
       </button>
       <button type="button" class="nav-btn" data-tab="settings">
         <span class="nav-ico">⚙️</span>
@@ -1179,13 +1263,7 @@
           targetBf: 15,
           focusPart: 'chest',
           nutritionTargets: createDefaultNutritionTargets(),
-          timeline: [
-            { id: 'tl_1', time: '18:00', text: '퇴근 (오후 3~4시 이후 카페인 금지)' },
-            { id: 'tl_2', time: '18:30~19:00', text: '저지방 고단백 저녁 (소화 편한 메뉴)' },
-            { id: 'tl_3', time: '20:00~21:00', text: '웨이트 트레이닝 (50~60분)' },
-            { id: 'tl_4', time: '21:00~21:20', text: '유산소 (인클라인 걷기 20분)' },
-            { id: 'tl_5', time: '21:30 / 23:30', text: '프로틴 쉐이크 섭취 후 7시간 이상 숙면' }
-          ]
+          timeline: []
         };
       }
 
@@ -1265,6 +1343,11 @@
         return res;
       }
 
+      function getDefaultPlanWeekMode() {
+        const dow = getDayOfWeekFromDateStr(getTodayStr());
+        return (dow === 5 || dow === 6 || dow === 0) ? 'next' : 'this';
+      }
+
       function roundNum(n) {
         return Math.round(n * 100) / 100;
       }
@@ -1317,7 +1400,7 @@
           });
         }
         if (!Array.isArray(st.settings.timeline)) {
-          st.settings.timeline = createDefaultSettings().timeline;
+          st.settings.timeline = [];
         }
         return st;
       }
@@ -1463,16 +1546,20 @@
       /* ============ App Runtime State ============ */
       let state = loadState();
       let activeTab = 'workout';
-      let selectedDate = getTodayStr(); // Always starts on today
+      let selectedDate = getTodayStr();
+      let dietDate = getTodayStr();
       let selectedDayItemId = null;
-      let planWeekMode = 'next';
+
+      let planSubTab = 'calendar';
+      let planWeekMode = getDefaultPlanWeekMode();
       let selectedTplPart = 'chest';
+      let deleteLogDate = getTodayStr();
+      const openSettingsSections = new Set();
 
       const todayObj = new Date();
       let calYear = todayObj.getFullYear();
-      let calMonth = todayObj.getMonth(); // 0-indexed
+      let calMonth = todayObj.getMonth();
       let calSelectedDate = getTodayStr();
-      let recordsDietDate = ''; // Selected past diet date in Records tab
 
       // Timestamp-based Rest Timer
       let timerEndAt = null;
@@ -1593,7 +1680,7 @@
         return { date: dates[0], ...state.bodyLogs[dates[0]] };
       }
 
-      /* ============ Calendar Badge Computation (G) ============ */
+      /* ============ Calendar Badge Computation ============ */
       function getCalendarBadgesForDate(dateStr) {
         const todayStr = getTodayStr();
         const isPast = dateStr < todayStr;
@@ -1605,7 +1692,6 @@
         const activities = effItems.filter(it => it.kind === 'activity');
 
         if (parts.length > 0) {
-          // Check if any set across today's exercises is completed
           let hasDoneSet = false;
           if (log && log.exercises) {
             hasDoneSet = Object.values(log.exercises).some(ex => (ex.sets || []).some(s => s && s.done));
@@ -1650,7 +1736,7 @@
         return { completedCount, plannedCount };
       }
 
-      /* ============ Nutrition Automation (F) ============ */
+      /* ============ Nutrition Automation ============ */
       function normalizeOverrideType(ov) {
         if (!ov) return null;
         if (ov === 'normal') return 'upper';
@@ -1895,10 +1981,8 @@
         try {
           if (wakeLockSentinel) return;
           wakeLockSentinel = await navigator.wakeLock.request('screen');
-          document.getElementById('wakeBadge').classList.remove('hidden');
           wakeLockSentinel.addEventListener('release', () => {
             wakeLockSentinel = null;
-            document.getElementById('wakeBadge').classList.add('hidden');
           });
         } catch (e) {}
       }
@@ -1907,7 +1991,6 @@
         if (wakeLockSentinel) {
           try { await wakeLockSentinel.release(); } catch (e) {}
           wakeLockSentinel = null;
-          document.getElementById('wakeBadge').classList.add('hidden');
         }
       }
 
@@ -1967,7 +2050,7 @@
           stopRestTimer();
           playBeep();
           if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
-          showToast('휴식 끝! 다음 세트 시작하세요 💪');
+          showToast('휴식 끝! 다음 세트 시작하세요');
           return;
         }
         const totalSec = Math.ceil(remainMs / 1000);
@@ -1976,11 +2059,24 @@
         document.getElementById('timerTime').textContent = `${mm}:${ss}`;
       }
 
-      /* ============ Header Update ============ */
+      /* ============ Header Update (D) ============ */
       function updateHeader() {
-        const s = state.settings;
-        document.getElementById('headerGoalBadge').textContent =
-          `목표 ${s.targetWeightMin}~${s.targetWeightMax}kg`;
+        const titleEl = document.getElementById('headerTitle');
+        if (activeTab === 'workout') {
+          const d = parseDateLocal(selectedDate);
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const dow = DAY_NAMES_KR[d.getDay()];
+          titleEl.textContent = `오늘 · ${m}/${day} (${dow})`;
+        } else if (activeTab === 'plan') {
+          titleEl.textContent = '계획';
+        } else if (activeTab === 'diet') {
+          titleEl.textContent = '식단';
+        } else if (activeTab === 'body') {
+          titleEl.textContent = '몸';
+        } else if (activeTab === 'settings') {
+          titleEl.textContent = '설정';
+        }
       }
 
       /* ============ Granular Workout DOM Updaters ============ */
@@ -2033,10 +2129,10 @@
         if (bannerEl) {
           if (achievedNow) {
             const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
-            bannerEl.innerHTML = `<div class="overload-banner achieved">🔥 증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
+            bannerEl.innerHTML = `<div class="overload-banner achieved">증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
           } else if (disp.prevAchieved) {
             const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
-            bannerEl.innerHTML = `<div class="overload-banner ready">⚡ 지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
+            bannerEl.innerHTML = `<div class="overload-banner ready">지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
           } else {
             bannerEl.innerHTML = '';
           }
@@ -2105,14 +2201,14 @@
 
           if (isLastExercise && isLastSet) {
             stopRestTimer();
-            showToast('마지막 세트 완료! 오늘 운동 수고하셨습니다 💪');
+            showToast('마지막 세트 완료! 오늘 운동 수고하셨습니다');
           } else {
             startRestTimer(ex.restSec, ex.name);
           }
         }
       }
 
-      /* ============ Render: Workout Tab ============ */
+      /* ============ Render: Workout Tab (오늘) ============ */
       function renderWorkoutTab() {
         const todayStr = getTodayStr();
         const todayDow = getDayOfWeekFromDateStr(todayStr);
@@ -2151,7 +2247,7 @@
           html += `
             <button type="button" class="nudge-banner" id="goNextWeekPlanBtn">
               <div>
-                <div style="font-size:14px;font-weight:800;color:#93c5fd;">📋 다음 주 계획 세우기</div>
+                <div style="font-size:14px;font-weight:800;color:#93c5fd;">다음 주 계획 세우기</div>
                 <div class="dim">이번 주 계획을 복사해 1분 만에 다음 주 루틴을 확정하세요.</div>
               </div>
               <span style="font-size:18px;color:#93c5fd;">→</span>
@@ -2193,7 +2289,7 @@
               <div>
                 <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]})</div>
                 <div style="font-size:16px;font-weight:800;margin-top:2px;">
-                  ${effItems.length > 0 ? escapeHtml(effItems.map(i => `${i.emoji} ${i.label}`).join(' + ')) : '🧘 휴식일'}
+                  ${effItems.length > 0 ? escapeHtml(effItems.map(i => `${i.emoji} ${i.label}`).join(' + ')) : '휴식일'}
                 </div>
               </div>
               ${totalSets > 0 ? `<span id="workoutProgressText" class="pill ${pct === 100 ? 'success' : 'primary'}">${doneSets} / ${totalSets} 세트</span>` : ''}
@@ -2218,10 +2314,9 @@
         if (effItems.length === 0) {
           html += `
             <div class="card" style="text-align:center; padding: 24px 16px;">
-              <div style="font-size:32px; margin-bottom:8px;">🧘</div>
               <p class="muted" style="margin:0 0 14px;">만 보 걷기 + 폼롤러·정적 스트레칭 10분으로 회복하세요.<br/>갑작스러운 운동은 위 <strong>+ 활동 추가</strong>로 바로 기록할 수 있습니다.</p>
               <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn" style="justify-content:center;">
-                <span>${log?.cardioDone ? '✅ 오늘 회복/스트레칭 완료' : '○ 회복·스트레칭 완료 체크'}</span>
+                <span>${log?.cardioDone ? '✓ 오늘 회복/스트레칭 완료' : '○ 회복·스트레칭 완료 체크'}</span>
               </button>
             </div>
           `;
@@ -2242,7 +2337,7 @@
           html += `
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">${escapeHtml(currentItem.emoji)} ${escapeHtml(currentItem.label)} 기록</h3>
+                <h3 class="card-title">${escapeHtml(currentItem.label)} 기록</h3>
                 <div class="flex-row">
                   <span class="pill warn">${loadText}</span>
                   ${currentItem.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(currentItem.id)}">제거</button>` : ''}
@@ -2274,7 +2369,7 @@
                   <textarea id="actMemoInput" class="textarea" placeholder="경기 컨디션, 통증 부위, 좋았던 플레이 등">${escapeHtml(actLog.memo || '')}</textarea>
                 </div>
                 <button type="submit" class="btn ${actLog.done ? 'success' : 'primary'} block">
-                  ${actLog.done ? '✅ 활동 기록 저장됨 (수정 저장)' : '활동 완료 & 저장'}
+                  ${actLog.done ? '✓ 활동 기록 저장됨 (수정 저장)' : '활동 완료 & 저장'}
                 </button>
               </form>
             </div>
@@ -2286,7 +2381,7 @@
           html += `
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">${escapeHtml(currentItem.emoji)} ${escapeHtml(currentItem.label)}</h3>
+                <h3 class="card-title">${escapeHtml(currentItem.label)}</h3>
                 ${currentItem.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(currentItem.id)}">제거</button>` : ''}
               </div>
               <p class="muted" style="margin:0 0 10px;">구체적인 부위를 추가하면 종목별 세트와 자동 증량을 기록할 수 있습니다.</p>
@@ -2304,7 +2399,7 @@
         html += `
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🔥 5분 동적 워밍업</h3>
+              <h3 class="card-title">5분 동적 워밍업</h3>
               <span class="dim">${checks.length}/${WARMUP_ITEMS.length}</span>
             </div>
             ${WARMUP_ITEMS.map((w, idx) => {
@@ -2340,9 +2435,9 @@
 
           let bannerHtml = '';
           if (achievedNow) {
-            bannerHtml = `<div class="overload-banner achieved">🔥 증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
+            bannerHtml = `<div class="overload-banner achieved">증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
           } else if (disp.prevAchieved) {
-            bannerHtml = `<div class="overload-banner ready">⚡ 지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
+            bannerHtml = `<div class="overload-banner ready">지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
           }
 
           html += `
@@ -2408,7 +2503,7 @@
         html += `
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🏃 마무리 유산소</h3>
+              <h3 class="card-title">마무리 유산소</h3>
             </div>
             <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn">
               <span style="font-size:13px;">${escapeHtml(cardioDesc)}</span>
@@ -2420,7 +2515,212 @@
         return html;
       }
 
-      /* ============ Render: Plan Tab ============ */
+      /* ============ Render: Plan Tab (달력 | 주간 계획) ============ */
+      function renderPlanTab() {
+        const segHtml = `
+          <div class="segment-bar">
+            <button type="button" class="segment-btn ${planSubTab === 'calendar' ? 'active' : ''}" data-plan-sub="calendar">달력</button>
+            <button type="button" class="segment-btn ${planSubTab === 'weekly' ? 'active' : ''}" data-plan-sub="weekly">주간 계획</button>
+          </div>
+        `;
+        return segHtml + (planSubTab === 'calendar' ? renderCalendarView() : renderWeeklyPlanView());
+      }
+
+      function renderCalendarView() {
+        const todayStr = getTodayStr();
+        const ratio = getThisWeekCompletionRatio();
+        const firstDay = new Date(calYear, calMonth, 1);
+        const startDow = firstDay.getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+        const cells = [];
+        for (let i = 0; i < startDow; i++) {
+          cells.push(`<div class="cal-cell empty"></div>`);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isToday = dateStr === todayStr;
+          const isSelected = dateStr === calSelectedDate;
+          const badges = getCalendarBadgesForDate(dateStr);
+          const visible = badges.slice(0, 2);
+          const overflow = badges.length - visible.length;
+
+          cells.push(`
+            <button type="button" class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-cal-date="${dateStr}">
+              <span class="cal-day-num">${d}</span>
+              <div class="cal-badges">
+                ${visible.map(b => `
+                  <span class="cal-badge ${b.status !== 'done' ? 'faded' : ''}">
+                    ${escapeHtml(b.emoji)}
+                    ${b.status === 'missed' ? `<span class="cal-missed-dot"></span>` : ''}
+                  </span>
+                `).join('')}
+                ${overflow > 0 ? `<span class="cal-more">+${overflow}</span>` : ''}
+              </div>
+            </button>
+          `);
+        }
+
+        // Detail panel for calSelectedDate (B: diet total, total volume, overload achieved)
+        const selDow = DAY_NAMES_KR[getDayOfWeekFromDateStr(calSelectedDate)];
+        const effItems = getEffectiveItemsForDate(calSelectedDate);
+        const log = state.dailyLogs[calSelectedDate] || null;
+        const parts = effItems.filter(it => it.kind === 'part');
+        const activities = effItems.filter(it => it.kind === 'activity');
+
+        // Summary metrics for calSelectedDate
+        let totalVol = 0;
+        let totalDoneSets = 0;
+        const achievedNames = [];
+        Object.values(log?.exercises || {}).forEach(ex => {
+          const sets = ex.sets || [];
+          const dSets = sets.filter(st => st && st.done);
+          totalDoneSets += dSets.length;
+          if (!ex.isTimed) {
+            dSets.forEach(st => { totalVol += (Number(st.weight) || 0) * (Number(st.reps) || 0); });
+          }
+          if (isSessionOverloadAchieved(sets, sets.length, ex.repMax)) {
+            achievedNames.push(ex.name);
+          }
+        });
+
+        const dayMeals = log?.meals || [];
+        const dayKcal = dayMeals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+        const dayProt = dayMeals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
+
+        const summaryHtml = `
+          <div class="cal-summary-box">
+            <div class="flex-between">
+              <span class="muted">웨이트 총볼륨</span>
+              <strong>${totalDoneSets > 0 ? `${Math.round(totalVol).toLocaleString()} kg (${totalDoneSets}세트)` : '기록 없음'}</strong>
+            </div>
+            <div class="flex-between">
+              <span class="muted">식단 합계</span>
+              <strong>${dayMeals.length > 0 ? `${dayKcal.toLocaleString()} kcal · 단백질 ${dayProt}g` : '기록 없음'}</strong>
+            </div>
+            ${achievedNames.length > 0 ? `
+              <div style="color:#6ee7b7;font-weight:700;margin-top:2px;">
+                증량 달성: ${escapeHtml(achievedNames.join(', '))}
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        let detailHtml = '';
+        if (effItems.length === 0) {
+          detailHtml = `<p class="muted" style="margin:6px 0;">계획되거나 기록된 활동이 없는 휴식일입니다.</p>`;
+        } else {
+          parts.forEach(part => {
+            const exList = getExercisesForPartOnDate(part.id, calSelectedDate);
+            let partVol = 0;
+            let partDoneSets = 0;
+            let partTotalSets = 0;
+
+            const exBlocks = exList.map(ex => {
+              const disp = getDisplaySetsForExercise(ex, part.id, calSelectedDate);
+              partTotalSets += disp.targetCount;
+              let exVol = 0;
+              disp.sets.forEach(s => {
+                if (s.done) {
+                  partDoneSets += 1;
+                  if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+                }
+              });
+              partVol += exVol;
+
+              return `
+                <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
+                  <div class="flex-between" style="margin-bottom:6px;">
+                    <strong style="font-size:13px;">${escapeHtml(ex.name)}</strong>
+                    <span class="dim">${ex.isTimed ? '시간형' : `${Math.round(exVol).toLocaleString()}kg`}</span>
+                  </div>
+                  <div class="flex-row flex-wrap" style="gap:5px;">
+                    ${disp.sets.map((s, idx) => `
+                      <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
+                        <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : `${s.weight}×${s.reps}`}</span>
+                        <span>${s.done ? '✓' : '○'}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            detailHtml += `
+              <div class="tpl-ex-row">
+                <div class="flex-between" style="margin-bottom:8px;">
+                  <strong>${escapeHtml(part.emoji)} ${escapeHtml(part.label)}</strong>
+                  <span class="pill ${partDoneSets > 0 ? 'success' : ''}">${partDoneSets}/${partTotalSets}세트 · ${Math.round(partVol).toLocaleString()}kg</span>
+                </div>
+                ${exBlocks}
+              </div>
+            `;
+          });
+
+          activities.forEach(act => {
+            const actLog = log?.activityLogs?.[act.id];
+            detailHtml += `
+              <div class="tpl-ex-row">
+                <div class="flex-between" style="margin-bottom:6px;">
+                  <strong>${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</strong>
+                  <div class="flex-row" style="gap:5px;">
+                    <span class="pill ${actLog?.done ? 'success' : 'warn'}">${actLog?.done ? '완료' : '미기록'}</span>
+                    <button type="button" class="btn xs" data-cal-edit-act="${escapeHtml(act.id)}">수정</button>
+                  </div>
+                </div>
+                ${actLog?.done ? `
+                  <div class="muted">시간 ${actLog.duration}분 · RPE ${actLog.rpe}${actLog.memo ? ` · ${escapeHtml(actLog.memo)}` : ''}</div>
+                ` : `<div class="dim">아직 기록되지 않았습니다. 수정을 눌러 시간·RPE·메모를 입력하세요.</div>`}
+              </div>
+            `;
+          });
+        }
+
+        return `
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <div style="font-size:15px;font-weight:800;">이번 주 계획 대비 완료</div>
+                <div class="dim">불투명: 완료 · 흐림: 예정 · 빨간 점: 미완료</div>
+              </div>
+              <span class="pill ${ratio.plannedCount > 0 && ratio.completedCount >= ratio.plannedCount ? 'success' : 'primary'}" style="font-size:14px;padding:6px 12px;">
+                ${ratio.completedCount} / ${ratio.plannedCount}
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <button type="button" class="btn sm" id="calPrevMonthBtn">◀</button>
+              <strong style="font-size:16px;">${calYear}년 ${calMonth + 1}월</strong>
+              <button type="button" class="btn sm" id="calNextMonthBtn">▶</button>
+            </div>
+            <div class="cal-weekdays">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div class="cal-grid">
+              ${cells.join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;">${escapeHtml(calSelectedDate)} (${selDow}) 상세</div>
+                <div class="dim">세트 칩을 눌러 누락된 세트를 바로 체크할 수 있어요.</div>
+              </div>
+              <div class="flex-row" style="gap:6px;">
+                <button type="button" class="btn xs primary" id="calAddActivityBtn">+ 활동 추가</button>
+                <button type="button" class="btn xs" id="calOpenWorkoutBtn">오늘 탭 열기</button>
+              </div>
+            </div>
+            ${summaryHtml}
+            ${detailHtml}
+          </div>
+        `;
+      }
+
       function analyzeWeekPlan(mondayKey, plan) {
         const prevMondayKey = addDays(mondayKey, -7);
         const prevWeekDates = getWeekDatesFromMonday(prevMondayKey);
@@ -2490,7 +2790,7 @@
         return { plannedSets, lastWeekDoneSets, consecutiveWarnings, legLoadWarnings };
       }
 
-      function renderPlanTab() {
+      function renderWeeklyPlanView() {
         const thisMondayKey = getMondayKey(getTodayStr());
         const targetMondayKey = planWeekMode === 'next' ? addDays(thisMondayKey, 7) : thisMondayKey;
         const targetSundayKey = addDays(targetMondayKey, 6);
@@ -2507,18 +2807,18 @@
 
         const focusDropped = analysis.plannedSets[focusPart] < analysis.lastWeekDoneSets[focusPart];
 
-        let html = `
+        return `
           <div class="card">
             <div class="flex-between" style="margin-bottom:10px;">
               <div>
-                <div style="font-size:16px;font-weight:800;">📋 주간 계획</div>
+                <div style="font-size:16px;font-weight:800;">주간 계획</div>
                 <div class="dim">${targetMondayKey} ~ ${targetSundayKey}</div>
               </div>
               <span class="pill ${isSavedExplicitly ? 'success' : 'warn'}">${isSavedExplicitly ? '저장됨' : '이전 주 자동 이월'}</span>
             </div>
             <div class="grid-2" style="margin-bottom:10px;">
               <button type="button" class="btn sm ${planWeekMode === 'this' ? 'primary' : ''}" data-plan-week="this">이번 주</button>
-              <button type="button" class="btn sm ${planWeekMode === 'next' ? 'primary' : ''}" data-plan-week="next">다음 주 (기본)</button>
+              <button type="button" class="btn sm ${planWeekMode === 'next' ? 'primary' : ''}" data-plan-week="next">다음 주</button>
             </div>
             ${!isSavedExplicitly ? `
               <button type="button" class="btn success sm block" id="confirmInheritedPlanBtn">이대로 ${planWeekMode === 'next' ? '다음 주' : '이번 주'} 계획 확정하기</button>
@@ -2537,7 +2837,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🗓️ 요일별 배치 (다중 선택 가능)</h3>
+              <h3 class="card-title">요일별 배치 (다중 선택 가능)</h3>
             </div>
             ${weekDates.map(wd => {
               const items = (plan.days[wd.dow] || []).map(enrichItem);
@@ -2554,12 +2854,12 @@
                         ${(state.activityTypes || []).map(a => `<option value="activity:${escapeHtml(a.id)}">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</option>`).join('')}
                       </optgroup>
                       <optgroup label="초기화">
-                        <option value="rest">🧘 휴식 (비우기)</option>
+                        <option value="rest">휴식 (비우기)</option>
                       </optgroup>
                     </select>
                   </div>
                   <div class="flex-row flex-wrap" style="gap:6px;">
-                    ${items.length === 0 ? `<span class="pill">🧘 휴식</span>` : items.map(it => `
+                    ${items.length === 0 ? `<span class="pill">휴식</span>` : items.map(it => `
                       <span class="plan-chip">
                         <span>${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span>
                         <button type="button" class="plan-chip-x" data-plan-rm-dow="${wd.dow}" data-plan-rm-id="${escapeHtml(it.id)}" data-monday="${targetMondayKey}" aria-label="제거">×</button>
@@ -2573,19 +2873,19 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🧭 계획 판단 재료 & 경고</h3>
+              <h3 class="card-title">계획 판단 재료 & 경고</h3>
             </div>
 
             ${focusDropped ? `
               <div class="danger-card">
-                <strong>⚠️ 중점 부위(${escapeHtml(getBodyPartById(focusPart)?.label)}) 세트 수 감소</strong><br/>
+                <strong>중점 부위(${escapeHtml(getBodyPartById(focusPart)?.label)}) 세트 수 감소</strong><br/>
                 지난주 완료 ${analysis.lastWeekDoneSets[focusPart]}세트 → 이번 계획 ${analysis.plannedSets[focusPart]}세트
               </div>
             ` : ''}
 
             ${analysis.consecutiveWarnings.map(w => `
               <div class="warn-card">
-                <strong>⚠️ 같은 부위 이틀 연속 배치</strong><br/>
+                <strong>같은 부위 이틀 연속 배치</strong><br/>
                 ${DAY_NAMES_KR[w.d1]}요일 → ${DAY_NAMES_KR[w.d2]}요일에 <strong>${escapeHtml(w.partLabel)}</strong>이(가) 연속되어 회복이 부족할 수 있어요.
               </div>
             `).join('')}
@@ -2595,12 +2895,12 @@
               return `
                 <button type="button" class="warn-card" data-swap-days="${w.d1},${w.d2}" data-monday="${targetMondayKey}">
                   <div class="flex-between" style="margin-bottom:4px;">
-                    <strong>⚠️ 하체 피로 경고 (눌러서 자리 바꾸기)</strong>
+                    <strong>하체 피로 경고 (눌러서 자리 바꾸기)</strong>
                     <span class="pill warn">원탭 적용</span>
                   </div>
                   <div>
                     ${DAY_NAMES_KR[w.d1]}요일(${escapeHtml(w.actEmoji)} ${escapeHtml(w.actLabel)} · 하체부담 ${loadTxt}) 다음 날 ${DAY_NAMES_KR[w.d2]}요일이 하체 데이입니다.<br/>
-                    👉 탭하면 <strong>${DAY_NAMES_KR[w.d1]}요일 ↔ ${DAY_NAMES_KR[w.d2]}요일</strong> 자리를 바로 바꿉니다.
+                    탭하면 <strong>${DAY_NAMES_KR[w.d1]}요일 ↔ ${DAY_NAMES_KR[w.d2]}요일</strong> 자리를 바로 바꿉니다.
                   </div>
                 </button>
               `;
@@ -2608,7 +2908,7 @@
 
             ${(!focusDropped && analysis.consecutiveWarnings.length === 0 && analysis.legLoadWarnings.length === 0) ? `
               <div style="padding:10px;border-radius:10px;background:var(--success-bg);color:#6ee7b7;font-size:13px;font-weight:700;margin-bottom:10px;">
-                ✅ 연속 배치·하체 피로 충돌 없이 균형 잡힌 주간 계획입니다!
+                연속 배치·하체 피로 충돌 없이 균형 잡힌 주간 계획입니다.
               </div>
             ` : ''}
 
@@ -2623,7 +2923,7 @@
                 <div class="vol-row ${isFocus ? 'focus' : ''}">
                   <div>
                     <strong>${bp.emoji} ${bp.label}</strong>
-                    ${isFocus ? `<span class="pill primary" style="margin-left:5px;">⭐ 중점</span>` : ''}
+                    ${isFocus ? `<span class="pill primary" style="margin-left:5px;">중점</span>` : ''}
                   </div>
                   <div class="flex-row" style="gap:6px;">
                     <span>계획 <strong>${pSets}</strong>세트</span>
@@ -2635,175 +2935,15 @@
             }).join('')}
           </div>
         `;
-
-        return html;
       }
 
-      /* ============ Render: Calendar Tab (G) ============ */
-      function renderCalendarTab() {
-        const todayStr = getTodayStr();
-        const ratio = getThisWeekCompletionRatio();
-        const firstDay = new Date(calYear, calMonth, 1);
-        const startDow = firstDay.getDay(); // 0=Sun
-        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-
-        const cells = [];
-        for (let i = 0; i < startDow; i++) {
-          cells.push(`<div class="cal-cell empty"></div>`);
-        }
-
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const isToday = dateStr === todayStr;
-          const isSelected = dateStr === calSelectedDate;
-          const badges = getCalendarBadgesForDate(dateStr);
-          const visible = badges.slice(0, 2);
-          const overflow = badges.length - visible.length;
-
-          cells.push(`
-            <button type="button" class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-cal-date="${dateStr}">
-              <span class="cal-day-num">${d}</span>
-              <div class="cal-badges">
-                ${visible.map(b => `
-                  <span class="cal-badge ${b.status !== 'done' ? 'faded' : ''}">
-                    ${escapeHtml(b.emoji)}
-                    ${b.status === 'missed' ? `<span class="cal-missed-dot"></span>` : ''}
-                  </span>
-                `).join('')}
-                ${overflow > 0 ? `<span class="cal-more">+${overflow}</span>` : ''}
-              </div>
-            </button>
-          `);
-        }
-
-        // Detail panel for calSelectedDate
-        const selDow = DAY_NAMES_KR[getDayOfWeekFromDateStr(calSelectedDate)];
-        const effItems = getEffectiveItemsForDate(calSelectedDate);
-        const log = state.dailyLogs[calSelectedDate] || null;
-        const parts = effItems.filter(it => it.kind === 'part');
-        const activities = effItems.filter(it => it.kind === 'activity');
-
-        let detailHtml = '';
-        if (effItems.length === 0) {
-          detailHtml = `<p class="muted" style="margin:6px 0;">계획되거나 기록된 활동이 없는 휴식일입니다.</p>`;
-        } else {
-          // Weight parts details with inline set toggle
-          parts.forEach(part => {
-            const exList = getExercisesForPartOnDate(part.id, calSelectedDate);
-            let partVol = 0;
-            let partDoneSets = 0;
-            let partTotalSets = 0;
-
-            const exBlocks = exList.map(ex => {
-              const disp = getDisplaySetsForExercise(ex, part.id, calSelectedDate);
-              partTotalSets += disp.targetCount;
-              let exVol = 0;
-              disp.sets.forEach(s => {
-                if (s.done) {
-                  partDoneSets += 1;
-                  if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
-                }
-              });
-              partVol += exVol;
-
-              return `
-                <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
-                  <div class="flex-between" style="margin-bottom:6px;">
-                    <strong style="font-size:13px;">${escapeHtml(ex.name)}</strong>
-                    <span class="dim">${ex.isTimed ? '시간형' : `${Math.round(exVol).toLocaleString()}kg`}</span>
-                  </div>
-                  <div class="flex-row flex-wrap" style="gap:5px;">
-                    ${disp.sets.map((s, idx) => `
-                      <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
-                        <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : `${s.weight}×${s.reps}`}</span>
-                        <span>${s.done ? '✓' : '○'}</span>
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('');
-
-            detailHtml += `
-              <div class="tpl-ex-row">
-                <div class="flex-between" style="margin-bottom:8px;">
-                  <strong>${escapeHtml(part.emoji)} ${escapeHtml(part.label)}</strong>
-                  <span class="pill ${partDoneSets > 0 ? 'success' : ''}">${partDoneSets}/${partTotalSets}세트 · ${Math.round(partVol).toLocaleString()}kg</span>
-                </div>
-                ${exBlocks}
-              </div>
-            `;
-          });
-
-          // Duration / Other activities details
-          activities.forEach(act => {
-            const actLog = log?.activityLogs?.[act.id];
-            detailHtml += `
-              <div class="tpl-ex-row">
-                <div class="flex-between" style="margin-bottom:6px;">
-                  <strong>${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</strong>
-                  <div class="flex-row" style="gap:5px;">
-                    <span class="pill ${actLog?.done ? 'success' : 'warn'}">${actLog?.done ? '완료' : '미기록'}</span>
-                    <button type="button" class="btn xs" data-cal-edit-act="${escapeHtml(act.id)}">수정</button>
-                  </div>
-                </div>
-                ${actLog?.done ? `
-                  <div class="muted">시간 ${actLog.duration}분 · RPE ${actLog.rpe}${actLog.memo ? ` · ${escapeHtml(actLog.memo)}` : ''}</div>
-                ` : `<div class="dim">아직 기록되지 않았습니다. 수정을 눌러 시간·RPE·메모를 입력하세요.</div>`}
-              </div>
-            `;
-          });
-        }
-
-        return `
-          <div class="card">
-            <div class="flex-between">
-              <div>
-                <div style="font-size:15px;font-weight:800;">이번 주 계획 대비 완료</div>
-                <div class="dim">불투명: 완료 · 흐림: 예정 · 빨간 점: 미완료</div>
-              </div>
-              <span class="pill ${ratio.plannedCount > 0 && ratio.completedCount >= ratio.plannedCount ? 'success' : 'primary'}" style="font-size:14px;padding:6px 12px;">
-                ${ratio.completedCount} / ${ratio.plannedCount}
-              </span>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="flex-between" style="margin-bottom:10px;">
-              <button type="button" class="btn sm" id="calPrevMonthBtn">◀</button>
-              <strong style="font-size:16px;">${calYear}년 ${calMonth + 1}월</strong>
-              <button type="button" class="btn sm" id="calNextMonthBtn">▶</button>
-            </div>
-            <div class="cal-weekdays">
-              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
-            </div>
-            <div class="cal-grid">
-              ${cells.join('')}
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="flex-between" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;">
-              <div>
-                <div style="font-size:15px;font-weight:800;">${escapeHtml(calSelectedDate)} (${selDow}) 상세</div>
-                <div class="dim">세트 칩을 눌러 누락된 세트를 바로 체크할 수 있어요.</div>
-              </div>
-              <div class="flex-row" style="gap:6px;">
-                <button type="button" class="btn xs primary" id="calAddActivityBtn">+ 활동 추가</button>
-                <button type="button" class="btn xs" id="calOpenWorkoutBtn">운동 탭 열기</button>
-              </div>
-            </div>
-            ${detailHtml}
-          </div>
-        `;
-      }
-
-      /* ============ Render: Diet Tab (I) ============ */
+      /* ============ Render: Diet Tab (B, E, F) ============ */
       function renderDietTab() {
-        const eff = getEffectiveNutrition(selectedDate);
+        const todayStr = getTodayStr();
+        const eff = getEffectiveNutrition(dietDate);
         const targets = eff.target;
         const nt = state.settings.nutritionTargets || createDefaultNutritionTargets();
-        const log = state.dailyLogs[selectedDate] || { meals: [], water: 0 };
+        const log = state.dailyLogs[dietDate] || { meals: [], water: 0 };
 
         const totalKcal = (log.meals || []).reduce((sum, m) => sum + (Number(m.kcal) || 0), 0);
         const totalProt = (log.meals || []).reduce((sum, m) => sum + (Number(m.protein) || 0), 0);
@@ -2813,13 +2953,35 @@
         const protPct = Math.min(100, Math.round((totalProt / Math.max(1, targets.protein)) * 100));
         const water = Number(log.water) || 0;
         const waterPct = Math.min(100, Math.round((water / 2500) * 100));
-        const dow = getDayOfWeekFromDateStr(selectedDate);
+        const dow = getDayOfWeekFromDateStr(dietDate);
+
+        // Last 7 days average (from today)
+        let sum7Kcal = 0, sum7Prot = 0, count7Days = 0;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(todayStr, -i);
+          const meals = state.dailyLogs[d]?.meals || [];
+          if (meals.length > 0) {
+            count7Days += 1;
+            sum7Kcal += meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+            sum7Prot += meals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
+          }
+        }
+        const avg7Line = count7Days > 0
+          ? `최근 7일 평균: ${Math.round(sum7Kcal / count7Days).toLocaleString()} kcal · 단백질 ${Math.round(sum7Prot / count7Days)}g (${count7Days}일 기준)`
+          : '최근 7일 평균: 기록 없음';
 
         return `
+          <div class="date-nav">
+            <button type="button" class="btn sm" data-diet-date-delta="-1" aria-label="이전 날짜">◀</button>
+            <div class="date-nav-label">${escapeHtml(dietDate)} (${DAY_NAMES_KR[dow]})</div>
+            <button type="button" class="btn sm" data-diet-date-delta="1" aria-label="다음 날짜">▶</button>
+            <button type="button" class="btn sm ${dietDate === todayStr ? 'primary' : ''}" id="dietTodayBtn">오늘</button>
+          </div>
+
           <div class="card">
             <div class="flex-between" style="margin-bottom:8px;">
               <div>
-                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]}) 식단 목표</div>
+                <div class="dim">식단 목표</div>
                 <div style="font-size:15px;font-weight:800;margin-top:2px;">
                   ${escapeHtml(eff.reason)}
                 </div>
@@ -2844,24 +3006,28 @@
 
             <div style="margin-bottom:10px;">
               <div class="flex-between" style="font-size:13px;">
-                <span>🔥 칼로리 <strong>${totalKcal.toLocaleString()}</strong> / ${targets.kcal.toLocaleString()} kcal</span>
+                <span>칼로리 <strong>${totalKcal.toLocaleString()}</strong> / ${targets.kcal.toLocaleString()} kcal</span>
                 <span class="${remainKcal < 0 ? 'dim' : 'muted'}">${remainKcal >= 0 ? `남음 ${remainKcal}` : `초과 ${Math.abs(remainKcal)}`}</span>
               </div>
               <div class="progress-wrap"><div class="progress-fill ${remainKcal < 0 ? 'warn' : ''}" style="width:${kcalPct}%"></div></div>
             </div>
 
-            <div>
+            <div style="margin-bottom:10px;">
               <div class="flex-between" style="font-size:13px;">
-                <span>🥩 단백질 <strong>${totalProt}g</strong> / ${targets.protein}g</span>
+                <span>단백질 <strong>${totalProt}g</strong> / ${targets.protein}g</span>
                 <span class="muted">${remainProt > 0 ? `남음 ${remainProt}g` : '목표 달성!'}</span>
               </div>
               <div class="progress-wrap"><div class="progress-fill success" style="width:${protPct}%"></div></div>
+            </div>
+
+            <div class="dim" style="padding-top:8px; border-top:1px dashed var(--border);">
+              ${escapeHtml(avg7Line)}
             </div>
           </div>
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">💧 수분 섭취</h3>
+              <h3 class="card-title">수분 섭취</h3>
               <span class="pill primary">${(water / 1000).toFixed(2)}L / 2.5~3L</span>
             </div>
             <div class="progress-wrap" style="margin-bottom:10px;">
@@ -2876,7 +3042,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">⚡ 퀵 식단 (즐겨찾기)</h3>
+              <h3 class="card-title">퀵 식단 (즐겨찾기)</h3>
               <button type="button" class="btn xs" id="manageMealPresetsBtn">편집</button>
             </div>
             <div class="preset-grid">
@@ -2891,7 +3057,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">✏️ 식단 직접 입력</h3>
+              <h3 class="card-title">식단 직접 입력</h3>
               <button type="button" class="btn xs" id="copyYesterdayDietBtn">어제와 같게</button>
             </div>
             <form id="customMealForm">
@@ -2919,7 +3085,7 @@
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">🍽️ 오늘 먹은 기록 (${(log.meals || []).length})</h3>
+              <h3 class="card-title">먹은 기록 (${(log.meals || []).length})</h3>
             </div>
             ${(log.meals && log.meals.length > 0) ? log.meals.map(m => `
               <div class="meal-item">
@@ -2929,31 +3095,17 @@
                 </div>
                 <button type="button" class="btn sm danger" data-del-meal="${escapeHtml(m.id)}">삭제</button>
               </div>
-            `).join('') : `<p class="muted" style="margin:4px 0;">아직 기록된 식단이 없습니다.</p>`}
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">⏰ 평일 타임라인 가이드</h3>
-              <span class="dim">설정에서 수정</span>
-            </div>
-            ${(state.settings.timeline || []).map(tl => `
-              <div class="timeline-row">
-                <span class="timeline-time">${escapeHtml(tl.time)}</span>
-                <span>${escapeHtml(tl.text)}</span>
-              </div>
-            `).join('')}
+            `).join('') : `<p class="muted" style="margin:4px 0;">기록된 식단이 없습니다.</p>`}
           </div>
         `;
       }
 
-      /* ============ SVG 7-Day Moving Average Chart (H) ============ */
+      /* ============ SVG 7-Day Moving Average Chart ============ */
       function buildWeightSvgChart(bodyDates) {
         if (bodyDates.length === 0) {
           return `<div class="chart-box" style="text-align:center;padding:20px;"><span class="dim">체중을 입력하면 7일 이동평균 그래프가 표시됩니다.</span></div>`;
         }
 
-        // Compute 7-day moving average for each recorded date
         const points = bodyDates.map(d => {
           const curTs = parseDateLocal(d).getTime();
           const winStart = curTs - 6 * 86400000;
@@ -2998,7 +3150,6 @@
         return `
           <div class="chart-box">
             <svg viewBox="0 0 ${W} ${H}" width="100%" height="150" style="display:block;">
-              <!-- Target range band -->
               <rect x="${padL}" y="${bandTop.toFixed(1)}" width="${innerW}" height="${bandH.toFixed(1)}" fill="rgba(16, 185, 129, 0.14)" />
               <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#252d3f" stroke-dasharray="3 3" />
               <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="#252d3f" />
@@ -3018,21 +3169,19 @@
         `;
       }
 
-      /* ============ Render: Records & Body & Diet Stats Tab (H, I) ============ */
-      function renderRecordsTab() {
+      /* ============ Render: Body Tab (B) ============ */
+      function renderBodyTab() {
         const s = state.settings;
+        const todayStr = getTodayStr();
         const latestBody = getLatestBodyLog();
         const displayWeight = latestBody ? latestBody.weight : s.currentWeight;
-        const displayWeightSub = latestBody ? `${latestBody.date.slice(5)} 측정` : `${s.height}cm`;
 
-        // Body logs & 2-week diff
         const bodyDatesAsc = Object.keys(state.bodyLogs || {}).sort();
-        let twoWeekDiffHtml = `<span class="pill">2주 전 비교 데이터 대기</span>`;
+        let twoWeekDiffHtml = `<span class="pill">2주 전 비교 대기</span>`;
         if (bodyDatesAsc.length >= 2) {
           const latestDate = bodyDatesAsc[bodyDatesAsc.length - 1];
           const targetPrevDate = addDays(latestDate, -14);
           const targetPrevTs = parseDateLocal(targetPrevDate).getTime();
-          // Find closest record within 10~18 days before latestDate
           let bestKey = null;
           let bestDist = Infinity;
           bodyDatesAsc.forEach(d => {
@@ -3050,71 +3199,31 @@
           }
         }
 
-        // Last 7 days diet average
-        const todayStr = getTodayStr();
-        let sum7Kcal = 0, sum7Prot = 0, count7Days = 0;
-        for (let i = 0; i < 7; i++) {
-          const d = addDays(todayStr, -i);
-          const meals = state.dailyLogs[d]?.meals || [];
-          if (meals.length > 0) {
-            count7Days += 1;
-            sum7Kcal += meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
-            sum7Prot += meals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
-          }
+        // Find latest recorded waist & chest across bodyLogs
+        let recentWaist = null;
+        let recentChest = null;
+        for (let i = bodyDatesAsc.length - 1; i >= 0; i--) {
+          const b = state.bodyLogs[bodyDatesAsc[i]];
+          if (recentWaist === null && b.waist) recentWaist = b.waist;
+          if (recentChest === null && b.chest) recentChest = b.chest;
+          if (recentWaist !== null && recentChest !== null) break;
         }
-        const avg7Kcal = count7Days > 0 ? Math.round(sum7Kcal / count7Days) : 0;
-        const avg7Prot = count7Days > 0 ? Math.round(sum7Prot / count7Days) : 0;
-
-        // Past dates with meal logs
-        const mealDatesDesc = Object.keys(state.dailyLogs)
-          .filter(d => (state.dailyLogs[d]?.meals || []).length > 0)
-          .sort()
-          .reverse();
-        if (!recordsDietDate || !mealDatesDesc.includes(recordsDietDate)) {
-          recordsDietDate = mealDatesDesc[0] || '';
-        }
-        const selectedPastMeals = recordsDietDate ? (state.dailyLogs[recordsDietDate]?.meals || []) : [];
-        const pastKcal = selectedPastMeals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
-        const pastProt = selectedPastMeals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
-
-        const historyDates = Object.keys(state.dailyLogs)
-          .filter(d => {
-            const l = state.dailyLogs[d];
-            const hasSets = Object.values(l.exercises || {}).some(e => (e.sets || []).some(st => st.done));
-            const hasAct = Object.values(l.activityLogs || {}).some(a => a.done);
-            return hasSets || hasAct || l.cardioDone || (l.meals && l.meals.length > 0);
-          })
-          .sort()
-          .reverse();
+        const measPart = (recentWaist !== null || recentChest !== null)
+          ? `허리 ${recentWaist !== null ? `${recentWaist}cm` : '-'} / 가슴 ${recentChest !== null ? `${recentChest}cm` : '-'}`
+          : '둘레 미기록';
 
         return `
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">🎯 목표 체성분 프로필</h3>
-              <span class="dim">${s.height}cm · 최신 기록 연동</span>
-            </div>
-            <div class="grid-3" style="text-align:center;">
-              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
-                <div class="dim">현재 체중</div>
-                <div style="font-size:15px;font-weight:800;margin-top:2px;">${displayWeight}kg</div>
-                <div class="dim">${escapeHtml(displayWeightSub)}</div>
-              </div>
-              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
-                <div class="dim">목표 체중</div>
-                <div style="font-size:15px;font-weight:800;margin-top:2px;">${s.targetWeightMin}~${s.targetWeightMax}kg</div>
-                <div class="dim">${latestBody?.waist ? `허리 ${latestBody.waist}cm` : '유지·리컴프'}</div>
-              </div>
-              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
-                <div class="dim">목표 체성분</div>
-                <div style="font-size:15px;font-weight:800;margin-top:2px;">근 ${s.targetSmm}kg+</div>
-                <div class="dim">${latestBody?.chest ? `가슴 ${latestBody.chest}cm` : `체지방 ~${s.targetBf}%`}</div>
-              </div>
-            </div>
+          <div class="body-summary-line">
+            <span>현재 <strong>${displayWeight}kg</strong></span>
+            <span class="dim">·</span>
+            <span>목표 ${s.targetWeightMin}~${s.targetWeightMax}kg</span>
+            <span class="dim">·</span>
+            <span class="muted">${escapeHtml(measPart)}</span>
           </div>
 
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">⚖️ 몸 기록 & 7일 이동평균</h3>
+              <h3 class="card-title">몸 기록 & 7일 이동평균</h3>
               ${twoWeekDiffHtml}
             </div>
             ${buildWeightSvgChart(bodyDatesAsc)}
@@ -3142,8 +3251,8 @@
               <button type="submit" class="btn primary block">몸 기록 저장</button>
             </form>
             ${bodyDatesAsc.length > 0 ? `
-              <div style="margin-top:10px;">
-                <div class="dim" style="margin-bottom:6px;">최근 측정 기록</div>
+              <div style="margin-top:12px;">
+                <div class="dim" style="margin-bottom:6px;">최근 측정 기록 (최대 5건)</div>
                 ${bodyDatesAsc.slice().reverse().slice(0, 5).map(d => {
                   const b = state.bodyLogs[d];
                   return `
@@ -3160,277 +3269,218 @@
               </div>
             ` : ''}
           </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">🥗 최근 7일 식단 평균</h3>
-              <span class="dim">${count7Days > 0 ? `기록 ${count7Days}일 기준` : '기록 없음'}</span>
-            </div>
-            <div class="grid-2" style="text-align:center; margin-bottom:12px;">
-              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
-                <div class="dim">일 평균 칼로리</div>
-                <div style="font-size:16px;font-weight:800;margin-top:2px;">${avg7Kcal.toLocaleString()} kcal</div>
-              </div>
-              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
-                <div class="dim">일 평균 단백질</div>
-                <div style="font-size:16px;font-weight:800;margin-top:2px;color:#6ee7b7;">${avg7Prot} g</div>
-              </div>
-            </div>
-
-            <div class="flex-between" style="margin-bottom:8px;">
-              <strong style="font-size:13px;">과거 날짜 식단 열람</strong>
-              ${mealDatesDesc.length > 0 ? `
-                <select id="pastDietDateSelect" class="select" style="width:auto;min-width:140px;min-height:38px;padding:4px 8px;font-size:13px;">
-                  ${mealDatesDesc.map(d => `<option value="${d}" ${d === recordsDietDate ? 'selected' : ''}>${d} (${DAY_NAMES_KR[getDayOfWeekFromDateStr(d)]})</option>`).join('')}
-                </select>
-              ` : ''}
-            </div>
-            ${selectedPastMeals.length > 0 ? `
-              <div class="dim" style="margin-bottom:6px;">합계: ${pastKcal.toLocaleString()} kcal · 단백질 ${pastProt}g</div>
-              ${selectedPastMeals.map(m => `
-                <div class="meal-item">
-                  <div style="font-size:13px;"><strong>${escapeHtml(m.name)}</strong></div>
-                  <div class="dim">${m.kcal}kcal · 단 ${m.protein}g</div>
-                </div>
-              `).join('')}
-            ` : `<p class="muted" style="margin:4px 0;">열람할 식단 기록이 없습니다.</p>`}
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">💾 백업 · 복원 · 내보내기</h3>
-            </div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button type="button" class="btn primary" id="exportJsonBtn">JSON 전체 백업</button>
-              <button type="button" class="btn" id="importJsonBtn">JSON 복원</button>
-            </div>
-            <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
-            <div class="grid-2">
-              <button type="button" class="btn" id="exportCsvBtn">CSV 요약 내보내기</button>
-              <button type="button" class="btn danger" id="resetTodayBtn">오늘 기록 초기화</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">📜 날짜별 히스토리 (${historyDates.length})</h3>
-            </div>
-            ${historyDates.length === 0 ? `<p class="muted" style="margin:4px 0;">아직 완료된 운동·식단 기록이 없습니다.</p>` : historyDates.map(d => {
-              const l = state.dailyLogs[d];
-              const actualDow = DAY_NAMES_KR[getDayOfWeekFromDateStr(d)];
-              const itemLabels = (l.items || []).map(it => `${it.emoji || ''} ${it.label || ''}`).join(' + ') || '자유 기록';
-              let vol = 0;
-              let doneSets = 0;
-              const achievedList = [];
-
-              Object.values(l.exercises || {}).forEach(ex => {
-                const sets = ex.sets || [];
-                const dSets = sets.filter(st => st.done);
-                doneSets += dSets.length;
-                if (!ex.isTimed) {
-                  dSets.forEach(st => { vol += (Number(st.weight) || 0) * (Number(st.reps) || 0); });
-                }
-                if (isSessionOverloadAchieved(sets, sets.length, ex.repMax)) {
-                  achievedList.push(ex.name);
-                }
-              });
-
-              const actSummaries = Object.values(l.activityLogs || {})
-                .filter(a => a.done)
-                .map(a => `${a.emoji || ''} ${a.label} ${a.duration}분 (RPE ${a.rpe})${a.memo ? ` · ${a.memo}` : ''}`);
-
-              const kcal = (l.meals || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
-              const prot = (l.meals || []).reduce((a, m) => a + (Number(m.protein) || 0), 0);
-
-              return `
-                <div class="history-item">
-                  <div class="flex-between" style="margin-bottom:4px;">
-                    <strong>${escapeHtml(d)} (${actualDow})</strong>
-                    <span class="pill">${escapeHtml(itemLabels)}</span>
-                  </div>
-                  ${doneSets > 0 ? `<div class="muted">웨이트 완료 ${doneSets}세트 · 총 볼륨 ${Math.round(vol).toLocaleString()}kg</div>` : ''}
-                  ${actSummaries.map(txt => `<div class="muted">${escapeHtml(txt)}</div>`).join('')}
-                  ${(doneSets === 0 && actSummaries.length === 0 && l.cardioDone) ? `<div class="muted">유산소/회복 완료</div>` : ''}
-                  ${kcal > 0 ? `<div class="dim" style="margin-top:2px;">식단 ${kcal.toLocaleString()}kcal · 단백질 ${prot}g · 수분 ${((l.water || 0) / 1000).toFixed(1)}L</div>` : ''}
-                  ${achievedList.length > 0 ? `<div style="margin-top:5px;font-size:12px;color:#6ee7b7;font-weight:700;">🔥 증량 달성: ${escapeHtml(achievedList.join(', '))}</div>` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
         `;
       }
 
-      /* ============ Render: Settings Tab ============ */
+      /* ============ Render: Settings Tab (C: 4 Collapsible Sections) ============ */
       function renderSettingsTab() {
         const s = state.settings;
         const tplList = state.templates[selectedTplPart] || [];
         const nt = s.nutritionTargets || createDefaultNutritionTargets();
 
         return `
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">⭐ 중점 부위 설정</h3>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-              <label for="focusPartSelect">주간 계획 화면 맨 위에 강조하고 세트 수 감소를 경고합니다.</label>
-              <select id="focusPartSelect" class="select">
-                ${BODY_PARTS.map(bp => `<option value="${bp.id}" ${s.focusPart === bp.id ? 'selected' : ''}>${bp.emoji} ${bp.label}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">⚽ 활동 종류 관리</h3>
-              <button type="button" class="btn sm primary" id="addActivityTypeBtn">+ 활동 추가</button>
-            </div>
-            ${(state.activityTypes || []).map((a, idx) => {
-              const kindTxt = a.kind === 'sets' ? '세트 기록' : '시간 기록';
-              const loadTxt = a.legLoad === 'high' ? '하체부담 높음' : (a.legLoad === 'mid' ? '하체부담 보통' : '하체부담 낮음');
-              return `
-                <div class="tpl-ex-row">
-                  <div class="flex-between" style="margin-bottom:6px;">
-                    <div>
-                      <div style="font-weight:700;font-size:14px;">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</div>
-                      <div class="dim">${kindTxt} · ${loadTxt} · 추가 +${a.extraKcal}kcal</div>
-                    </div>
-                  </div>
-                  <div class="flex-row">
-                    <button type="button" class="btn sm" data-act-edit="${idx}" style="flex:1;">수정</button>
-                    <button type="button" class="btn sm danger" data-act-del="${idx}">삭제</button>
-                  </div>
+          <details class="settings-details" data-sec="workout" ${openSettingsSections.has('workout') ? 'open' : ''}>
+            <summary class="settings-summary">운동</summary>
+            <div class="settings-body">
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">중점 부위</h3>
                 </div>
-              `;
-            }).join('')}
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">🥗 날 유형별 영양 목표</h3>
-            </div>
-            <form id="nutritionTargetsForm">
-              ${['rest', 'upper', 'lower', 'ball'].map(k => `
-                <div class="tpl-ex-row">
-                  <div style="font-weight:700;font-size:13px;margin-bottom:6px;">${escapeHtml(nt[k].label)}</div>
-                  <div class="grid-4">
-                    <div>
-                      <div class="dim">kcal</div>
-                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="kcal" value="${nt[k].kcal}" />
-                    </div>
-                    <div>
-                      <div class="dim">탄수(g)</div>
-                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="carbs" value="${nt[k].carbs}" />
-                    </div>
-                    <div>
-                      <div class="dim">단백(g)</div>
-                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="protein" value="${nt[k].protein}" />
-                    </div>
-                    <div>
-                      <div class="dim">지방(g)</div>
-                      <input class="input" style="min-height:38px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="fat" value="${nt[k].fat}" />
-                    </div>
-                  </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="focusPartSelect">주간 계획 화면 맨 위에 강조하고 세트 수 감소를 경고합니다.</label>
+                  <select id="focusPartSelect" class="select">
+                    ${BODY_PARTS.map(bp => `<option value="${bp.id}" ${s.focusPart === bp.id ? 'selected' : ''}>${bp.emoji} ${bp.label}</option>`).join('')}
+                  </select>
                 </div>
-              `).join('')}
-              <button type="submit" class="btn primary block">영양 목표 저장</button>
-            </form>
-          </div>
+              </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">🧩 부위별 종목 템플릿 편집</h3>
-              <button type="button" class="btn sm primary" id="addTplExBtn">+ 종목 추가</button>
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">부위별 종목 템플릿</h3>
+                  <button type="button" class="btn sm primary" id="addTplExBtn">+ 종목 추가</button>
+                </div>
+                <div class="sub-tabs">
+                  ${BODY_PARTS.map(p => `
+                    <button type="button" class="sub-tab ${selectedTplPart === p.id ? 'active' : ''}" data-tpl-part="${p.id}">
+                      ${p.emoji} ${p.label}
+                    </button>
+                  `).join('')}
+                </div>
+                <div>
+                  ${tplList.length === 0 ? `<p class="muted">등록된 종목이 없습니다.</p>` : tplList.map((ex, idx) => {
+                    const typeText = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
+                    const rangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초 (+${ex.increment}초)` : `${ex.repMin}~${ex.repMax}회 (+${ex.increment}kg)`;
+                    return `
+                      <div class="tpl-ex-row">
+                        <div class="flex-between" style="margin-bottom:6px;">
+                          <div>
+                            <div style="font-weight:700;font-size:14px;">${escapeHtml(ex.name)}</div>
+                            <div class="dim">${typeText} · ${ex.sets}세트 · ${rangeText} · 휴식 ${ex.restSec}초</div>
+                          </div>
+                        </div>
+                        <div class="flex-row flex-wrap">
+                          <button type="button" class="btn sm" data-tpl-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled style="opacity:0.4;"' : ''}>▲</button>
+                          <button type="button" class="btn sm" data-tpl-move="${idx}" data-dir="1" ${idx === tplList.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>▼</button>
+                          <button type="button" class="btn sm" data-tpl-edit="${idx}" style="flex:1;">수정</button>
+                          <button type="button" class="btn sm danger" data-tpl-del="${idx}">삭제</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">활동 종류</h3>
+                  <button type="button" class="btn sm primary" id="addActivityTypeBtn">+ 활동 추가</button>
+                </div>
+                ${(state.activityTypes || []).map((a, idx) => {
+                  const kindTxt = a.kind === 'sets' ? '세트 기록' : '시간 기록';
+                  const loadTxt = a.legLoad === 'high' ? '하체부담 높음' : (a.legLoad === 'mid' ? '하체부담 보통' : '하체부담 낮음');
+                  return `
+                    <div class="tpl-ex-row">
+                      <div class="flex-between" style="margin-bottom:6px;">
+                        <div>
+                          <div style="font-weight:700;font-size:14px;">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</div>
+                          <div class="dim">${kindTxt} · ${loadTxt} · 추가 +${a.extraKcal}kcal</div>
+                        </div>
+                      </div>
+                      <div class="flex-row">
+                        <button type="button" class="btn sm" data-act-edit="${idx}" style="flex:1;">수정</button>
+                        <button type="button" class="btn sm danger" data-act-del="${idx}">삭제</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
             </div>
-            <div class="sub-tabs">
-              ${BODY_PARTS.map(p => `
-                <button type="button" class="sub-tab ${selectedTplPart === p.id ? 'active' : ''}" data-tpl-part="${p.id}">
-                  ${p.emoji} ${p.label}
-                </button>
-              `).join('')}
-            </div>
-            <div>
-              ${tplList.length === 0 ? `<p class="muted">등록된 종목이 없습니다.</p>` : tplList.map((ex, idx) => {
-                const typeText = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
-                const rangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초 (+${ex.increment}초)` : `${ex.repMin}~${ex.repMax}회 (+${ex.increment}kg)`;
-                return `
+          </details>
+
+          <details class="settings-details" data-sec="nutrition" ${openSettingsSections.has('nutrition') ? 'open' : ''}>
+            <summary class="settings-summary">영양</summary>
+            <div class="settings-body">
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">날 유형별 영양 목표</h3>
+                </div>
+                <form id="nutritionTargetsForm">
+                  ${['rest', 'upper', 'lower', 'ball'].map(k => `
+                    <div class="tpl-ex-row">
+                      <div style="font-weight:700;font-size:13px;margin-bottom:6px;">${escapeHtml(nt[k].label)}</div>
+                      <div class="grid-4">
+                        <div>
+                          <div class="dim">kcal</div>
+                          <input class="input" style="min-height:40px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="kcal" value="${nt[k].kcal}" />
+                        </div>
+                        <div>
+                          <div class="dim">탄수(g)</div>
+                          <input class="input" style="min-height:40px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="carbs" value="${nt[k].carbs}" />
+                        </div>
+                        <div>
+                          <div class="dim">단백(g)</div>
+                          <input class="input" style="min-height:40px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="protein" value="${nt[k].protein}" />
+                        </div>
+                        <div>
+                          <div class="dim">지방(g)</div>
+                          <input class="input" style="min-height:40px;padding:4px 6px;" type="text" inputmode="numeric" data-nt-key="${k}" data-nt-field="fat" value="${nt[k].fat}" />
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                  <button type="submit" class="btn primary block">영양 목표 저장</button>
+                </form>
+              </div>
+
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">타임라인</h3>
+                  <button type="button" class="btn sm primary" id="addTimelineBtn">+ 항목 추가</button>
+                </div>
+                ${(s.timeline && s.timeline.length > 0) ? s.timeline.map((tl, idx) => `
                   <div class="tpl-ex-row">
                     <div class="flex-between" style="margin-bottom:6px;">
                       <div>
-                        <div style="font-weight:700;font-size:14px;">${escapeHtml(ex.name)}</div>
-                        <div class="dim">${typeText} · ${ex.sets}세트 · ${rangeText} · 휴식 ${ex.restSec}초</div>
+                        <span class="pill primary" style="margin-bottom:4px;">${escapeHtml(tl.time)}</span>
+                        <div style="font-size:13px;">${escapeHtml(tl.text)}</div>
                       </div>
                     </div>
-                    <div class="flex-row flex-wrap">
-                      <button type="button" class="btn sm" data-tpl-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled style="opacity:0.4;"' : ''}>▲</button>
-                      <button type="button" class="btn sm" data-tpl-move="${idx}" data-dir="1" ${idx === tplList.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>▼</button>
-                      <button type="button" class="btn sm" data-tpl-edit="${idx}" style="flex:1;">수정</button>
-                      <button type="button" class="btn sm danger" data-tpl-del="${idx}">삭제</button>
+                    <div class="flex-row">
+                      <button type="button" class="btn sm" data-tl-edit="${idx}" style="flex:1;">수정</button>
+                      <button type="button" class="btn sm danger" data-tl-del="${idx}">삭제</button>
                     </div>
                   </div>
-                `;
-              }).join('')}
+                `).join('') : `<p class="muted" style="margin:4px 0;">등록된 타임라인 항목이 없습니다.</p>`}
+              </div>
             </div>
-          </div>
+          </details>
 
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">👤 신체 및 목표 설정</h3>
-            </div>
-            <form id="profileSettingsForm">
-              <div class="grid-2">
-                <div class="field">
-                  <label for="setHeight">키 (cm)</label>
-                  <input id="setHeight" class="input" type="text" inputmode="decimal" value="${s.height}" />
-                </div>
-                <div class="field">
-                  <label for="setCurWeight">기본 체중 (kg)</label>
-                  <input id="setCurWeight" class="input" type="text" inputmode="decimal" value="${s.currentWeight}" />
-                </div>
-              </div>
-              <div class="grid-2">
-                <div class="field">
-                  <label for="setMinWeight">목표 체중 최소 (kg)</label>
-                  <input id="setMinWeight" class="input" type="text" inputmode="decimal" value="${s.targetWeightMin}" />
-                </div>
-                <div class="field">
-                  <label for="setMaxWeight">목표 체중 최대 (kg)</label>
-                  <input id="setMaxWeight" class="input" type="text" inputmode="decimal" value="${s.targetWeightMax}" />
-                </div>
-              </div>
-              <div class="grid-2">
-                <div class="field">
-                  <label for="setSmm">목표 골격근량 (kg)</label>
-                  <input id="setSmm" class="input" type="text" inputmode="decimal" value="${s.targetSmm}" />
-                </div>
-                <div class="field">
-                  <label for="setBf">목표 체지방률 (%)</label>
-                  <input id="setBf" class="input" type="text" inputmode="decimal" value="${s.targetBf}" />
-                </div>
-              </div>
-              <button type="submit" class="btn primary block">신체·목표 저장</button>
-            </form>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">⏰ 평일 타임라인 편집</h3>
-              <button type="button" class="btn sm primary" id="addTimelineBtn">+ 항목 추가</button>
-            </div>
-            ${(s.timeline || []).map((tl, idx) => `
-              <div class="tpl-ex-row">
-                <div class="flex-between" style="margin-bottom:6px;">
-                  <div>
-                    <span class="pill primary" style="margin-bottom:4px;">${escapeHtml(tl.time)}</span>
-                    <div style="font-size:13px;">${escapeHtml(tl.text)}</div>
+          <details class="settings-details" data-sec="body" ${openSettingsSections.has('body') ? 'open' : ''}>
+            <summary class="settings-summary">신체·목표</summary>
+            <div class="settings-body">
+              <form id="profileSettingsForm">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="setHeight">키 (cm)</label>
+                    <input id="setHeight" class="input" type="text" inputmode="decimal" value="${s.height}" />
+                  </div>
+                  <div class="field">
+                    <label for="setCurWeight">기본 체중 (kg)</label>
+                    <input id="setCurWeight" class="input" type="text" inputmode="decimal" value="${s.currentWeight}" />
                   </div>
                 </div>
-                <div class="flex-row">
-                  <button type="button" class="btn sm" data-tl-edit="${idx}" style="flex:1;">수정</button>
-                  <button type="button" class="btn sm danger" data-tl-del="${idx}">삭제</button>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="setMinWeight">목표 체중 최소 (kg)</label>
+                    <input id="setMinWeight" class="input" type="text" inputmode="decimal" value="${s.targetWeightMin}" />
+                  </div>
+                  <div class="field">
+                    <label for="setMaxWeight">목표 체중 최대 (kg)</label>
+                    <input id="setMaxWeight" class="input" type="text" inputmode="decimal" value="${s.targetWeightMax}" />
+                  </div>
                 </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="setSmm">목표 골격근량 (kg)</label>
+                    <input id="setSmm" class="input" type="text" inputmode="decimal" value="${s.targetSmm}" />
+                  </div>
+                  <div class="field">
+                    <label for="setBf">목표 체지방률 (%)</label>
+                    <input id="setBf" class="input" type="text" inputmode="decimal" value="${s.targetBf}" />
+                  </div>
+                </div>
+                <button type="submit" class="btn primary block">신체·목표 저장</button>
+              </form>
+            </div>
+          </details>
+
+          <details class="settings-details" data-sec="data" ${openSettingsSections.has('data') ? 'open' : ''}>
+            <summary class="settings-summary">데이터</summary>
+            <div class="settings-body">
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">백업 · 복원 · 내보내기</h3>
+                </div>
+                <div class="grid-2" style="margin-bottom:8px;">
+                  <button type="button" class="btn primary" id="exportJsonBtn">JSON 전체 백업</button>
+                  <button type="button" class="btn" id="importJsonBtn">JSON 복원</button>
+                </div>
+                <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
+                <button type="button" class="btn block" id="exportCsvBtn">CSV 요약 내보내기</button>
               </div>
-            `).join('')}
-          </div>
+
+              <div class="settings-subblock">
+                <div class="card-header">
+                  <h3 class="card-title">날짜별 기록 삭제</h3>
+                </div>
+                <div class="field">
+                  <label for="deleteLogDateInput">삭제할 날짜 선택</label>
+                  <input id="deleteLogDateInput" class="input" type="date" value="${escapeHtml(deleteLogDate)}" />
+                </div>
+                <button type="button" class="btn danger block" id="deleteLogByDateBtn">선택 날짜 기록 삭제</button>
+              </div>
+            </div>
+          </details>
         `;
       }
 
@@ -3488,7 +3538,7 @@
         };
 
         openModal(`
-          <h3 style="margin:0 0 12px;font-size:16px;">${escapeHtml(targetDate)} · ${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</h3>
+          <h3 style="margin:0 0 12px;font-size:16px;">${escapeHtml(targetDate)} · ${escapeHtml(act.label)}</h3>
           <form id="calActEditForm">
             <div class="field">
               <label>운동 시간 (분)</label>
@@ -3546,7 +3596,7 @@
 
           openModal(`
             <div class="flex-between" style="margin-bottom:10px;">
-              <h3 style="margin:0;font-size:16px;">⚡ 퀵 식단 프리셋 관리</h3>
+              <h3 style="margin:0;font-size:16px;">퀵 식단 프리셋 관리</h3>
               <button type="button" class="btn xs primary" id="mpAddNewBtn">+ 추가</button>
             </div>
             <div style="margin-bottom:12px;">
@@ -3962,10 +4012,17 @@
         } else {
           releaseWakeLock();
           if (activeTab === 'plan') main.innerHTML = renderPlanTab();
-          else if (activeTab === 'calendar') main.innerHTML = renderCalendarTab();
           else if (activeTab === 'diet') main.innerHTML = renderDietTab();
-          else if (activeTab === 'records') main.innerHTML = renderRecordsTab();
-          else if (activeTab === 'settings') main.innerHTML = renderSettingsTab();
+          else if (activeTab === 'body') main.innerHTML = renderBodyTab();
+          else if (activeTab === 'settings') {
+            main.innerHTML = renderSettingsTab();
+            main.querySelectorAll('details.settings-details').forEach(det => {
+              det.addEventListener('toggle', () => {
+                if (det.open) openSettingsSections.add(det.dataset.sec);
+                else openSettingsSections.delete(det.dataset.sec);
+              });
+            });
+          }
         }
 
         document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -4025,13 +4082,24 @@
 
       // Click delegation
       appMain.addEventListener('click', (e) => {
+        // Next week banner -> Plan tab > Weekly Plan (next week)
         if (e.target.closest('#goNextWeekPlanBtn')) {
+          planSubTab = 'weekly';
           planWeekMode = 'next';
           activeTab = 'plan';
           renderApp();
           return;
         }
 
+        // Plan sub-tab segment
+        const planSubBtn = e.target.closest('[data-plan-sub]');
+        if (planSubBtn) {
+          planSubTab = planSubBtn.dataset.planSub;
+          renderApp();
+          return;
+        }
+
+        // Day switch in Workout tab
         const dayBtn = e.target.closest('.day-btn[data-date]');
         if (dayBtn) {
           selectedDate = dayBtn.dataset.date;
@@ -4040,6 +4108,7 @@
           return;
         }
 
+        // Day item switcher
         const dayItemBtn = e.target.closest('[data-day-item]');
         if (dayItemBtn) {
           selectedDayItemId = dayItemBtn.dataset.dayItem;
@@ -4135,7 +4204,7 @@
           return;
         }
 
-        // Calendar Tab events
+        // Calendar view events
         if (e.target.closest('#calPrevMonthBtn')) {
           calMonth -= 1;
           if (calMonth < 0) { calMonth = 11; calYear -= 1; }
@@ -4185,7 +4254,7 @@
           return;
         }
 
-        // Plan Tab events
+        // Weekly Plan view events
         const planWeekBtn = e.target.closest('[data-plan-week]');
         if (planWeekBtn) { planWeekMode = planWeekBtn.dataset.planWeek; renderApp(); return; }
         if (e.target.closest('#confirmInheritedPlanBtn')) {
@@ -4224,15 +4293,26 @@
           plan.days[d2] = tmp;
           saveState(state);
           renderApp();
-          showToast(`${DAY_NAMES_KR[d1]}요일 ↔ ${DAY_NAMES_KR[d2]}요일 자리를 바꿨습니다!`);
+          showToast(`${DAY_NAMES_KR[d1]}요일 ↔ ${DAY_NAMES_KR[d2]}요일 자리를 바꿨습니다.`);
           return;
         }
 
-        // Diet Tab events
+        // Diet Tab events (all use dietDate)
+        const dietDateDeltaBtn = e.target.closest('[data-diet-date-delta]');
+        if (dietDateDeltaBtn) {
+          dietDate = addDays(dietDate, Number(dietDateDeltaBtn.dataset.dietDateDelta));
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#dietTodayBtn')) {
+          dietDate = getTodayStr();
+          renderApp();
+          return;
+        }
         const dietOvBtn = e.target.closest('[data-diet-override]');
         if (dietOvBtn) {
           const mode = dietOvBtn.dataset.dietOverride;
-          const log = ensureDailyLog(selectedDate);
+          const log = ensureDailyLog(dietDate);
           log.dietModeOverride = mode === 'auto' ? null : mode;
           saveState(state);
           renderApp();
@@ -4241,7 +4321,7 @@
         const waterBtn = e.target.closest('[data-water-delta]');
         if (waterBtn) {
           const delta = Number(waterBtn.dataset.waterDelta);
-          const log = ensureDailyLog(selectedDate);
+          const log = ensureDailyLog(dietDate);
           log.water = Math.max(0, (Number(log.water) || 0) + delta);
           saveState(state);
           renderApp();
@@ -4252,13 +4332,13 @@
           return;
         }
         if (e.target.closest('#copyYesterdayDietBtn')) {
-          const yDate = addDays(selectedDate, -1);
+          const yDate = addDays(dietDate, -1);
           const yMeals = state.dailyLogs[yDate]?.meals || [];
           if (yMeals.length === 0) {
-            showToast('어제 기록된 식단이 없습니다.');
+            showToast('전날 기록된 식단이 없습니다.');
             return;
           }
-          const log = ensureDailyLog(selectedDate);
+          const log = ensureDailyLog(dietDate);
           yMeals.forEach((m, i) => {
             log.meals.push({
               id: `m_cp_${Date.now()}_${i}`,
@@ -4270,14 +4350,14 @@
           });
           saveState(state);
           renderApp();
-          showToast(`어제 식단 ${yMeals.length}건을 오늘로 복사했습니다.`);
+          showToast(`전날 식단 ${yMeals.length}건을 복사했습니다.`);
           return;
         }
         const presetBtn = e.target.closest('[data-preset-idx]');
         if (presetBtn) {
           const p = (state.mealPresets || [])[Number(presetBtn.dataset.presetIdx)];
           if (!p) return;
-          const log = ensureDailyLog(selectedDate);
+          const log = ensureDailyLog(dietDate);
           const now = new Date();
           const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
           log.meals.push({ id: `m_${Date.now()}`, name: p.name, kcal: p.kcal, protein: p.protein, time: timeStr });
@@ -4289,7 +4369,7 @@
         const delMealBtn = e.target.closest('[data-del-meal]');
         if (delMealBtn) {
           const id = delMealBtn.dataset.delMeal;
-          const log = state.dailyLogs[selectedDate];
+          const log = state.dailyLogs[dietDate];
           if (log) {
             log.meals = log.meals.filter(m => m.id !== id);
             saveState(state);
@@ -4308,31 +4388,35 @@
           return;
         }
 
-        // Export / Import / Reset
+        // Settings > Data: Export / Import / Delete by date
         if (e.target.closest('#exportJsonBtn')) { exportJson(); return; }
         if (e.target.closest('#exportCsvBtn')) { exportCsv(); return; }
         if (e.target.closest('#importJsonBtn')) { document.getElementById('importJsonFile').click(); return; }
-        if (e.target.closest('#resetTodayBtn')) {
+        if (e.target.closest('#deleteLogByDateBtn')) {
+          const inp = document.getElementById('deleteLogDateInput');
+          const targetDate = inp ? inp.value : deleteLogDate;
+          if (!targetDate) return;
+          deleteLogDate = targetDate;
           openModal(`
-            <h3 style="margin:0 0 8px;font-size:16px;">오늘 기록 초기화</h3>
-            <p class="muted" style="margin:0 0 14px;">${escapeHtml(selectedDate)}의 운동·식단·수분 기록을 삭제할까요?</p>
+            <h3 style="margin:0 0 8px;font-size:16px;">기록 삭제 확인</h3>
+            <p class="muted" style="margin:0 0 14px;">${escapeHtml(targetDate)}의 운동·식단·수분 기록을 삭제할까요?</p>
             <div class="grid-2">
               <button type="button" class="btn" id="modalCancelBtn">취소</button>
-              <button type="button" class="btn danger" id="confirmResetTodayBtn">초기화</button>
+              <button type="button" class="btn danger" id="confirmDeleteDateBtn">삭제</button>
             </div>
           `);
           document.getElementById('modalCancelBtn').onclick = closeModal;
-          document.getElementById('confirmResetTodayBtn').onclick = () => {
-            delete state.dailyLogs[selectedDate];
+          document.getElementById('confirmDeleteDateBtn').onclick = () => {
+            delete state.dailyLogs[targetDate];
             saveState(state);
             closeModal();
             renderApp();
-            showToast('오늘 기록이 초기화되었습니다.');
+            showToast(`${targetDate} 기록이 삭제되었습니다.`);
           };
           return;
         }
 
-        // Settings: Activity Types
+        // Settings > Workout: Activity Types
         if (e.target.closest('#addActivityTypeBtn')) { openActivityTypeModal(null); return; }
         const actEditBtn = e.target.closest('[data-act-edit]');
         if (actEditBtn) { openActivityTypeModal(Number(actEditBtn.dataset.actEdit)); return; }
@@ -4360,7 +4444,7 @@
           return;
         }
 
-        // Settings: Template editor
+        // Settings > Workout: Template editor
         const tplTab = e.target.closest('[data-tpl-part]');
         if (tplTab) { selectedTplPart = tplTab.dataset.tplPart; renderApp(); return; }
         if (e.target.closest('#addTplExBtn')) { openExerciseModal(selectedTplPart, null, 'template'); return; }
@@ -4405,7 +4489,7 @@
           return;
         }
 
-        // Settings: Timeline editor
+        // Settings > Nutrition: Timeline editor
         if (e.target.closest('#addTimelineBtn')) { openTimelineModal(null); return; }
         const tlEdit = e.target.closest('[data-tl-edit]');
         if (tlEdit) { openTimelineModal(Number(tlEdit.dataset.tlEdit)); return; }
@@ -4426,15 +4510,14 @@
           e.target.value = '';
           return;
         }
+        if (e.target.id === 'deleteLogDateInput') {
+          deleteLogDate = e.target.value;
+          return;
+        }
         if (e.target.id === 'focusPartSelect') {
           state.settings.focusPart = e.target.value;
           saveState(state);
           showToast('중점 부위가 변경되었습니다.');
-          return;
-        }
-        if (e.target.id === 'pastDietDateSelect') {
-          recordsDietDate = e.target.value;
-          renderApp();
           return;
         }
         const planSelect = e.target.closest('[data-plan-add-dow]');
@@ -4474,7 +4557,7 @@
           };
           saveState(state);
           renderApp();
-          showToast(`${act.emoji} ${act.label} 기록이 저장되었습니다!`);
+          showToast(`${act.emoji} ${act.label} 기록이 저장되었습니다.`);
           return;
         }
 
@@ -4506,7 +4589,7 @@
           const protein = parseInt(document.getElementById('mealProtInput').value, 10) || 0;
           const saveAsPreset = document.getElementById('saveMealAsPresetChk')?.checked;
           if (!name) return;
-          const log = ensureDailyLog(selectedDate);
+          const log = ensureDailyLog(dietDate);
           const now = new Date();
           const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
           log.meals.push({ id: `m_${Date.now()}`, name, kcal, protein, time: timeStr });
