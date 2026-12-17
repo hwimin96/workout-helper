@@ -12,7 +12,7 @@ import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab, openSleepDetailModal } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
-  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart
+  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly
 } from './workout/workout.js';
 import {
   getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
@@ -22,7 +22,7 @@ import { openCustomMealModal, openMealPresetsModal } from './nutrition/nutrition
 import { openInbodyModal } from './body/inbody.js';
 import {
   LIBRARY_UI_GROUPS, getLibraryExerciseById, addLibraryExerciseToDate, addMultipleLibraryExercisesToDate,
-  toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal
+  toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal, updateExerciseLibraryResultsOnly
 } from './workout/exercise-library.js';
 import {
   getRoutineById, copyRoutineToCustom, applyRoutineToDate,
@@ -472,21 +472,40 @@ window.addEventListener('pointercancel', () => {
   cancelStepHold();
 });
 
-appMain.addEventListener('input', (e) => {
+let isImeComposing = false;
+
+appMain.addEventListener('compositionstart', (e) => {
+  if (e.target.id === 'libSearchInput' || e.target.id === 'recordFeedSearchInput') {
+    isImeComposing = true;
+  }
+});
+
+appMain.addEventListener('compositionend', (e) => {
   if (e.target.id === 'libSearchInput') {
+    isImeComposing = false;
     ui.libSearch = e.target.value;
-    const pos = e.target.selectionStart;
-    renderApp();
-    const inp = document.getElementById('libSearchInput');
-    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+    updateExerciseLibraryResultsOnly();
     return;
   }
   if (e.target.id === 'recordFeedSearchInput') {
+    isImeComposing = false;
     ui.recordFeedSearch = e.target.value;
-    const pos = e.target.selectionStart;
-    renderApp();
-    const inp = document.getElementById('recordFeedSearchInput');
-    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+    updateWorkoutHistoryResultsOnly();
+    return;
+  }
+});
+
+appMain.addEventListener('input', (e) => {
+  if (e.target.id === 'libSearchInput') {
+    if (e.isComposing || isImeComposing) return;
+    ui.libSearch = e.target.value;
+    updateExerciseLibraryResultsOnly();
+    return;
+  }
+  if (e.target.id === 'recordFeedSearchInput') {
+    if (e.isComposing || isImeComposing) return;
+    ui.recordFeedSearch = e.target.value;
+    updateWorkoutHistoryResultsOnly();
     return;
   }
   const inp = e.target.closest('.step-input');
@@ -521,12 +540,12 @@ appMain.addEventListener('click', (e) => {
     const id = libSelBtn.dataset.libSelect;
     if (ui.libSelectedIds.has(id)) ui.libSelectedIds.delete(id);
     else ui.libSelectedIds.add(id);
-    renderApp();
+    updateExerciseLibraryResultsOnly();
     return;
   }
   if (e.target.closest('#libClearSelectionBtn')) {
     ui.libSelectedIds.clear();
-    renderApp();
+    updateExerciseLibraryResultsOnly();
     return;
   }
   if (e.target.closest('#libBatchAddBtn')) {
@@ -704,6 +723,57 @@ appMain.addEventListener('click', (e) => {
     return;
   }
   if (e.target.closest('#printReportBtn')) { window.print(); return; }
+
+  
+  // Home Calendar navigation & selected date jump
+  if (e.target.closest('#homeCalPrevBtn')) {
+    ui.homeCalMonth -= 1;
+    if (ui.homeCalMonth < 0) { ui.homeCalMonth = 11; ui.homeCalYear -= 1; }
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#homeCalNextBtn')) {
+    ui.homeCalMonth += 1;
+    if (ui.homeCalMonth > 11) { ui.homeCalMonth = 0; ui.homeCalYear += 1; }
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#homeCalTodayBtn')) {
+    const now = new Date();
+    ui.homeCalYear = now.getFullYear();
+    ui.homeCalMonth = now.getMonth();
+    ui.homeCalSelectedDate = getTodayStr();
+    renderApp();
+    return;
+  }
+  const homeCalCell = e.target.closest('[data-home-cal-date]');
+  if (homeCalCell) {
+    ui.homeCalSelectedDate = homeCalCell.dataset.homeCalDate;
+    renderApp();
+    return;
+  }
+  const homeCalJump = e.target.closest('[data-home-cal-jump]');
+  if (homeCalJump) {
+    const targetSub = homeCalJump.dataset.homeCalJump;
+    const jDate = homeCalJump.dataset.jumpDate || getTodayStr();
+    ui.selectedDate = jDate;
+    ui.selectedDayViewId = null;
+    ui.exExpandContext = '';
+    if (targetSub === 'supplements') {
+      ui.supDate = jDate;
+      ui.supSubTab = 'today';
+    } else if (targetSub === 'sleep') {
+      ui.sleepCalSelectedDate = jDate;
+      ui.sleepSubTab = 'list';
+    } else if (targetSub === 'workout') {
+      ui.workoutSubView = 'log';
+    }
+    ui.recordSubTab = targetSub;
+    ui.activeTab = 'record';
+    renderApp();
+    window.scrollTo(0, 0);
+    return;
+  }
 
   const openTabBtn = e.target.closest('[data-open-tab]');
   if (openTabBtn) { ui.activeTab = openTabBtn.dataset.openTab; renderApp(); window.scrollTo(0, 0); return; }

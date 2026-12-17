@@ -10,6 +10,7 @@ import {
 import { getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress } from '../workout/progressive-overload.js';
 import { openExerciseModal, openDeleteExerciseScopeModal } from '../workout/workout.js';
 import { renderRoutinePresetsView } from '../workout/routine-presets.js';
+import { openExerciseLibraryPickerModal, addMultipleLibraryExercisesToPlanPart } from '../workout/exercise-library.js';
 
 export function getCalendarBadgesForDate(dateStr) {
   const st = getState();
@@ -414,17 +415,25 @@ function renderWeeklyPlanView() {
 
 export function openPlanPartExercisesModal(partId, mondayKey, onClose) {
   const bp = getBodyPartById(partId);
+  const initialGroup = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'lower', 'abs'].includes(partId) ? partId : 'all';
+
   const renderList = () => {
     const list = getExercisesForPart(partId, mondayKey);
     openModal(`
-      <div class="flex-between" style="margin-bottom:10px;">
+      <div class="flex-between" style="margin-bottom:10px;gap:6px;">
         <h3 style="margin:0;font-size:16px;">${bp ? `${bp.emoji} ${bp.label}` : partId} 종목 편집</h3>
-        <button type="button" class="btn xs primary" id="planExAddBtn">+ 종목 추가</button>
+        <div class="flex-row" style="gap:4px;">
+          <button type="button" class="btn xs primary" id="planExLibAddBtn">+ 라이브러리</button>
+          <button type="button" class="btn xs" id="planExManualAddBtn">+ 직접</button>
+        </div>
       </div>
       <div style="margin-bottom:12px;">
-        ${list.length === 0 ? `<p class="muted">등록된 종목이 없습니다.</p>` : list.map((ex, idx) => `
+        ${list.length === 0 ? `<p class="muted">등록된 종목이 없습니다. '+ 라이브러리'를 눌러 운동을 추가하세요.</p>` : list.map((ex, idx) => `
           <div class="meal-item">
-            <div><div style="font-size:13.5px;font-weight:700;">${escapeHtml(ex.name)}</div><div class="dim">${ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : '무게')} · ${ex.sets}세트 × ${ex.repMin}~${ex.repMax}${ex.isTimed ? '초' : '회'}</div></div>
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:13.5px;font-weight:700;">${escapeHtml(ex.name)}</div>
+              <div class="dim">${ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : '무게')} · ${ex.sets}세트 × ${ex.repMin}~${ex.repMax}${ex.isTimed ? '초' : '회'} · 휴식 ${ex.restSec}초</div>
+            </div>
             <div class="flex-row" style="gap:4px;">
               <button type="button" class="btn xs" data-plan-ex-edit="${idx}">수정</button>
               <button type="button" class="btn xs danger" data-plan-ex-del="${idx}">삭제</button>
@@ -435,7 +444,19 @@ export function openPlanPartExercisesModal(partId, mondayKey, onClose) {
       <button type="button" class="btn block" id="modalCancelBtn">닫기</button>
     `);
     document.getElementById('modalCancelBtn').onclick = () => { closeModal(); if (onClose) onClose(); };
-    document.getElementById('planExAddBtn').onclick = () => openExerciseModal(partId, null, 'week', mondayKey, renderList);
+    document.getElementById('planExLibAddBtn').onclick = () => {
+      openExerciseLibraryPickerModal({
+        title: `${bp ? `${bp.emoji} ${bp.label}` : partId} · 라이브러리에서 추가`,
+        existingIds: list.map(e => e.id),
+        initialCategory: initialGroup,
+        onConfirm: (selectedIds) => {
+          addMultipleLibraryExercisesToPlanPart(selectedIds, partId, mondayKey);
+          renderList();
+        },
+        onCancel: renderList
+      });
+    };
+    document.getElementById('planExManualAddBtn').onclick = () => openExerciseModal(partId, null, 'week', mondayKey, renderList);
     document.querySelectorAll('[data-plan-ex-edit]').forEach(btn => { btn.onclick = () => openExerciseModal(partId, Number(btn.dataset.planExEdit), 'week', mondayKey, renderList); });
     document.querySelectorAll('[data-plan-ex-del]').forEach(btn => { btn.onclick = () => openDeleteExerciseScopeModal(partId, Number(btn.dataset.planExDel), mondayKey, renderList); });
   };

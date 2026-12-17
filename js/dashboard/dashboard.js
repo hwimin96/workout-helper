@@ -1,8 +1,8 @@
 import { getState } from '../storage.js';
 import { ui } from '../state.js';
-import { DAY_NAMES_KR, getTodayStr, getDayOfWeekFromDateStr, getMondayKey, addDays, parseDateLocal, escapeHtml } from '../utils.js';
+import { DAY_NAMES_KR, getTodayStr, getMondayKey, addDays, parseDateLocal, escapeHtml } from '../utils.js';
 import { getEffectiveNutrition } from '../nutrition/nutrition-analysis.js';
-import { getTodayExerciseList } from '../workout/workout.js';
+import { getTodayExerciseList, hasActualWorkoutRecord } from '../workout/workout.js';
 import { getTargetSetCount } from '../workout/progressive-overload.js';
 import { getWeeklyMuscleVolume } from '../workout/volume-analysis.js';
 import { getWeightSummary } from '../body/body-analysis.js';
@@ -11,11 +11,140 @@ import { getDaySummaryStats } from './analytics.js';
 import { formatMinutesToHM, getSleepTargetMinutes } from '../sleep/sleep-analytics.js';
 import { getDaySupplementCompletion } from '../supplements/supplement-analytics.js';
 
-function getGreetingMessage() {
-  const h = new Date().getHours();
-  if (h < 11) return '상쾌한 아침입니다. 오늘도 가볍게 시작해 봐요.';
-  if (h < 17) return '좋은 오후입니다. 오늘 루틴과 섭취를 점검해 보세요.';
-  return '수고한 하루입니다. 남은 기록을 마무리해 보세요.';
+function getDateRecordFlags(dateStr) {
+  const st = getState();
+  const log = st.dailyLogs?.[dateStr];
+  const workout = hasActualWorkoutRecord(dateStr);
+  const diet = Boolean(log && Array.isArray(log.meals) && log.meals.length > 0);
+  const sup = Boolean(st.supplementLogs?.[dateStr]?.taken && Object.values(st.supplementLogs[dateStr].taken).some(t => t && t.taken));
+  const sleep = Boolean(
+    (st.sleepLogs?.[dateStr] && Number(st.sleepLogs[dateStr].durationMin) > 0) ||
+    (log?.sleep && Number(log.sleep.hours) > 0)
+  );
+  const b = st.bodyLogs?.[dateStr];
+  const body = Boolean(
+    (b && (b.weight != null || b.waist != null || b.smm != null || b.bodyFatPct != null)) ||
+    (st.inbodyLogs || []).some(ib => ib.date === dateStr)
+  );
+  return { workout, diet, sup, sleep, body };
+}
+
+function renderHomeCalendarSection() {
+  const st = getState();
+  const todayStr = getTodayStr();
+  const y = ui.homeCalYear;
+  const m = ui.homeCalMonth;
+  const firstDow = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) {
+    cells.push(`<div class="home-cal-cell empty"></div>`);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const flags = getDateRecordFlags(dStr);
+    const isToday = dStr === todayStr;
+    const isSelected = dStr === ui.homeCalSelectedDate;
+
+    const dots = [];
+    if (flags.workout) dots.push('<span class="rec-dot workout"></span>');
+    if (flags.diet) dots.push('<span class="rec-dot diet"></span>');
+    if (flags.sup) dots.push('<span class="rec-dot sup"></span>');
+    if (flags.sleep) dots.push('<span class="rec-dot sleep"></span>');
+    if (flags.body) dots.push('<span class="rec-dot body"></span>');
+
+    cells.push(`
+      <button type="button" class="home-cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-home-cal-date="${dStr}">
+        <span class="home-cal-num">${d}</span>
+        <span class="home-cal-dots">${dots.join('')}</span>
+      </button>
+    `);
+  }
+
+  // Selected date summary
+  const selDate = ui.homeCalSelectedDate || todayStr;
+  const selObj = parseDateLocal(selDate);
+  const selDow = DAY_NAMES_KR[selObj.getDay()];
+  const selFlags = getDateRecordFlags(selDate);
+  const selStats = getDaySummaryStats(selDate);
+  const selSup = getDaySupplementCompletion(selDate);
+  const selInbody = (st.inbodyLogs || []).find(ib => ib.date === selDate);
+
+  const workoutSummary = selFlags.workout ? selStats.workoutText.replace(' ✓', '') : '기록 없음';
+  const dietSummary = selFlags.diet ? `${selStats.meals.length}건 · ${selStats.kcal.toLocaleString()}kcal · 단 ${selStats.protein}g` : '기록 없음';
+  const supSummary = selFlags.sup ? `${selSup.takenCount}/${selSup.totalCount}회 완료${selSup.rate !== null ? ` (${selSup.rate}%)` : ''}` : '기록 없음';
+  const sleepSummary = selFlags.sleep ? formatMinutesToHM(selStats.sleepDurationMin) : '기록 없음';
+
+  let bodySummary = '기록 없음';
+  if (selFlags.body) {
+    const parts = [];
+    const b = st.bodyLogs?.[selDate];
+    if (b?.weight != null) parts.push(`${b.weight}kg`);
+    else if (selInbody?.weight != null) parts.push(`${selInbody.weight}kg`);
+    if (b?.waist != null) parts.push(`허리 ${b.waist}cm`);
+    if (selInbody) parts.push('인바디');
+    bodySummary = parts.join(' · ') || '기록됨';
+  }
+
+  const renderDetailRow = (dotCls, label, text, hasRec, targetTab) => {
+    if (hasRec) {
+      return `
+        <button type="button" class="home-cal-detail-row clickable" data-home-cal-jump="${targetTab}" data-jump-date="${selDate}">
+          <span class="flex-row" style="gap:6px;"><span class="rec-dot ${dotCls}"></span><strong>${label}</strong></span>
+          <span class="flex-row" style="gap:5px;min-width:0;">
+            <span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">${escapeHtml(text)}</span>
+            <span class="dim">›</span>
+          </span>
+        </button>
+      `;
+    }
+    return `
+      <div class="home-cal-detail-row">
+        <span class="flex-row" style="gap:6px;"><span class="rec-dot ${dotCls}" style="opacity:0.35;"></span><span class="muted">${label}</span></span>
+        <span class="dim">기록 없음</span>
+      </div>
+    `;
+  };
+
+  return `
+    <div class="home-cal-card">
+      <div class="home-cal-head">
+        <div class="flex-row" style="gap:6px;">
+          <button type="button" class="btn xs" style="min-height:32px;padding:2px 8px;" id="homeCalPrevBtn" aria-label="이전 달">◀</button>
+          <span class="home-cal-month">${y}년 ${m + 1}월</span>
+          <button type="button" class="btn xs" style="min-height:32px;padding:2px 8px;" id="homeCalNextBtn" aria-label="다음 달">▶</button>
+        </div>
+        <button type="button" class="btn xs" style="min-height:32px;padding:2px 9px;" id="homeCalTodayBtn">오늘</button>
+      </div>
+
+      <div class="home-cal-weekdays">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="home-cal-grid">${cells.join('')}</div>
+
+      <div class="home-cal-legend">
+        <span><i class="rec-dot workout"></i>운동</span>
+        <span><i class="rec-dot diet"></i>식단</span>
+        <span><i class="rec-dot sup"></i>영양제</span>
+        <span><i class="rec-dot sleep"></i>수면</span>
+        <span><i class="rec-dot body"></i>신체</span>
+      </div>
+
+      <div class="home-cal-detail">
+        <div class="flex-between" style="margin-bottom:7px;">
+          <strong style="font-size:13.5px;">${selObj.getMonth() + 1}월 ${selObj.getDate()}일 (${selDow})</strong>
+          ${selDate === todayStr ? `<span class="pill primary">오늘</span>` : ''}
+        </div>
+        ${renderDetailRow('workout', '운동', workoutSummary, selFlags.workout, 'workout')}
+        ${renderDetailRow('diet', '식단', dietSummary, selFlags.diet, 'diet')}
+        ${renderDetailRow('sup', '영양제', supSummary, selFlags.sup, 'supplements')}
+        ${renderDetailRow('sleep', '수면', sleepSummary, selFlags.sleep, 'sleep')}
+        ${renderDetailRow('body', '신체', bodySummary, selFlags.body, 'body')}
+      </div>
+    </div>
+  `;
 }
 
 export function renderHomeTab() {
@@ -25,8 +154,6 @@ export function renderHomeTab() {
   const dObj = parseDateLocal(todayStr);
   const todayDow = dObj.getDay();
   const thisMondayKey = getMondayKey(todayStr);
-  const nextMondayKey = addDays(thisMondayKey, 7);
-  const showNextWeekBanner = (todayDow === 5 || todayDow === 6 || todayDow === 0) && !st.weeklyPlans[nextMondayKey];
 
   // 1) Today's workout status
   const stats = getDaySummaryStats(todayStr);
@@ -61,26 +188,13 @@ export function renderHomeTab() {
   const curWeight = wSum.hasData ? wSum.latest.value : null;
 
   return `
-    <!-- 1. 오늘 날짜 및 간단한 인사 -->
+    <!-- 오늘 날짜 헤더 (불필요한 인사말·장식 문구 제거) -->
     <div class="dash-greeting">
-      <div>
-        <div class="dash-greeting-date">${dObj.getMonth() + 1}월 ${dObj.getDate()}일 ${DAY_NAMES_KR[todayDow]}요일</div>
-        <div class="dash-greeting-sub">${getGreetingMessage()}</div>
-      </div>
+      <div class="dash-greeting-date">${dObj.getMonth() + 1}월 ${dObj.getDate()}일 ${DAY_NAMES_KR[todayDow]}요일</div>
       <span class="pill primary">${stats.completedCount} / 4 완료</span>
     </div>
 
-    ${showNextWeekBanner ? `
-      <button type="button" class="nudge-banner" id="goNextWeekPlanBtn">
-        <div>
-          <div style="font-size:13.5px;font-weight:800;color:#93c5fd;">다음 주 계획 세우기</div>
-          <div class="dim">이번 주 계획을 복사해 빠르게 다음 주 루틴을 확정하세요.</div>
-        </div>
-        <span style="font-size:16px;color:#93c5fd;">→</span>
-      </button>
-    ` : ''}
-
-    <!-- 2. 오늘의 운동 상태 및 운동 바로가기 -->
+    <!-- 오늘의 운동 -->
     <div class="dash-primary-card">
       <div class="flex-between" style="margin-bottom:8px;">
         <div>
@@ -100,7 +214,7 @@ export function renderHomeTab() {
       ${totalSets > 0 ? `<div class="progress-wrap"><div class="progress-fill ${setPct === 100 ? 'success' : ''}" style="width:${setPct}%"></div></div>` : ''}
     </div>
 
-    <!-- 3. 오늘의 식단 기록 및 섭취 현황 -->
+    <!-- 오늘의 식단 -->
     <div class="card" style="cursor:pointer;" data-open-record="diet">
       <div class="card-header" style="margin-bottom:6px;">
         <h3 class="card-title">🥗 오늘의 식단</h3>
@@ -132,7 +246,7 @@ export function renderHomeTab() {
       </div>
     </div>
 
-    <!-- 4 & 5. 오늘의 영양제 + 수면 (동일 크기 2열 요약 카드) -->
+    <!-- 영양제 & 수면 (2열 요약 카드) -->
     <div class="dash-grid-2">
       <button type="button" class="dash-card ${supData.rate === 100 ? 'done' : ''}" data-open-record="supplements">
         <div class="dash-card-head">
@@ -143,25 +257,25 @@ export function renderHomeTab() {
           ${supData.totalCount > 0 ? `${supData.takenCount}<small> / ${supData.totalCount}회</small>` : `<small>일정 없음</small>`}
         </div>
         <div class="dash-card-foot">
-          ${supData.totalCount > 0 ? (supData.rate === 100 ? '오늘 복용 완료 ✓' : `${supData.totalCount - supData.takenCount}건 남음 · 체크하기`) : '영양제 등록하기'}
+          ${supData.totalCount > 0 ? (supData.rate === 100 ? '복용 완료' : `${supData.totalCount - supData.takenCount}건 남음`) : '등록된 일정 없음'}
         </div>
       </button>
 
       <button type="button" class="dash-card ${sleepMet ? 'done' : ''}" data-open-record="sleep">
         <div class="dash-card-head">
           <span class="dash-card-label">🌙 수면</span>
-          <span class="pill ${sleepMet ? 'success' : (stats.sleepDone ? 'warn' : '')}">${stats.sleepDone ? (sleepMet ? '목표 달성' : '목표 미달') : '미기록'}</span>
+          <span class="pill ${sleepMet ? 'success' : (stats.sleepDone ? 'warn' : '')}">${stats.sleepDone ? (sleepMet ? '달성' : '미달') : '미기록'}</span>
         </div>
         <div class="dash-card-kpi">
           ${stats.sleepDone ? formatMinutesToHM(stats.sleepDurationMin) : `<small>기록 없음</small>`}
         </div>
         <div class="dash-card-foot">
-          목표 ${formatMinutesToHM(sleepTargetMin)} · 기록 열기
+          목표 ${formatMinutesToHM(sleepTargetMin)}
         </div>
       </button>
     </div>
 
-    <!-- 6 & 7. 이번 주 운동 요약 + 최근 체중 변화 (동일 크기 2열 요약 카드) -->
+    <!-- 주간 운동 & 최근 체중 (2열 요약 카드) -->
     <div class="dash-grid-2">
       <button type="button" class="dash-card" data-open-tab="reports">
         <div class="dash-card-head">
@@ -172,7 +286,7 @@ export function renderHomeTab() {
           ${vol.workoutDays}<small>회</small> · ${vol.totalDoneSets}<small>세트</small>
         </div>
         <div class="dash-card-foot">
-          계획 ${weekRatio.completedCount}/${weekRatio.plannedCount} · 리포트 보기
+          계획 ${weekRatio.completedCount}/${weekRatio.plannedCount}
         </div>
       </button>
 
@@ -185,9 +299,12 @@ export function renderHomeTab() {
           ${curWeight !== null ? `${curWeight}<small>kg</small>` : `<small>기록 없음</small>`}
         </div>
         <div class="dash-card-foot">
-          ${wSum.hasData ? `7일 평균 ${wSum.ma7}kg · 목표 ${s.targetWeightMin}~${s.targetWeightMax}kg` : `목표 ${s.targetWeightMin}~${s.targetWeightMax}kg`}
+          ${wSum.hasData ? `7일 평균 ${wSum.ma7}kg` : `목표 ${s.targetWeightMin}~${s.targetWeightMax}kg`}
         </div>
       </button>
     </div>
+
+    <!-- 홈 달력 & 선택 날짜 기록 요약 -->
+    ${renderHomeCalendarSection()}
   `;
 }

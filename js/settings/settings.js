@@ -1,6 +1,7 @@
 import { getState, setState, saveState, backupBeforeImport, getCardioState } from '../storage.js';
 import { BODY_PARTS, createDefaultNutritionTargets, createDefaultWeeklyVolumeTargets, ui } from '../state.js';
 import { normalizeState } from '../migration.js';
+import { APP_INFO } from '../version.js';
 import { escapeHtml, getTodayStr, DAY_NAMES_KR, getDayOfWeekFromDateStr, openModal, closeModal, showToast, downloadFile } from '../utils.js';
 
 export function renderSettingsTab() {
@@ -139,6 +140,11 @@ export function renderSettingsTab() {
         </div>
       </div>
     </details>
+
+    <div class="app-version-footer">
+      <span>${escapeHtml(APP_INFO.name)} <strong>${escapeHtml(APP_INFO.version)}</strong></span>
+      <span>빌드 ${escapeHtml(APP_INFO.buildDate)}</span>
+    </div>
   `;
 }
 

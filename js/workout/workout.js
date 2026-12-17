@@ -630,19 +630,15 @@ export function hasActualWorkoutRecord(dateStr) {
   return false;
 }
 
-function renderWorkoutHistoryListView() {
+function buildWorkoutHistoryCardsHtml() {
   const st = getState();
   const todayStr = getTodayStr();
-  const currentMonth = todayStr.slice(0, 7);
 
   const allWorkoutDates = Object.keys(st.dailyLogs || {})
     .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && hasActualWorkoutRecord(d))
     .sort()
     .reverse();
 
-  const monthSet = new Set([currentMonth]);
-  allWorkoutDates.forEach(d => monthSet.add(d.slice(0, 7)));
-  const monthOptions = Array.from(monthSet).sort().reverse();
   const q = (ui.recordFeedSearch || '').trim().toLowerCase();
 
   const filteredDates = allWorkoutDates.filter(d => {
@@ -657,35 +653,20 @@ function renderWorkoutHistoryListView() {
     return true;
   });
 
-  const filterBar = `
-    <div class="card">
-      <div class="card-header" style="margin-bottom:8px;">
-        <h3 class="card-title">운동 기록 목록 (${filteredDates.length}일)</h3>
-        <span class="dim">기록이 있는 날만 표시</span>
-      </div>
-      <div class="grid-2">
-        <select id="recordFeedMonthSel" class="select" style="min-height:38px;font-size:13px;padding:4px 8px;">
-          <option value="all" ${ui.recordFeedMonth === 'all' ? 'selected' : ''}>전체 기간</option>
-          ${monthOptions.map(ym => {
-            const [y, m] = ym.split('-');
-            return `<option value="${ym}" ${ui.recordFeedMonth === ym ? 'selected' : ''}>${y}년 ${Number(m)}월</option>`;
-          }).join('')}
-        </select>
-        <input id="recordFeedSearchInput" class="input" style="min-height:38px;font-size:13px;" type="search" placeholder="종목·활동 검색..." value="${escapeHtml(ui.recordFeedSearch)}" />
-      </div>
-    </div>
-  `;
-
   if (filteredDates.length === 0) {
     const emptyMsg = ui.recordFeedMonth !== 'all'
       ? `${ui.recordFeedMonth.replace('-', '년 ')}월에는 저장된 운동 기록이 없습니다.`
       : (q ? `'${q}'에 해당하는 운동 기록이 없습니다.` : '아직 저장된 운동 기록이 없습니다.');
-    return filterBar + `
-      <div class="card" style="text-align:center;padding:24px 14px;">
-        <p class="muted" style="margin:0 0 10px;">${escapeHtml(emptyMsg)}</p>
-        <button type="button" class="btn sm primary" data-workout-sub="log">오늘 운동 기록하러 가기</button>
-      </div>
-    `;
+    return {
+      allWorkoutDates,
+      count: 0,
+      html: `
+        <div class="card" style="text-align:center;padding:24px 14px;">
+          <p class="muted" style="margin:0 0 10px;">${escapeHtml(emptyMsg)}</p>
+          <button type="button" class="btn sm primary" data-workout-sub="log">오늘 운동 기록하러 가기</button>
+        </div>
+      `
+    };
   }
 
   const cards = filteredDates.map(dStr => {
@@ -726,5 +707,44 @@ function renderWorkoutHistoryListView() {
     `;
   });
 
-  return filterBar + cards.join('');
+  return { allWorkoutDates, count: filteredDates.length, html: cards.join('') };
+}
+
+export function updateWorkoutHistoryResultsOnly() {
+  const container = document.getElementById('recordFeedResultsContainer');
+  if (!container) return;
+  const { count, html } = buildWorkoutHistoryCardsHtml();
+  container.innerHTML = html;
+  const titleEl = document.getElementById('recordFeedCountTitle');
+  if (titleEl) titleEl.textContent = `운동 기록 목록 (${count}일)`;
+}
+
+function renderWorkoutHistoryListView() {
+  const todayStr = getTodayStr();
+  const currentMonth = todayStr.slice(0, 7);
+  const { allWorkoutDates, count, html } = buildWorkoutHistoryCardsHtml();
+
+  const monthSet = new Set([currentMonth]);
+  allWorkoutDates.forEach(d => monthSet.add(d.slice(0, 7)));
+  const monthOptions = Array.from(monthSet).sort().reverse();
+
+  return `
+    <div class="card">
+      <div class="card-header" style="margin-bottom:8px;">
+        <h3 class="card-title" id="recordFeedCountTitle">운동 기록 목록 (${count}일)</h3>
+        <span class="dim">기록이 있는 날만 표시</span>
+      </div>
+      <div class="grid-2">
+        <select id="recordFeedMonthSel" class="select" style="min-height:38px;font-size:13px;padding:4px 8px;">
+          <option value="all" ${ui.recordFeedMonth === 'all' ? 'selected' : ''}>전체 기간</option>
+          ${monthOptions.map(ym => {
+            const [y, m] = ym.split('-');
+            return `<option value="${ym}" ${ui.recordFeedMonth === ym ? 'selected' : ''}>${y}년 ${Number(m)}월</option>`;
+          }).join('')}
+        </select>
+        <input id="recordFeedSearchInput" class="input" style="min-height:38px;font-size:13px;" type="search" autocomplete="off" placeholder="종목·활동 검색..." value="${escapeHtml(ui.recordFeedSearch)}" />
+      </div>
+    </div>
+    <div id="recordFeedResultsContainer">${html}</div>
+  `;
 }

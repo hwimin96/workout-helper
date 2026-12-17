@@ -301,11 +301,10 @@ function renderLibraryItemRow(ex, alreadyAddedSet, showGroupBadge) {
   `;
 }
 
-export function renderExerciseLibraryView() {
+function getFilteredLibraryList() {
   const all = getMergedExerciseLibrary(ui.libShowInactive);
   const recentIds = getRecentUsedExerciseIds(25);
   const recentSet = new Set(recentIds);
-  const alreadyAddedSet = getAlreadyAddedExerciseIdsForDate(ui.selectedDate);
   const q = (ui.libSearch || '').trim().toLowerCase();
 
   let filtered = all.filter(ex => {
@@ -328,15 +327,18 @@ export function renderExerciseLibraryView() {
   if (ui.libTab === 'recent') {
     filtered.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
   }
+  return { all, filtered, q };
+}
 
+function buildExerciseLibraryResultsHtml() {
+  const { all, filtered, q } = getFilteredLibraryList();
+  const alreadyAddedSet = getAlreadyAddedExerciseIdsForDate(ui.selectedDate);
   const selCount = ui.libSelectedIds.size;
 
-  // Build grouped accordion or flat search results
   let listHtml = '';
   if (filtered.length === 0) {
     listHtml = `<div class="card" style="text-align:center;padding:20px;"><p class="muted" style="margin:0;">조건에 맞는 운동이 없습니다.</p></div>`;
   } else if (q || ui.libTab === 'recent') {
-    // Search results or recent list: show body part badge clearly on each item
     listHtml = `
       <div class="card">
         <div class="dim" style="margin-bottom:8px;">${q ? `'${escapeHtml(q)}' 검색 결과 (${filtered.length}개)` : `최근 사용한 운동 (${filtered.length}개)`}</div>
@@ -344,8 +346,7 @@ export function renderExerciseLibraryView() {
       </div>
     `;
   } else {
-    // Grouped collapsible categories (가슴, 등, 어깨, 이두, 삼두, 하체, 복근, 유산소, 기타)
-    const groupsHtml = LIBRARY_UI_GROUPS.map(grp => {
+    listHtml = LIBRARY_UI_GROUPS.map(grp => {
       const items = filtered.filter(ex => mapExerciseToUiGroup(ex) === grp.id);
       if (items.length === 0) return '';
       const selectedInGroup = items.filter(ex => ui.libSelectedIds.has(ex.id)).length;
@@ -366,13 +367,40 @@ export function renderExerciseLibraryView() {
         </div>
       `;
     }).join('');
-    listHtml = groupsHtml;
   }
+
+  const batchBarHtml = selCount > 0 ? `
+    <div class="lib-batch-bar">
+      <div>
+        <strong style="font-size:14px;color:#93c5fd;">${selCount}개 선택됨</strong>
+        <div class="dim">중복 종목은 자동 제외</div>
+      </div>
+      <div class="flex-row" style="gap:6px;">
+        <button type="button" class="btn sm" id="libClearSelectionBtn">전체 해제</button>
+        <button type="button" class="btn sm primary" id="libBatchAddBtn">${selCount}개 일괄 추가</button>
+      </div>
+    </div>
+  ` : '';
+
+  return { html: listHtml + batchBarHtml, filteredCount: filtered.length, totalCount: all.length };
+}
+
+export function updateExerciseLibraryResultsOnly() {
+  const container = document.getElementById('libResultsContainer');
+  if (!container) return;
+  const { html, filteredCount, totalCount } = buildExerciseLibraryResultsHtml();
+  container.innerHTML = html;
+  const countEl = document.getElementById('libCountTitle');
+  if (countEl) countEl.textContent = `운동 라이브러리 (${filteredCount} / ${totalCount})`;
+}
+
+export function renderExerciseLibraryView() {
+  const { html, filteredCount, totalCount } = buildExerciseLibraryResultsHtml();
 
   return `
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">운동 라이브러리 (${filtered.length} / ${all.length})</h3>
+        <h3 class="card-title" id="libCountTitle">운동 라이브러리 (${filteredCount} / ${totalCount})</h3>
         <div class="flex-row" style="gap:4px;">
           <button type="button" class="btn xs" id="restoreDefaultExBtn">기본 복원</button>
           <button type="button" class="btn xs primary" id="openNewCustomExBtn">+ 커스텀</button>
@@ -380,7 +408,7 @@ export function renderExerciseLibraryView() {
       </div>
 
       <div class="field" style="margin-bottom:8px;">
-        <input id="libSearchInput" class="input" type="search" placeholder="운동 이름, 부위, 장비 검색 (선택 유지)" value="${escapeHtml(ui.libSearch)}" />
+        <input id="libSearchInput" class="input" type="search" autocomplete="off" placeholder="운동 이름, 부위, 장비 검색" value="${escapeHtml(ui.libSearch)}" />
       </div>
 
       <div class="segment-bar cols-4" style="margin-bottom:8px;">
@@ -416,21 +444,213 @@ export function renderExerciseLibraryView() {
       </div>
     </div>
 
-    ${listHtml}
-
-    ${selCount > 0 ? `
-      <div class="lib-batch-bar">
-        <div>
-          <strong style="font-size:14px;color:#93c5fd;">${selCount}개 선택됨</strong>
-          <div class="dim">중복 종목은 자동 제외</div>
-        </div>
-        <div class="flex-row" style="gap:6px;">
-          <button type="button" class="btn sm" id="libClearSelectionBtn">전체 해제</button>
-          <button type="button" class="btn sm primary" id="libBatchAddBtn">${selCount}개 일괄 추가</button>
-        </div>
-      </div>
-    ` : ''}
+    <div id="libResultsContainer">${html}</div>
   `;
+}
+
+// Add multiple library exercises safely to a Plan part (preserves existing exercises & prevents duplicates)
+export function addMultipleLibraryExercisesToPlanPart(exIds, partId, mondayKey) {
+  const ids = Array.from(exIds || []);
+  if (ids.length === 0) return { added: 0, skipped: 0 };
+  const st = getState();
+  const plan = ensureWeekPlanForWrite(mondayKey);
+  if (!Array.isArray(plan.exerciseOverrides[partId])) {
+    plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(st.templates[partId] || []));
+  }
+  const targetArr = plan.exerciseOverrides[partId];
+  const existingSet = new Set(targetArr.map(e => e.id));
+  let added = 0, skipped = 0;
+
+  ids.forEach(id => {
+    if (existingSet.has(id)) {
+      skipped += 1;
+      return;
+    }
+    const libEx = getLibraryExerciseById(id);
+    if (!libEx) return;
+    targetArr.push(libraryToTemplateExercise(libEx));
+    existingSet.add(id);
+    added += 1;
+  });
+
+  if (added > 0) {
+    ui.exExpandContext = '';
+    saveState(st);
+    if (skipped > 0) showToast(`${added}개 종목을 계획에 추가했습니다. (중복 ${skipped}개 제외)`);
+    else showToast(`${added}개 종목을 계획에 추가했습니다.`);
+  } else {
+    showToast('선택한 종목이 모두 이미 계획에 등록되어 있습니다.');
+  }
+  return { added, skipped };
+}
+
+// Reusable Exercise Library Picker Modal for Plan Editing (IME-safe search, categories, multi-select, batch add)
+export function openExerciseLibraryPickerModal({ title, existingIds = [], initialCategory = 'all', onConfirm, onCancel }) {
+  const existingSet = new Set(existingIds);
+  const selectedSet = new Set();
+  const openGroups = new Set(initialCategory !== 'all' ? [initialCategory] : ['chest']);
+  let searchQuery = '';
+  let catFilter = initialCategory;
+  let isComposing = false;
+
+  const allExercises = getMergedExerciseLibrary(false).filter(ex => !ex.isCardio);
+
+  openModal(`
+    <div class="flex-between" style="margin-bottom:10px;">
+      <h3 style="margin:0;font-size:16px;">${escapeHtml(title || '운동 라이브러리에서 추가')}</h3>
+      <button type="button" class="btn xs" id="planLibCloseTopBtn">닫기</button>
+    </div>
+
+    <div class="field" style="margin-bottom:8px;">
+      <input id="planLibSearchInput" class="input" type="search" autocomplete="off" placeholder="운동 이름, 부위, 장비 검색..." />
+    </div>
+
+    <div class="field" style="margin-bottom:8px;">
+      <select id="planLibCatSelect" class="select" style="min-height:38px;font-size:13px;">
+        <option value="all" ${catFilter === 'all' ? 'selected' : ''}>모든 부위</option>
+        ${LIBRARY_UI_GROUPS.filter(g => g.id !== 'cardio').map(g => `<option value="${g.id}" ${catFilter === g.id ? 'selected' : ''}>${g.emoji} ${g.label}</option>`).join('')}
+      </select>
+    </div>
+
+    <div id="planLibResultsContainer" style="max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:10px;"></div>
+
+    <div class="flex-between" style="gap:6px;padding-top:8px;border-top:1px solid var(--border);">
+      <button type="button" class="btn sm" id="planLibClearBtn">선택 해제</button>
+      <button type="button" class="btn sm primary" id="planLibConfirmBtn" style="flex:1;">종목을 선택하세요</button>
+    </div>
+  `);
+
+  const resultsEl = document.getElementById('planLibResultsContainer');
+  const searchInp = document.getElementById('planLibSearchInput');
+  const catSel = document.getElementById('planLibCatSelect');
+  const confirmBtn = document.getElementById('planLibConfirmBtn');
+  const clearBtn = document.getElementById('planLibClearBtn');
+
+  const updateFooterButtons = () => {
+    const cnt = selectedSet.size;
+    confirmBtn.textContent = cnt > 0 ? `${cnt}개 계획에 추가` : '종목을 선택하세요';
+    confirmBtn.disabled = cnt === 0;
+    confirmBtn.style.opacity = cnt === 0 ? '0.55' : '1';
+    clearBtn.disabled = cnt === 0;
+    clearBtn.style.opacity = cnt === 0 ? '0.5' : '1';
+  };
+
+  const renderResults = () => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = allExercises.filter(ex => {
+      if (catFilter !== 'all' && mapExerciseToUiGroup(ex) !== catFilter) return false;
+      if (q) {
+        const grp = getUiGroupMeta(mapExerciseToUiGroup(ex));
+        const hay = `${ex.name} ${grp.label} ${getCategoryLabel(ex.category)} ${getEquipmentLabel(ex.equipment)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      resultsEl.innerHTML = `<p class="muted" style="text-align:center;padding:18px 0;">조건에 맞는 운동이 없습니다.</p>`;
+      updateFooterButtons();
+      return;
+    }
+
+    const renderRow = (ex, showBadge) => {
+      const isAdded = existingSet.has(ex.id);
+      const isSel = selectedSet.has(ex.id);
+      const grp = getUiGroupMeta(mapExerciseToUiGroup(ex));
+      return `
+        <div class="lib-row ${isSel ? 'selected' : ''}" style="margin-bottom:5px;padding:8px;">
+          <button type="button" class="lib-select-btn" data-plib-toggle="${escapeHtml(ex.id)}" ${isAdded ? 'disabled style="opacity:0.45;"' : ''} aria-label="${escapeHtml(ex.name)} 선택">✓</button>
+          <button type="button" class="lib-row-main" data-plib-toggle="${escapeHtml(ex.id)}">
+            <div style="font-size:13.5px;font-weight:700;">
+              ${escapeHtml(ex.name)}
+              ${showBadge ? `<span class="pill" style="margin-left:4px;">${grp.label}</span>` : ''}
+              ${isAdded ? `<span class="pill success" style="margin-left:4px;">등록됨</span>` : ''}
+            </div>
+            <div class="dim">${escapeHtml(getCategoryLabel(ex.category))} · ${escapeHtml(getEquipmentLabel(ex.equipment))} · ${ex.defaultSets}×${ex.repMin}~${ex.repMax}${ex.isTimed ? '초' : '회'}</div>
+          </button>
+        </div>
+      `;
+    };
+
+    if (q) {
+      resultsEl.innerHTML = filtered.map(ex => renderRow(ex, true)).join('');
+    } else {
+      resultsEl.innerHTML = LIBRARY_UI_GROUPS.filter(g => g.id !== 'cardio').map(grp => {
+        const items = filtered.filter(ex => mapExerciseToUiGroup(ex) === grp.id);
+        if (items.length === 0) return '';
+        const isOpen = catFilter !== 'all' || openGroups.has(grp.id);
+        const selInGrp = items.filter(ex => selectedSet.has(ex.id)).length;
+        return `
+          <div class="lib-cat-group ${isOpen ? '' : 'collapsed'}" style="margin-bottom:7px;">
+            <button type="button" class="lib-cat-header" style="min-height:42px;padding:8px 10px;font-size:13.5px;" data-plib-grp="${grp.id}">
+              <div class="flex-row" style="gap:6px;">
+                <span>${grp.emoji} ${grp.label}</span>
+                <span class="pill">${items.length}</span>
+                ${selInGrp > 0 ? `<span class="pill primary">${selInGrp}</span>` : ''}
+              </div>
+              <span class="dim">${isOpen ? '▴' : '▾'}</span>
+            </button>
+            <div class="lib-cat-body" style="padding:6px;">
+              ${items.map(ex => renderRow(ex, false)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    updateFooterButtons();
+  };
+
+  // IME-safe search listeners (never re-creates searchInp!)
+  searchInp.addEventListener('compositionstart', () => { isComposing = true; });
+  searchInp.addEventListener('compositionend', (e) => {
+    isComposing = false;
+    searchQuery = e.target.value;
+    renderResults();
+  });
+  searchInp.addEventListener('input', (e) => {
+    if (e.isComposing || isComposing) return;
+    searchQuery = e.target.value;
+    renderResults();
+  });
+
+  catSel.addEventListener('change', (e) => {
+    catFilter = e.target.value;
+    if (catFilter !== 'all') openGroups.add(catFilter);
+    renderResults();
+  });
+
+  resultsEl.addEventListener('click', (e) => {
+    const grpBtn = e.target.closest('[data-plib-grp]');
+    if (grpBtn) {
+      const gid = grpBtn.dataset.plibGrp;
+      if (openGroups.has(gid)) openGroups.delete(gid);
+      else openGroups.add(gid);
+      renderResults();
+      return;
+    }
+    const tog = e.target.closest('[data-plib-toggle]');
+    if (tog) {
+      const id = tog.dataset.plibToggle;
+      if (existingSet.has(id)) {
+        showToast('이미 계획에 등록된 종목입니다.');
+        return;
+      }
+      if (selectedSet.has(id)) selectedSet.delete(id);
+      else selectedSet.add(id);
+      renderResults();
+    }
+  });
+
+  clearBtn.onclick = () => { selectedSet.clear(); renderResults(); };
+  document.getElementById('planLibCloseTopBtn').onclick = () => {
+    if (onCancel) onCancel(); else closeModal();
+  };
+  confirmBtn.onclick = () => {
+    if (selectedSet.size === 0) return;
+    if (onConfirm) onConfirm(Array.from(selectedSet));
+  };
+
+  renderResults();
 }
 
 export function openExerciseDetailModal(exId, onUpdated) {
