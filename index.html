@@ -242,6 +242,13 @@
       font-size: 13px;
     }
 
+    .warn-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      justify-content: flex-end;
+    }
+
     /* Week strip */
     .week-strip {
       display: grid;
@@ -1150,6 +1157,7 @@
       const STORAGE_KEY_V1 = 'myWorkoutHelperApp_v1';
       const STORAGE_KEY_V1_BACKUP = 'myWorkoutHelperApp_v1_backup';
       const STORAGE_KEY_V2 = 'myWorkoutHelperApp_v2';
+      const STORAGE_KEY_BACKUP_BEFORE_V3 = 'myWorkoutHelperApp_v2_backup_before_v3';
       const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
       const DAY_NAMES_KR = ['일', '월', '화', '수', '목', '금', '토'];
@@ -1169,6 +1177,8 @@
         '발목 & 어깨 동적 스트레칭 (1분)'
       ];
 
+      const EXCLUDED_VOLUME_IDS = new Set(['ex_pushdown', 'ex_curl']);
+
       function createDefaultMealPresets() {
         return [
           { id: 'mp_1', name: '프로틴 쉐이크 (1스쿱)', kcal: 130, protein: 25 },
@@ -1183,7 +1193,6 @@
 
       function createDefaultActivityTypes() {
         return [
-          { id: 'weights', label: '웨이트', emoji: '💪', kind: 'sets', legLoad: 'low', extraKcal: 0 },
           { id: 'futsal', label: '풋살', emoji: '⚽', kind: 'duration', legLoad: 'high', extraKcal: 300 },
           { id: 'badminton', label: '배드민턴', emoji: '🏸', kind: 'duration', legLoad: 'mid', extraKcal: 200 },
           { id: 'tennis', label: '테니스', emoji: '🎾', kind: 'duration', legLoad: 'mid', extraKcal: 200 }
@@ -1194,42 +1203,41 @@
         return {
           rest:  { label: '휴식', kcal: 2200, carbs: 250, protein: 150, fat: 65 },
           upper: { label: '웨이트(상체)', kcal: 2200, carbs: 250, protein: 150, fat: 65 },
-          lower: { label: '웨이트(하체)', kcal: 2200, carbs: 250, protein: 150, fat: 65 },
-          ball:  { label: '구기 활동', kcal: 2500, carbs: 325, protein: 150, fat: 65 }
+          lower: { label: '웨이트(하체)', kcal: 2200, carbs: 250, protein: 150, fat: 65 }
         };
       }
 
       function createDefaultTemplates() {
         return {
           chest: [
-            { id: 'ex_bench', name: '벤치프레스', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 60 },
-            { id: 'ex_inc_db', name: '인클라인 덤벨 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2, restSec: 120, isTimed: false, defaultWeight: 20 },
-            { id: 'ex_dips', name: '딥스 / 체스트 프레스', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 45 },
-            { id: 'ex_fly', name: '케이블 / 펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 40 },
-            { id: 'ex_pushdown', name: '케이블 푸시다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 30 }
+            { id: 'ex_bench', name: '벤치프레스', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 60, countVolume: true },
+            { id: 'ex_inc_db', name: '인클라인 덤벨 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2, restSec: 120, isTimed: false, defaultWeight: 20, countVolume: true },
+            { id: 'ex_dips', name: '딥스 / 체스트 프레스', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 45, countVolume: true },
+            { id: 'ex_fly', name: '케이블 / 펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 40, countVolume: true },
+            { id: 'ex_pushdown', name: '케이블 푸시다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 30, countVolume: false }
           ],
           back: [
-            { id: 'ex_pulldown', name: '풀업 / 랫풀다운', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 60 },
-            { id: 'ex_bb_row', name: '바벨 / 티바 로우', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 55 },
-            { id: 'ex_cable_row', name: '시티드 케이블 로우', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 55 },
-            { id: 'ex_arm_pd', name: '암풀다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 30 },
-            { id: 'ex_curl', name: '덤벨 / 이지바 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, defaultWeight: 10 }
+            { id: 'ex_pulldown', name: '풀업 / 랫풀다운', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 60, countVolume: true },
+            { id: 'ex_bb_row', name: '바벨 / 티바 로우', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 55, countVolume: true },
+            { id: 'ex_cable_row', name: '시티드 케이블 로우', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 55, countVolume: true },
+            { id: 'ex_arm_pd', name: '암풀다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 30, countVolume: true },
+            { id: 'ex_curl', name: '덤벨 / 이지바 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, defaultWeight: 10, countVolume: false }
           ],
           lower: [
-            { id: 'ex_squat', name: '바벨 스쿼트', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 80 },
-            { id: 'ex_rdl', name: '루마니안 데드리프트', type: 'main', sets: 3, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 70 },
-            { id: 'ex_bss', name: '불가리안 스플릿 스쿼트', type: 'acc', sets: 3, repMin: 10, repMax: 10, increment: 2, restSec: 90, isTimed: false, defaultWeight: 12 },
-            { id: 'ex_kb_swing', name: '케틀벨 스윙 / 박스 점프', type: 'acc', sets: 3, repMin: 12, repMax: 12, increment: 2, restSec: 90, isTimed: false, defaultWeight: 16 },
-            { id: 'ex_plank', name: '플랭크', type: 'core', sets: 3, repMin: 45, repMax: 60, increment: 5, restSec: 60, isTimed: true, defaultWeight: 0 }
+            { id: 'ex_squat', name: '바벨 스쿼트', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 80, countVolume: true },
+            { id: 'ex_rdl', name: '루마니안 데드리프트', type: 'main', sets: 3, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 70, countVolume: true },
+            { id: 'ex_bss', name: '불가리안 스플릿 스쿼트', type: 'acc', sets: 3, repMin: 10, repMax: 10, increment: 2, restSec: 90, isTimed: false, defaultWeight: 12, countVolume: true },
+            { id: 'ex_kb_swing', name: '케틀벨 스윙 / 박스 점프', type: 'acc', sets: 3, repMin: 12, repMax: 12, increment: 2, restSec: 90, isTimed: false, defaultWeight: 16, countVolume: true },
+            { id: 'ex_plank', name: '플랭크', type: 'core', sets: 3, repMin: 45, repMax: 60, increment: 5, restSec: 60, isTimed: true, defaultWeight: 0, countVolume: true }
           ],
           shoulders: [
-            { id: 'ex_ohp', name: '오버헤드 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 37.5 },
-            { id: 'ex_lat_raise', name: '사이드 레터럴 레이즈', type: 'acc', sets: 4, repMin: 12, repMax: 15, increment: 1, restSec: 90, isTimed: false, defaultWeight: 6 },
-            { id: 'ex_facepull', name: '페이스풀', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 25 }
+            { id: 'ex_ohp', name: '오버헤드 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 37.5, countVolume: true },
+            { id: 'ex_lat_raise', name: '사이드 레터럴 레이즈', type: 'acc', sets: 4, repMin: 12, repMax: 15, increment: 1, restSec: 90, isTimed: false, defaultWeight: 6, countVolume: true },
+            { id: 'ex_facepull', name: '페이스풀', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 25, countVolume: true }
           ],
           abs: [
-            { id: 'ex_leg_raise', name: '행잉 레그레이즈', type: 'core', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, defaultWeight: 0 },
-            { id: 'ex_pallof', name: '팔로프 프레스', type: 'core', sets: 3, repMin: 12, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, defaultWeight: 15 }
+            { id: 'ex_leg_raise', name: '행잉 레그레이즈', type: 'core', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, defaultWeight: 0, countVolume: true },
+            { id: 'ex_pallof', name: '팔로프 프레스', type: 'core', sets: 3, repMin: 12, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, defaultWeight: 15, countVolume: true }
           ]
         };
       }
@@ -1249,7 +1257,8 @@
             0: [{ id: 'futsal', kind: 'activity', label: '풋살', emoji: '⚽' }]
           },
           lowerVol70: false,
-          exerciseOverrides: {}
+          exerciseOverrides: {},
+          dismissedWarnings: []
         };
       }
 
@@ -1270,7 +1279,7 @@
       function createInitialState() {
         const mondayKey = getMondayKey(getTodayStr());
         return {
-          version: 2,
+          version: 3,
           templates: createDefaultTemplates(),
           activityTypes: createDefaultActivityTypes(),
           mealPresets: createDefaultMealPresets(),
@@ -1371,8 +1380,83 @@
         document.getElementById('modalBackdrop').classList.remove('show');
       }
 
-      /* ============ Storage, Migration & Normalization ============ */
-      function normalizeState(st) {
+      /* ============ Storage, Migration (v1->v2->v3) & Normalization ============ */
+      function normalizeExercisesArray(arr, applyExcludedDefaults) {
+        if (!Array.isArray(arr)) return [];
+        return arr.map(ex => {
+          const copy = { ...ex };
+          if (copy.countVolume === undefined) {
+            copy.countVolume = applyExcludedDefaults ? !EXCLUDED_VOLUME_IDS.has(copy.id) : true;
+          }
+          return copy;
+        });
+      }
+
+      function migrateV2ToV3(st, rawBefore) {
+        if (rawBefore && !localStorage.getItem(STORAGE_KEY_BACKUP_BEFORE_V3)) {
+          try { localStorage.setItem(STORAGE_KEY_BACKUP_BEFORE_V3, rawBefore); } catch (e) {}
+        }
+
+        // 1) Remove 'weights' from activityTypes and enforce kind: 'duration'
+        if (Array.isArray(st.activityTypes)) {
+          st.activityTypes = st.activityTypes
+            .filter(a => a && a.id !== 'weights')
+            .map(a => ({ ...a, kind: 'duration' }));
+        } else {
+          st.activityTypes = createDefaultActivityTypes();
+        }
+
+        // 2) Clean weeklyPlans: remove 'weights', ensure dismissedWarnings & countVolume on overrides
+        if (st.weeklyPlans && typeof st.weeklyPlans === 'object') {
+          Object.keys(st.weeklyPlans).forEach(wk => {
+            const p = st.weeklyPlans[wk];
+            if (!p) return;
+            if (p.days && typeof p.days === 'object') {
+              WEEK_ORDER.forEach(dow => {
+                if (Array.isArray(p.days[dow])) {
+                  p.days[dow] = p.days[dow].filter(it => it && it.id !== 'weights');
+                }
+              });
+            }
+            if (!Array.isArray(p.dismissedWarnings)) p.dismissedWarnings = [];
+            if (!p.exerciseOverrides) p.exerciseOverrides = {};
+            Object.keys(p.exerciseOverrides).forEach(pid => {
+              p.exerciseOverrides[pid] = normalizeExercisesArray(p.exerciseOverrides[pid], true);
+            });
+          });
+        }
+
+        // 3) Clean templates: fill countVolume (false for ex_pushdown & ex_curl)
+        if (st.templates && typeof st.templates === 'object') {
+          Object.keys(st.templates).forEach(pid => {
+            st.templates[pid] = normalizeExercisesArray(st.templates[pid], true);
+          });
+        }
+
+        // 4) Clean dailyLogs: remove 'weights' from extraItems, clear 'ball'/'futsal' dietModeOverride
+        if (st.dailyLogs && typeof st.dailyLogs === 'object') {
+          Object.keys(st.dailyLogs).forEach(d => {
+            const l = st.dailyLogs[d];
+            if (!l) return;
+            if (Array.isArray(l.extraItems)) {
+              l.extraItems = l.extraItems.filter(it => it && it.id !== 'weights');
+            }
+            if (l.dietModeOverride === 'ball' || l.dietModeOverride === 'futsal') {
+              l.dietModeOverride = null;
+            }
+          });
+        }
+
+        // 5) Nutrition targets: remove 'ball', keep rest/upper/lower
+        if (st.settings && st.settings.nutritionTargets) {
+          delete st.settings.nutritionTargets.ball;
+        }
+
+        st.version = 3;
+        return st;
+      }
+
+      function normalizeState(st, rawBefore) {
         if (!st || typeof st !== 'object') return createInitialState();
         if (!st.templates) st.templates = createDefaultTemplates();
         if (!Array.isArray(st.activityTypes) || st.activityTypes.length === 0) {
@@ -1382,11 +1466,6 @@
           st.mealPresets = createDefaultMealPresets();
         }
         if (!st.weeklyPlans) st.weeklyPlans = { [getMondayKey(getTodayStr())]: createDefaultWeekPlan() };
-        Object.keys(st.weeklyPlans).forEach(wk => {
-          if (!st.weeklyPlans[wk].exerciseOverrides) {
-            st.weeklyPlans[wk].exerciseOverrides = {};
-          }
-        });
         if (!st.dailyLogs) st.dailyLogs = {};
         if (!st.bodyLogs || typeof st.bodyLogs !== 'object') st.bodyLogs = {};
         if (!st.settings) st.settings = createDefaultSettings();
@@ -1395,12 +1474,27 @@
           st.settings.nutritionTargets = createDefaultNutritionTargets();
         } else {
           const defNT = createDefaultNutritionTargets();
-          ['rest', 'upper', 'lower', 'ball'].forEach(k => {
+          ['rest', 'upper', 'lower'].forEach(k => {
             if (!st.settings.nutritionTargets[k]) st.settings.nutritionTargets[k] = defNT[k];
           });
         }
         if (!Array.isArray(st.settings.timeline)) {
           st.settings.timeline = [];
+        }
+
+        if ((Number(st.version) || 2) < 3) {
+          st = migrateV2ToV3(st, rawBefore);
+        } else {
+          // Ensure runtime safety for v3+
+          st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
+          Object.keys(st.templates).forEach(pid => {
+            st.templates[pid] = normalizeExercisesArray(st.templates[pid], false);
+          });
+          Object.keys(st.weeklyPlans).forEach(wk => {
+            if (!st.weeklyPlans[wk].exerciseOverrides) st.weeklyPlans[wk].exerciseOverrides = {};
+            if (!Array.isArray(st.weeklyPlans[wk].dismissedWarnings)) st.weeklyPlans[wk].dismissedWarnings = [];
+          });
+          delete st.settings.nutritionTargets.ball;
         }
         return st;
       }
@@ -1411,9 +1505,10 @@
         }
 
         const fresh = createInitialState();
+        fresh.version = 2;
         try {
           const old = JSON.parse(rawV1);
-          if (!old || typeof old !== 'object') return fresh;
+          if (!old || typeof old !== 'object') return normalizeState(fresh, null);
 
           const nameToIdMap = {};
           Object.values(fresh.templates).forEach(list => {
@@ -1509,7 +1604,7 @@
         } catch (err) {
           console.warn('v1 parse/migration fallback:', err);
         }
-        return normalizeState(fresh);
+        return normalizeState(fresh, null);
       }
 
       function loadState() {
@@ -1518,7 +1613,7 @@
           try {
             const parsed = JSON.parse(rawV2);
             if (parsed && parsed.templates && parsed.weeklyPlans && parsed.dailyLogs && parsed.settings) {
-              const normalized = normalizeState(parsed);
+              const normalized = normalizeState(parsed, rawV2);
               saveState(normalized);
               return normalized;
             }
@@ -1566,8 +1661,12 @@
       let timerInterval = null;
       let timerExerciseName = '';
 
-      // Wake Lock
+      // Wake Lock (7: activates only on first set done, expires on last set / tab switch / 90 min)
       let wakeLockSentinel = null;
+      let wakeLockSessionActive = false;
+      let wakeLockLastDoneAt = 0;
+      let wakeLockExpireTimer = null;
+      const WAKE_LOCK_MAX_MS = 90 * 60 * 1000;
 
       /* ============ Pure Data Selectors (No Mutation!) ============ */
       function getActivityTypeById(actId) {
@@ -1576,6 +1675,13 @@
 
       function getBodyPartById(partId) {
         return BODY_PARTS.find(p => p.id === partId) || null;
+      }
+
+      function getFirstRecordDate() {
+        const logDates = Object.keys(state.dailyLogs || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k));
+        const planDates = Object.keys(state.weeklyPlans || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k));
+        const all = [...logDates, ...planDates].sort();
+        return all.length > 0 ? all[0] : getTodayStr();
       }
 
       function getWeekPlanReadOnly(mondayKey) {
@@ -1588,7 +1694,8 @@
           return {
             days: state.weeklyPlans[prev].days,
             lowerVol70: false,
-            exerciseOverrides: {}
+            exerciseOverrides: {},
+            dismissedWarnings: []
           };
         }
         return createDefaultWeekPlan();
@@ -1600,11 +1707,15 @@
           state.weeklyPlans[mondayKey] = {
             days: JSON.parse(JSON.stringify(base.days)),
             lowerVol70: false,
-            exerciseOverrides: {}
+            exerciseOverrides: {},
+            dismissedWarnings: []
           };
         }
         if (!state.weeklyPlans[mondayKey].exerciseOverrides) {
           state.weeklyPlans[mondayKey].exerciseOverrides = {};
+        }
+        if (!Array.isArray(state.weeklyPlans[mondayKey].dismissedWarnings)) {
+          state.weeklyPlans[mondayKey].dismissedWarnings = [];
         }
         return state.weeklyPlans[mondayKey];
       }
@@ -1625,23 +1736,40 @@
           kind: 'activity',
           label: act ? act.label : item.label,
           emoji: act ? act.emoji : (item.emoji || '🏃'),
-          activityKind: act ? act.kind : (item.activityKind || 'duration'),
+          activityKind: 'duration',
           legLoad: act ? act.legLoad : (item.legLoad || 'low'),
           extraKcal: act ? Number(act.extraKcal || 0) : Number(item.extraKcal || 0)
         };
       }
 
-      function getPlannedItemsForDate(dateStr) {
+      function getPlannedItemsForDate(dateStr, explicitOnlyForFuture) {
         const mondayKey = getMondayKey(dateStr);
+        if (explicitOnlyForFuture && !state.weeklyPlans[mondayKey]) {
+          return [];
+        }
         const plan = getWeekPlanReadOnly(mondayKey);
         const dow = getDayOfWeekFromDateStr(dateStr);
         const raw = Array.isArray(plan.days[dow]) ? plan.days[dow] : [];
         return raw.map(enrichItem);
       }
 
+      // 4) Past records frozen: use saved log.items snapshot for past dates when log exists
       function getEffectiveItemsForDate(dateStr) {
-        const planned = getPlannedItemsForDate(dateStr);
-        const extras = (state.dailyLogs[dateStr]?.extraItems || []).map(it => ({
+        const todayStr = getTodayStr();
+        const log = state.dailyLogs[dateStr];
+
+        if (dateStr < todayStr && log && Array.isArray(log.items) && log.items.length > 0) {
+          const extraIds = new Set((log.extraItems || []).map(x => x.id));
+          return log.items.map(it => ({
+            ...enrichItem(it),
+            label: it.label || enrichItem(it).label,
+            emoji: it.emoji || enrichItem(it).emoji,
+            isExtra: extraIds.has(it.id)
+          }));
+        }
+
+        const planned = getPlannedItemsForDate(dateStr, false);
+        const extras = (log?.extraItems || []).map(it => ({
           ...enrichItem(it),
           isExtra: true
         }));
@@ -1680,12 +1808,29 @@
         return { date: dates[0], ...state.bodyLogs[dates[0]] };
       }
 
-      /* ============ Calendar Badge Computation ============ */
+      /* ============ Calendar Badge Computation (3) ============ */
       function getCalendarBadgesForDate(dateStr) {
         const todayStr = getTodayStr();
+        const firstDate = getFirstRecordDate();
+        if (dateStr < firstDate) return [];
+
+        const thisMondayKey = getMondayKey(todayStr);
+        const thisSundayKey = addDays(thisMondayKey, 6);
+        const isAfterThisWeek = dateStr > thisSundayKey;
         const isPast = dateStr < todayStr;
-        const effItems = getEffectiveItemsForDate(dateStr);
         const log = state.dailyLogs[dateStr] || null;
+
+        let effItems = [];
+        if (isAfterThisWeek) {
+          // Only show explicitly saved future weeks (+ any extraItems added to that date)
+          const planned = getPlannedItemsForDate(dateStr, true);
+          const extras = (log?.extraItems || []).map(it => ({ ...enrichItem(it), isExtra: true }));
+          const seen = new Set(planned.map(p => p.id));
+          effItems = planned.map(p => ({ ...p, isExtra: false }));
+          extras.forEach(ex => { if (!seen.has(ex.id)) { seen.add(ex.id); effItems.push(ex); } });
+        } else {
+          effItems = getEffectiveItemsForDate(dateStr);
+        }
 
         const badges = [];
         const parts = effItems.filter(it => it.kind === 'part');
@@ -1707,7 +1852,8 @@
         }
 
         activities.forEach(act => {
-          const actDone = Boolean(log?.activityLogs?.[act.id]?.done) || (act.id === 'futsal' && Boolean(log?.cardioDone));
+          // 3) Futsal/activity completion uses ONLY activityLogs[act.id].done (removed cardioDone)
+          const actDone = Boolean(log?.activityLogs?.[act.id]?.done);
           const emoji = act.id === 'futsal' ? '⚽' : (act.emoji || '🏃');
           if (actDone) {
             badges.push({ emoji, status: 'done', planned: !act.isExtra });
@@ -1736,61 +1882,70 @@
         return { completedCount, plannedCount };
       }
 
-      /* ============ Nutrition Automation ============ */
+      /* ============ Nutrition Automation (6) ============ */
       function normalizeOverrideType(ov) {
         if (!ov) return null;
+        if (ov === 'ball' || ov === 'futsal') return null;
         if (ov === 'normal') return 'upper';
-        if (ov === 'futsal') return 'ball';
-        return ['rest', 'upper', 'lower', 'ball'].includes(ov) ? ov : null;
+        return ['rest', 'upper', 'lower'].includes(ov) ? ov : null;
       }
 
       function evaluateAutoNutrition(dateStr) {
         const nt = state.settings.nutritionTargets || createDefaultNutritionTargets();
         const items = getEffectiveItemsForDate(dateStr);
-        if (items.length === 0) {
-          return { type: 'rest', reason: '휴식일', target: { ...nt.rest } };
+
+        const parts = items.filter(it => it.kind === 'part');
+        const activities = items.filter(it => it.kind === 'activity');
+
+        let baseType = 'rest';
+        let baseReason = '휴식';
+        if (parts.length > 0) {
+          const hasLower = parts.some(p => p.id === 'lower');
+          const upperParts = parts.filter(p => p.id !== 'lower');
+          const lowerKcal = Number(nt.lower?.kcal) || 2200;
+          const upperKcal = Number(nt.upper?.kcal) || 2200;
+
+          if (hasLower && upperParts.length > 0) {
+            if (lowerKcal >= upperKcal) {
+              baseType = 'lower';
+              baseReason = '웨이트(하체)';
+            } else {
+              baseType = 'upper';
+              baseReason = `웨이트(상체 · ${upperParts.map(p => p.label).join('/')})`;
+            }
+          } else if (hasLower) {
+            baseType = 'lower';
+            baseReason = '웨이트(하체)';
+          } else {
+            baseType = 'upper';
+            baseReason = `웨이트(상체 · ${upperParts.map(p => p.label).join('/')})`;
+          }
         }
 
-        const candidates = [];
-        items.forEach(item => {
-          if (item.kind === 'part') {
-            if (item.id === 'lower') {
-              candidates.push({ type: 'lower', reason: '웨이트(하체)', target: { ...nt.lower } });
-            } else {
-              candidates.push({ type: 'upper', reason: `웨이트(상체 · ${item.label})`, target: { ...nt.upper } });
-            }
-          } else if (item.kind === 'activity') {
-            if (item.activityKind === 'duration' || item.extraKcal > 0) {
-              const baseBall = { ...nt.ball };
-              const computedKcal = (nt.rest.kcal || 2200) + (Number(item.extraKcal) || 0);
-              if (computedKcal > baseBall.kcal) {
-                const diff = computedKcal - baseBall.kcal;
-                baseBall.kcal = computedKcal;
-                baseBall.carbs = baseBall.carbs + Math.round(diff / 4);
-              }
-              candidates.push({ type: 'ball', reason: `구기 활동 (${item.label})`, target: baseBall });
-            } else {
-              candidates.push({ type: 'upper', reason: item.label, target: { ...nt.upper } });
-            }
+        const baseTarget = { ...(nt[baseType] || nt.rest) };
+        let extraKcalSum = 0;
+        const actLabels = [];
+        activities.forEach(a => {
+          const ek = Number(a.extraKcal) || 0;
+          if (ek > 0) {
+            extraKcalSum += ek;
+            actLabels.push(`${a.label} +${ek}kcal`);
           }
         });
 
-        if (candidates.length === 0) {
-          return { type: 'rest', reason: '휴식일', target: { ...nt.rest } };
-        }
-
-        const prio = { ball: 4, lower: 3, upper: 2, rest: 1 };
-        candidates.sort((a, b) => {
-          if (b.target.kcal !== a.target.kcal) return b.target.kcal - a.target.kcal;
-          return (prio[b.type] || 0) - (prio[a.type] || 0);
-        });
-
-        const best = candidates[0];
-        return {
-          type: best.type,
-          reason: candidates.length > 1 ? `${best.reason} (최고 목표 적용)` : best.reason,
-          target: best.target
+        const finalTarget = {
+          label: baseTarget.label,
+          kcal: Number(baseTarget.kcal) + extraKcalSum,
+          carbs: Number(baseTarget.carbs) + Math.round(extraKcalSum / 4),
+          protein: Number(baseTarget.protein),
+          fat: Number(baseTarget.fat)
         };
+
+        const reason = actLabels.length > 0
+          ? `${baseReason} + ${actLabels.join(' + ')}`
+          : baseReason;
+
+        return { type: baseType, reason, target: finalTarget };
       }
 
       function getEffectiveNutrition(dateStr) {
@@ -1816,7 +1971,7 @@
         };
       }
 
-      /* ============ Exercise Set & Overload Selectors ============ */
+      /* ============ Exercise Set & Overload Selectors (8) ============ */
       function getLastCompletedSession(exId, beforeDateStr) {
         const dates = Object.keys(state.dailyLogs)
           .filter(d => d < beforeDateStr)
@@ -1854,6 +2009,7 @@
         const prev = getLastCompletedSession(ex.id, dateStr);
 
         let prevAchieved = false;
+        let isBodyweightPrev = false;
         let defaultWeight = Number(ex.defaultWeight) || 0;
         let defaultReps = Number(ex.repMin) || 8;
 
@@ -1862,6 +2018,9 @@
           const prevRepMax = Number(prev.exLog.repMax) || Number(ex.repMax);
           prevAchieved = isSessionOverloadAchieved(prev.exLog.sets, prevTargetCount, prevRepMax);
 
+          // 8) If all completed sets in previous session had weight 0 (bodyweight), keep weight 0
+          isBodyweightPrev = prev.doneSets.every(s => (Number(s.weight) || 0) === 0);
+
           const baseWeight = Number(prev.doneSets[0].weight) || 0;
           const baseReps = Number(prev.doneSets[0].reps) || Number(ex.repMin);
 
@@ -1869,6 +2028,9 @@
             if (ex.isTimed) {
               defaultWeight = 0;
               defaultReps = baseReps + (Number(ex.increment) || 5);
+            } else if (isBodyweightPrev) {
+              defaultWeight = 0;
+              defaultReps = baseReps;
             } else {
               defaultWeight = roundNum(baseWeight + (Number(ex.increment) || 2.5));
               defaultReps = Number(ex.repMin);
@@ -1896,7 +2058,7 @@
           }
         }
 
-        return { sets, targetCount, prevAchieved, prev };
+        return { sets, targetCount, prevAchieved: prevAchieved && !isBodyweightPrev, prev };
       }
 
       function getTodayExerciseList(dateStr) {
@@ -1912,16 +2074,40 @@
         return list;
       }
 
-      /* ============ Lazy Mutation Helpers ============ */
-      function syncLogItemsSnapshot(log, dateStr) {
-        const eff = getEffectiveItemsForDate(dateStr);
-        log.items = eff.map(it => ({
+      /* ============ Lazy Mutation Helpers (4) ============ */
+      function syncLogItemsSnapshot(log, dateStr, force) {
+        const todayStr = getTodayStr();
+        const isPast = dateStr < todayStr;
+        if (isPast && !force && Array.isArray(log.items) && log.items.length > 0) {
+          return;
+        }
+        // Build snapshot cleanly
+        let baseItems;
+        if (isPast && Array.isArray(log.items) && log.items.length > 0) {
+          // Force update on past date (extraItems added/removed): preserve non-extra items + apply current extraItems
+          const prevExtras = new Set((log._prevExtraIds || []));
+          const coreItems = log.items.filter(it => !prevExtras.has(it.id));
+          const extras = (log.extraItems || []).map(it => enrichItem(it));
+          const seen = new Set(coreItems.map(c => c.id));
+          baseItems = [...coreItems];
+          extras.forEach(ex => {
+            if (!seen.has(ex.id)) {
+              seen.add(ex.id);
+              baseItems.push(ex);
+            }
+          });
+        } else {
+          baseItems = getEffectiveItemsForDate(dateStr);
+        }
+
+        log.items = baseItems.map(it => ({
           id: it.id,
           kind: it.kind,
           label: it.label,
           emoji: it.emoji,
           activityKind: it.activityKind || null
         }));
+        log._prevExtraIds = (log.extraItems || []).map(x => x.id);
       }
 
       function ensureDailyLog(dateStr) {
@@ -1942,7 +2128,7 @@
         if (!Array.isArray(log.extraItems)) log.extraItems = [];
         if (!log.activityLogs) log.activityLogs = {};
         if (!log.exercises) log.exercises = {};
-        syncLogItemsSnapshot(log, dateStr);
+        syncLogItemsSnapshot(log, dateStr, false);
         return log;
       }
 
@@ -1974,8 +2160,18 @@
         return log.exercises[ex.id];
       }
 
-      /* ============ Wake Lock ============ */
-      async function requestWakeLock() {
+      /* ============ Wake Lock (7) ============ */
+      function resetWakeLockExpireTimer() {
+        clearTimeout(wakeLockExpireTimer);
+        wakeLockExpireTimer = setTimeout(() => {
+          releaseWakeLock();
+        }, WAKE_LOCK_MAX_MS);
+      }
+
+      async function requestWakeLockOnWorkout() {
+        wakeLockSessionActive = true;
+        wakeLockLastDoneAt = Date.now();
+        resetWakeLockExpireTimer();
         if (!('wakeLock' in navigator)) return;
         if (activeTab !== 'workout') return;
         try {
@@ -1988,6 +2184,9 @@
       }
 
       async function releaseWakeLock() {
+        wakeLockSessionActive = false;
+        clearTimeout(wakeLockExpireTimer);
+        wakeLockExpireTimer = null;
         if (wakeLockSentinel) {
           try { await wakeLockSentinel.release(); } catch (e) {}
           wakeLockSentinel = null;
@@ -1996,7 +2195,13 @@
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          if (activeTab === 'workout') requestWakeLock();
+          if (activeTab === 'workout' && wakeLockSessionActive) {
+            if (Date.now() - wakeLockLastDoneAt < WAKE_LOCK_MAX_MS) {
+              requestWakeLockOnWorkout();
+            } else {
+              releaseWakeLock();
+            }
+          }
           if (timerEndAt) tickTimer();
         }
       });
@@ -2059,7 +2264,7 @@
         document.getElementById('timerTime').textContent = `${mm}:${ss}`;
       }
 
-      /* ============ Header Update (D) ============ */
+      /* ============ Header Update ============ */
       function updateHeader() {
         const titleEl = document.getElementById('headerTitle');
         if (activeTab === 'workout') {
@@ -2116,7 +2321,8 @@
         const disp = getDisplaySetsForExercise(ex, partId, selectedDate);
         const doneCount = disp.sets.filter(s => s.done).length;
         const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
-        const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax);
+        const allZeroWeight = !ex.isTimed && disp.sets.every(s => (Number(s.weight) || 0) === 0);
+        const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax) && !allZeroWeight;
 
         card.classList.toggle('all-done', allDone);
         const countEl = card.querySelector('[data-ex-count]');
@@ -2201,13 +2407,14 @@
 
           if (isLastExercise && isLastSet) {
             stopRestTimer();
+            releaseWakeLock();
             showToast('마지막 세트 완료! 오늘 운동 수고하셨습니다');
           } else {
+            requestWakeLockOnWorkout();
             startRestTimer(ex.restSec, ex.name);
           }
         }
       }
-
       /* ============ Render: Workout Tab (오늘) ============ */
       function renderWorkoutTab() {
         const todayStr = getTodayStr();
@@ -2325,7 +2532,8 @@
 
         const currentItem = effItems.find(it => it.id === selectedDayItemId) || effItems[0];
 
-        if (currentItem.kind === 'activity' && currentItem.activityKind !== 'sets') {
+        // All activity items are duration-based
+        if (currentItem.kind === 'activity') {
           const actLog = log?.activityLogs?.[currentItem.id] || {
             duration: currentItem.id === 'futsal' ? 120 : 60,
             rpe: 7,
@@ -2377,20 +2585,6 @@
           return html;
         }
 
-        if (currentItem.kind === 'activity' && currentItem.activityKind === 'sets') {
-          html += `
-            <div class="card">
-              <div class="card-header">
-                <h3 class="card-title">${escapeHtml(currentItem.label)}</h3>
-                ${currentItem.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(currentItem.id)}">제거</button>` : ''}
-              </div>
-              <p class="muted" style="margin:0 0 10px;">구체적인 부위를 추가하면 종목별 세트와 자동 증량을 기록할 수 있습니다.</p>
-              <button type="button" class="btn primary block" id="addTodayActivityBtnInner">+ 부위 선택하기 (가슴/등/하체/어깨/복근)</button>
-            </div>
-          `;
-          return html;
-        }
-
         const part = currentItem;
         const exList = getExercisesForPartOnDate(part.id, selectedDate);
         const isOverriddenWeek = Boolean(getWeekPlanReadOnly(mondayKey).exerciseOverrides?.[part.id]);
@@ -2426,7 +2620,8 @@
           const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
           const doneCount = disp.sets.filter(s => s.done).length;
           const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
-          const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax);
+          const allZeroWeight = !ex.isTimed && disp.sets.every(s => (Number(s.weight) || 0) === 0);
+          const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax) && !allZeroWeight;
           const typeBadge = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
           const repRangeText = ex.isTimed
             ? `${ex.repMin}~${ex.repMax}초`
@@ -2562,14 +2757,16 @@
           `);
         }
 
-        // Detail panel for calSelectedDate (B: diet total, total volume, overload achieved)
         const selDow = DAY_NAMES_KR[getDayOfWeekFromDateStr(calSelectedDate)];
         const effItems = getEffectiveItemsForDate(calSelectedDate);
         const log = state.dailyLogs[calSelectedDate] || null;
         const parts = effItems.filter(it => it.kind === 'part');
         const activities = effItems.filter(it => it.kind === 'activity');
 
-        // Summary metrics for calSelectedDate
+        const isPastDate = calSelectedDate < todayStr;
+        const recordedExercises = log?.exercises ? Object.entries(log.exercises) : [];
+        const usePastRecordedMode = isPastDate && recordedExercises.length > 0;
+
         let totalVol = 0;
         let totalDoneSets = 0;
         const achievedNames = [];
@@ -2580,7 +2777,8 @@
           if (!ex.isTimed) {
             dSets.forEach(st => { totalVol += (Number(st.weight) || 0) * (Number(st.reps) || 0); });
           }
-          if (isSessionOverloadAchieved(sets, sets.length, ex.repMax)) {
+          const allZero = !ex.isTimed && sets.every(st => (Number(st.weight) || 0) === 0);
+          if (isSessionOverloadAchieved(sets, sets.length, ex.repMax) && !allZero) {
             achievedNames.push(ex.name);
           }
         });
@@ -2608,55 +2806,110 @@
         `;
 
         let detailHtml = '';
-        if (effItems.length === 0) {
+        if (!usePastRecordedMode && effItems.length === 0) {
           detailHtml = `<p class="muted" style="margin:6px 0;">계획되거나 기록된 활동이 없는 휴식일입니다.</p>`;
         } else {
-          parts.forEach(part => {
-            const exList = getExercisesForPartOnDate(part.id, calSelectedDate);
-            let partVol = 0;
-            let partDoneSets = 0;
-            let partTotalSets = 0;
+          // 4) Past date with recorded exercises: render directly from log.exercises (includes deleted template exercises)
+          if (usePastRecordedMode) {
+            const grouped = {};
+            recordedExercises.forEach(([exId, ex]) => {
+              const pKey = ex.partId || '_recorded';
+              if (!grouped[pKey]) grouped[pKey] = [];
+              grouped[pKey].push({ exId, ex });
+            });
 
-            const exBlocks = exList.map(ex => {
-              const disp = getDisplaySetsForExercise(ex, part.id, calSelectedDate);
-              partTotalSets += disp.targetCount;
-              let exVol = 0;
-              disp.sets.forEach(s => {
-                if (s.done) {
-                  partDoneSets += 1;
-                  if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
-                }
-              });
-              partVol += exVol;
+            Object.entries(grouped).forEach(([pKey, list]) => {
+              const bp = getBodyPartById(pKey);
+              const partLabel = bp ? `${bp.emoji} ${bp.label}` : '💪 기록된 웨이트';
+              let partVol = 0, partDone = 0, partTotal = 0;
 
-              return `
-                <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
-                  <div class="flex-between" style="margin-bottom:6px;">
-                    <strong style="font-size:13px;">${escapeHtml(ex.name)}</strong>
-                    <span class="dim">${ex.isTimed ? '시간형' : `${Math.round(exVol).toLocaleString()}kg`}</span>
+              const exBlocks = list.map(({ exId, ex }) => {
+                const sets = ex.sets || [];
+                partTotal += sets.length;
+                let exVol = 0;
+                sets.forEach(s => {
+                  if (s && s.done) {
+                    partDone += 1;
+                    if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+                  }
+                });
+                partVol += exVol;
+
+                return `
+                  <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
+                    <div class="flex-between" style="margin-bottom:6px;">
+                      <strong style="font-size:13px;">${escapeHtml(ex.name)}</strong>
+                      <span class="dim">${ex.isTimed ? '시간형' : `${Math.round(exVol).toLocaleString()}kg`}</span>
+                    </div>
+                    <div class="flex-row flex-wrap" style="gap:5px;">
+                      ${sets.map((s, idx) => `
+                        <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(exId)}" data-part-id="${escapeHtml(pKey)}" data-set-idx="${idx}" data-from-log="1">
+                          <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : `${s.weight}×${s.reps}`}</span>
+                          <span>${s.done ? '✓' : '○'}</span>
+                        </button>
+                      `).join('')}
+                    </div>
                   </div>
-                  <div class="flex-row flex-wrap" style="gap:5px;">
-                    ${disp.sets.map((s, idx) => `
-                      <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
-                        <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : `${s.weight}×${s.reps}`}</span>
-                        <span>${s.done ? '✓' : '○'}</span>
-                      </button>
-                    `).join('')}
+                `;
+              }).join('');
+
+              detailHtml += `
+                <div class="tpl-ex-row">
+                  <div class="flex-between" style="margin-bottom:8px;">
+                    <strong>${escapeHtml(partLabel)}</strong>
+                    <span class="pill ${partDone > 0 ? 'success' : ''}">${partDone}/${partTotal}세트 · ${Math.round(partVol).toLocaleString()}kg</span>
                   </div>
+                  ${exBlocks}
                 </div>
               `;
-            }).join('');
+            });
+          } else {
+            // Today, future, or past date with no exercise log: render by template
+            parts.forEach(part => {
+              const exList = getExercisesForPartOnDate(part.id, calSelectedDate);
+              let partVol = 0, partDoneSets = 0, partTotalSets = 0;
 
-            detailHtml += `
-              <div class="tpl-ex-row">
-                <div class="flex-between" style="margin-bottom:8px;">
-                  <strong>${escapeHtml(part.emoji)} ${escapeHtml(part.label)}</strong>
-                  <span class="pill ${partDoneSets > 0 ? 'success' : ''}">${partDoneSets}/${partTotalSets}세트 · ${Math.round(partVol).toLocaleString()}kg</span>
+              const exBlocks = exList.map(ex => {
+                const disp = getDisplaySetsForExercise(ex, part.id, calSelectedDate);
+                partTotalSets += disp.targetCount;
+                let exVol = 0;
+                disp.sets.forEach(s => {
+                  if (s.done) {
+                    partDoneSets += 1;
+                    if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+                  }
+                });
+                partVol += exVol;
+
+                return `
+                  <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
+                    <div class="flex-between" style="margin-bottom:6px;">
+                      <strong style="font-size:13px;">${escapeHtml(ex.name)}</strong>
+                      <span class="dim">${ex.isTimed ? '시간형' : `${Math.round(exVol).toLocaleString()}kg`}</span>
+                    </div>
+                    <div class="flex-row flex-wrap" style="gap:5px;">
+                      ${disp.sets.map((s, idx) => `
+                        <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
+                          <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : `${s.weight}×${s.reps}`}</span>
+                          <span>${s.done ? '✓' : '○'}</span>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+              detailHtml += `
+                <div class="tpl-ex-row">
+                  <div class="flex-between" style="margin-bottom:8px;">
+                    <strong>${escapeHtml(part.emoji)} ${escapeHtml(part.label)}</strong>
+                    <span class="pill ${partDoneSets > 0 ? 'success' : ''}">${partDoneSets}/${partTotalSets}세트 · ${Math.round(partVol).toLocaleString()}kg</span>
+                  </div>
+                  ${exBlocks}
                 </div>
-                ${exBlocks}
-              </div>
-            `;
-          });
+              `;
+            });
+          }
 
           activities.forEach(act => {
             const actLog = log?.activityLogs?.[act.id];
@@ -2721,10 +2974,23 @@
         `;
       }
 
+      /* ============ Weekly Plan Analysis (1 & 8) ============ */
       function analyzeWeekPlan(mondayKey, plan) {
         const prevMondayKey = addDays(mondayKey, -7);
+        const nextMondayKey = addDays(mondayKey, 7);
+        const nextPlan = getWeekPlanReadOnly(nextMondayKey);
         const prevWeekDates = getWeekDatesFromMonday(prevMondayKey);
+        const dismissed = new Set(Array.isArray(plan.dismissedWarnings) ? plan.dismissedWarnings : []);
 
+        // Map exercise id -> { partId, countVolume }
+        const exMetaMap = {};
+        BODY_PARTS.forEach(bp => {
+          (state.templates[bp.id] || []).forEach(ex => {
+            exMetaMap[ex.id] = { partId: bp.id, countVolume: ex.countVolume !== false };
+          });
+        });
+
+        // 1) Planned sets per body part (excluding countVolume === false)
         const plannedSets = { chest: 0, back: 0, lower: 0, shoulders: 0, abs: 0 };
         WEEK_ORDER.forEach(dow => {
           const items = (plan.days[dow] || []).map(enrichItem);
@@ -2732,6 +2998,7 @@
             if (it.kind === 'part' && plannedSets[it.id] !== undefined) {
               const exList = getExercisesForPart(it.id, mondayKey);
               exList.forEach(ex => {
+                if (ex.countVolume === false) return;
                 let cnt = Number(ex.sets) || 3;
                 if (it.id === 'lower' && plan.lowerVol70) cnt = Math.max(2, Math.round(cnt * 0.7));
                 plannedSets[it.id] += cnt;
@@ -2740,54 +3007,99 @@
           });
         });
 
-        const exIdToPart = {};
-        BODY_PARTS.forEach(bp => {
-          (state.templates[bp.id] || []).forEach(ex => { exIdToPart[ex.id] = bp.id; });
-        });
-
+        // Last week actual completed sets per body part (excluding countVolume === false)
         const lastWeekDoneSets = { chest: 0, back: 0, lower: 0, shoulders: 0, abs: 0 };
         prevWeekDates.forEach(wd => {
           const l = state.dailyLogs[wd.dateStr];
           if (!l || !l.exercises) return;
           Object.keys(l.exercises).forEach(exId => {
             const ex = l.exercises[exId];
-            const pId = ex.partId || exIdToPart[exId];
+            const meta = exMetaMap[exId];
+            if (meta && meta.countVolume === false) return;
+            const pId = ex.partId || meta?.partId;
             if (pId && lastWeekDoneSets[pId] !== undefined) {
               lastWeekDoneSets[pId] += (ex.sets || []).filter(s => s && s.done).length;
             }
           });
         });
 
+        // 2) Consecutive same-part warnings (Sunday compares with NEXT week's Monday!)
         const consecutiveWarnings = [];
         for (let i = 0; i < WEEK_ORDER.length; i++) {
           const d1 = WEEK_ORDER[i];
-          const d2 = WEEK_ORDER[(i + 1) % WEEK_ORDER.length];
+          const isSunToNextMon = (i === WEEK_ORDER.length - 1);
+          const d2 = isSunToNextMon ? 1 : WEEK_ORDER[i + 1];
           const p1 = (plan.days[d1] || []).filter(it => it.kind === 'part');
-          const p2 = (plan.days[d2] || []).filter(it => it.kind === 'part');
+          const p2 = ((isSunToNextMon ? nextPlan.days[1] : plan.days[d2]) || []).filter(it => it.kind === 'part');
           p1.forEach(item1 => {
             if (p2.some(item2 => item2.id === item1.id)) {
-              const bp = getBodyPartById(item1.id);
-              consecutiveWarnings.push({ d1, d2, partLabel: bp ? bp.label : item1.label });
+              const warnKey = `consec:${d1}-${isSunToNextMon ? 'next1' : d2}:${item1.id}`;
+              if (!dismissed.has(warnKey)) {
+                const bp = getBodyPartById(item1.id);
+                consecutiveWarnings.push({
+                  warnKey,
+                  d1,
+                  d2,
+                  isNextWeek: isSunToNextMon,
+                  partLabel: bp ? bp.label : item1.label
+                });
+              }
             }
           });
         }
 
+        // 3) High/Mid legLoad activity -> next day Lower day (Sunday compares with NEXT week's Monday!)
+        // 1-tap swap keeps activity intact and swaps Lower day with the day AFTER Lower day
         const legLoadWarnings = [];
         for (let i = 0; i < WEEK_ORDER.length; i++) {
           const d1 = WEEK_ORDER[i];
-          const d2 = WEEK_ORDER[(i + 1) % WEEK_ORDER.length];
+          const isSunToNextMon = (i === WEEK_ORDER.length - 1);
+          const d2 = isSunToNextMon ? 1 : WEEK_ORDER[i + 1];
           const items1 = (plan.days[d1] || []).map(enrichItem);
-          const items2 = (plan.days[d2] || []).map(enrichItem);
+          const items2 = ((isSunToNextMon ? nextPlan.days[1] : plan.days[d2]) || []).map(enrichItem);
+
           const heavyAct = items1.find(it => it.kind === 'activity' && (it.legLoad === 'high' || it.legLoad === 'mid'));
           const hasLowerNext = items2.some(it => it.kind === 'part' && it.id === 'lower');
           if (heavyAct && hasLowerNext) {
-            legLoadWarnings.push({
-              d1, d2, actLabel: heavyAct.label, actEmoji: heavyAct.emoji, legLoad: heavyAct.legLoad
-            });
+            const warnKey = `leg:${d1}-${isSunToNextMon ? 'next1' : d2}:${heavyAct.id}`;
+            if (!dismissed.has(warnKey)) {
+              let swapWeek1, swapDay1, swapWeek2, swapDay2, swapDesc;
+              if (isSunToNextMon) {
+                // Sun(this week) activity -> Mon(next week) lower => swap Mon <-> Tue in next week
+                swapWeek1 = nextMondayKey; swapDay1 = 1;
+                swapWeek2 = nextMondayKey; swapDay2 = 2;
+                swapDesc = '다음 주 월요일 ↔ 화요일';
+              } else if (d2 === 0) {
+                // Sat activity -> Sun lower => swap Sun(this week) <-> Mon(next week)
+                swapWeek1 = mondayKey; swapDay1 = 0;
+                swapWeek2 = nextMondayKey; swapDay2 = 1;
+                swapDesc = '일요일 ↔ 다음 주 월요일';
+              } else {
+                // d2 is Tue..Sat => swap d2 <-> next day in same week
+                const nextDayAfterLower = WEEK_ORDER[i + 2];
+                swapWeek1 = mondayKey; swapDay1 = d2;
+                swapWeek2 = mondayKey; swapDay2 = nextDayAfterLower;
+                swapDesc = `${DAY_NAMES_KR[d2]}요일 ↔ ${DAY_NAMES_KR[nextDayAfterLower]}요일`;
+              }
+              legLoadWarnings.push({
+                warnKey,
+                d1,
+                d2,
+                isNextWeek: isSunToNextMon,
+                actLabel: heavyAct.label,
+                actEmoji: heavyAct.emoji,
+                legLoad: heavyAct.legLoad,
+                swapWeek1, swapDay1, swapWeek2, swapDay2, swapDesc
+              });
+            }
           }
         }
 
-        return { plannedSets, lastWeekDoneSets, consecutiveWarnings, legLoadWarnings };
+        const focusPart = state.settings.focusPart || 'chest';
+        const focusWarnKey = `focus:${focusPart}`;
+        const focusDropped = (plannedSets[focusPart] < lastWeekDoneSets[focusPart]) && !dismissed.has(focusWarnKey);
+
+        return { plannedSets, lastWeekDoneSets, consecutiveWarnings, legLoadWarnings, focusDropped, focusWarnKey };
       }
 
       function renderWeeklyPlanView() {
@@ -2805,7 +3117,7 @@
           ...BODY_PARTS.filter(p => p.id !== focusPart)
         ];
 
-        const focusDropped = analysis.plannedSets[focusPart] < analysis.lastWeekDoneSets[focusPart];
+        const hasAnyWarning = analysis.focusDropped || analysis.consecutiveWarnings.length > 0 || analysis.legLoadWarnings.length > 0;
 
         return `
           <div class="card">
@@ -2876,37 +3188,48 @@
               <h3 class="card-title">계획 판단 재료 & 경고</h3>
             </div>
 
-            ${focusDropped ? `
+            ${analysis.focusDropped ? `
               <div class="danger-card">
-                <strong>중점 부위(${escapeHtml(getBodyPartById(focusPart)?.label)}) 세트 수 감소</strong><br/>
-                지난주 완료 ${analysis.lastWeekDoneSets[focusPart]}세트 → 이번 계획 ${analysis.plannedSets[focusPart]}세트
+                <div>
+                  <strong>중점 부위(${escapeHtml(getBodyPartById(focusPart)?.label)}) 세트 수 감소</strong><br/>
+                  지난주 완료 ${analysis.lastWeekDoneSets[focusPart]}세트 → 이번 계획 ${analysis.plannedSets[focusPart]}세트
+                </div>
+                <div class="warn-actions">
+                  <button type="button" class="btn xs" data-dismiss-warn="${escapeHtml(analysis.focusWarnKey)}" data-monday="${targetMondayKey}">무시</button>
+                </div>
               </div>
             ` : ''}
 
             ${analysis.consecutiveWarnings.map(w => `
               <div class="warn-card">
-                <strong>같은 부위 이틀 연속 배치</strong><br/>
-                ${DAY_NAMES_KR[w.d1]}요일 → ${DAY_NAMES_KR[w.d2]}요일에 <strong>${escapeHtml(w.partLabel)}</strong>이(가) 연속되어 회복이 부족할 수 있어요.
+                <div>
+                  <strong>같은 부위 이틀 연속 배치</strong><br/>
+                  ${DAY_NAMES_KR[w.d1]}요일 → ${w.isNextWeek ? '다음 주 ' : ''}${DAY_NAMES_KR[w.d2]}요일에 <strong>${escapeHtml(w.partLabel)}</strong>이(가) 연속되어 회복이 부족할 수 있어요.
+                </div>
+                <div class="warn-actions">
+                  <button type="button" class="btn xs" data-dismiss-warn="${escapeHtml(w.warnKey)}" data-monday="${targetMondayKey}">무시</button>
+                </div>
               </div>
             `).join('')}
 
             ${analysis.legLoadWarnings.map(w => {
               const loadTxt = w.legLoad === 'high' ? '높음' : '보통';
               return `
-                <button type="button" class="warn-card" data-swap-days="${w.d1},${w.d2}" data-monday="${targetMondayKey}">
-                  <div class="flex-between" style="margin-bottom:4px;">
-                    <strong>하체 피로 경고 (눌러서 자리 바꾸기)</strong>
-                    <span class="pill warn">원탭 적용</span>
-                  </div>
+                <div class="warn-card">
                   <div>
-                    ${DAY_NAMES_KR[w.d1]}요일(${escapeHtml(w.actEmoji)} ${escapeHtml(w.actLabel)} · 하체부담 ${loadTxt}) 다음 날 ${DAY_NAMES_KR[w.d2]}요일이 하체 데이입니다.<br/>
-                    탭하면 <strong>${DAY_NAMES_KR[w.d1]}요일 ↔ ${DAY_NAMES_KR[w.d2]}요일</strong> 자리를 바로 바꿉니다.
+                    <strong>하체 피로 경고</strong><br/>
+                    ${DAY_NAMES_KR[w.d1]}요일(${escapeHtml(w.actEmoji)} ${escapeHtml(w.actLabel)} · 하체부담 ${loadTxt}) 다음 날 ${w.isNextWeek ? '다음 주 ' : ''}${DAY_NAMES_KR[w.d2]}요일이 하체 데이입니다.<br/>
+                    제안: ${escapeHtml(w.actLabel)}은 유지하고 <strong>${escapeHtml(w.swapDesc)}</strong> 자리 바꾸기
                   </div>
-                </button>
+                  <div class="warn-actions">
+                    <button type="button" class="btn xs" data-dismiss-warn="${escapeHtml(w.warnKey)}" data-monday="${targetMondayKey}">무시</button>
+                    <button type="button" class="btn xs warn" data-swap-w1="${w.swapWeek1}" data-swap-d1="${w.swapDay1}" data-swap-w2="${w.swapWeek2}" data-swap-d2="${w.swapDay2}">원탭 적용</button>
+                  </div>
+                </div>
               `;
             }).join('')}
 
-            ${(!focusDropped && analysis.consecutiveWarnings.length === 0 && analysis.legLoadWarnings.length === 0) ? `
+            ${!hasAnyWarning ? `
               <div style="padding:10px;border-radius:10px;background:var(--success-bg);color:#6ee7b7;font-size:13px;font-weight:700;margin-bottom:10px;">
                 연속 배치·하체 피로 충돌 없이 균형 잡힌 주간 계획입니다.
               </div>
@@ -2937,7 +3260,7 @@
         `;
       }
 
-      /* ============ Render: Diet Tab (B, E, F) ============ */
+      /* ============ Render: Diet Tab (6) ============ */
       function renderDietTab() {
         const todayStr = getTodayStr();
         const eff = getEffectiveNutrition(dietDate);
@@ -2955,7 +3278,6 @@
         const waterPct = Math.min(100, Math.round((water / 2500) * 100));
         const dow = getDayOfWeekFromDateStr(dietDate);
 
-        // Last 7 days average (from today)
         let sum7Kcal = 0, sum7Prot = 0, count7Days = 0;
         for (let i = 0; i < 7; i++) {
           const d = addDays(todayStr, -i);
@@ -2993,10 +3315,10 @@
               목표: ${targets.kcal.toLocaleString()}kcal · 탄 ${targets.carbs}g / 단 ${targets.protein}g / 지 ${targets.fat}g
             </div>
 
-            <div class="grid-4" style="margin-bottom:12px;">
-              ${['rest', 'upper', 'lower', 'ball'].map(k => `
+            <div class="grid-3" style="margin-bottom:12px;">
+              ${['upper', 'lower', 'rest'].map(k => `
                 <button type="button" class="btn xs ${eff.type === k ? 'primary' : ''}" data-diet-override="${k}">
-                  ${escapeHtml(nt[k].label.replace('웨이트', ''))}
+                  ${k === 'upper' ? '상체' : (k === 'lower' ? '하체' : '휴식')}
                 </button>
               `).join('')}
             </div>
@@ -3169,7 +3491,7 @@
         `;
       }
 
-      /* ============ Render: Body Tab (B) ============ */
+      /* ============ Render: Body Tab ============ */
       function renderBodyTab() {
         const s = state.settings;
         const todayStr = getTodayStr();
@@ -3199,7 +3521,6 @@
           }
         }
 
-        // Find latest recorded waist & chest across bodyLogs
         let recentWaist = null;
         let recentChest = null;
         for (let i = bodyDatesAsc.length - 1; i >= 0; i--) {
@@ -3272,11 +3593,12 @@
         `;
       }
 
-      /* ============ Render: Settings Tab (C: 4 Collapsible Sections) ============ */
+      /* ============ Render: Settings Tab (2, 6, 8) ============ */
       function renderSettingsTab() {
         const s = state.settings;
         const tplList = state.templates[selectedTplPart] || [];
         const nt = s.nutritionTargets || createDefaultNutritionTargets();
+        const allKcalEqual = Number(nt.rest.kcal) === Number(nt.upper.kcal) && Number(nt.upper.kcal) === Number(nt.lower.kcal);
 
         return `
           <details class="settings-details" data-sec="workout" ${openSettingsSections.has('workout') ? 'open' : ''}>
@@ -3310,11 +3632,15 @@
                   ${tplList.length === 0 ? `<p class="muted">등록된 종목이 없습니다.</p>` : tplList.map((ex, idx) => {
                     const typeText = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
                     const rangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초 (+${ex.increment}초)` : `${ex.repMin}~${ex.repMax}회 (+${ex.increment}kg)`;
+                    const volExcluded = ex.countVolume === false;
                     return `
                       <div class="tpl-ex-row">
                         <div class="flex-between" style="margin-bottom:6px;">
                           <div>
-                            <div style="font-weight:700;font-size:14px;">${escapeHtml(ex.name)}</div>
+                            <div style="font-weight:700;font-size:14px;">
+                              ${escapeHtml(ex.name)}
+                              ${volExcluded ? `<span class="pill" style="margin-left:4px;">볼륨 제외</span>` : ''}
+                            </div>
                             <div class="dim">${typeText} · ${ex.sets}세트 · ${rangeText} · 휴식 ${ex.restSec}초</div>
                           </div>
                         </div>
@@ -3336,14 +3662,13 @@
                   <button type="button" class="btn sm primary" id="addActivityTypeBtn">+ 활동 추가</button>
                 </div>
                 ${(state.activityTypes || []).map((a, idx) => {
-                  const kindTxt = a.kind === 'sets' ? '세트 기록' : '시간 기록';
                   const loadTxt = a.legLoad === 'high' ? '하체부담 높음' : (a.legLoad === 'mid' ? '하체부담 보통' : '하체부담 낮음');
                   return `
                     <div class="tpl-ex-row">
                       <div class="flex-between" style="margin-bottom:6px;">
                         <div>
                           <div style="font-weight:700;font-size:14px;">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</div>
-                          <div class="dim">${kindTxt} · ${loadTxt} · 추가 +${a.extraKcal}kcal</div>
+                          <div class="dim">시간 기록 · ${loadTxt} · 추가 +${a.extraKcal}kcal</div>
                         </div>
                       </div>
                       <div class="flex-row">
@@ -3364,8 +3689,9 @@
                 <div class="card-header">
                   <h3 class="card-title">날 유형별 영양 목표</h3>
                 </div>
+                ${allKcalEqual ? `<div class="dim" style="color:#fcd34d;margin-bottom:8px;">세 유형의 목표가 같아서 자동 전환 효과가 없어요</div>` : ''}
                 <form id="nutritionTargetsForm">
-                  ${['rest', 'upper', 'lower', 'ball'].map(k => `
+                  ${['rest', 'upper', 'lower'].map(k => `
                     <div class="tpl-ex-row">
                       <div style="font-weight:700;font-size:13px;margin-bottom:6px;">${escapeHtml(nt[k].label)}</div>
                       <div class="grid-4">
@@ -3518,7 +3844,7 @@
             }
             const newItem = enrichItem({ id, kind });
             log.extraItems.push(newItem);
-            syncLogItemsSnapshot(log, targetDate);
+            syncLogItemsSnapshot(log, targetDate, true);
             if (targetDate === selectedDate) selectedDayItemId = newItem.id;
             saveState(state);
             closeModal();
@@ -3667,6 +3993,7 @@
         };
       }
 
+      // 2) Activity types modal: duration-only (removed 'sets' option)
       function openActivityTypeModal(editIdx) {
         const isEdit = editIdx !== null && editIdx !== undefined;
         const a = isEdit ? state.activityTypes[editIdx] : {
@@ -3693,13 +4020,6 @@
             </div>
             <div class="grid-2">
               <div class="field">
-                <label>기록 방식</label>
-                <select id="mActKind" class="select">
-                  <option value="duration" ${a.kind === 'duration' ? 'selected' : ''}>시간·RPE·메모</option>
-                  <option value="sets" ${a.kind === 'sets' ? 'selected' : ''}>세트 기록</option>
-                </select>
-              </div>
-              <div class="field">
                 <label>하체 부담도</label>
                 <select id="mActLegLoad" class="select">
                   <option value="high" ${a.legLoad === 'high' ? 'selected' : ''}>높음 (high)</option>
@@ -3707,10 +4027,10 @@
                   <option value="low" ${a.legLoad === 'low' ? 'selected' : ''}>낮음 (low)</option>
                 </select>
               </div>
-            </div>
-            <div class="field">
-              <label>추가 칼로리 (kcal)</label>
-              <input id="mActKcal" class="input" type="text" inputmode="numeric" value="${a.extraKcal}" required />
+              <div class="field">
+                <label>추가 칼로리 (kcal)</label>
+                <input id="mActKcal" class="input" type="text" inputmode="numeric" value="${a.extraKcal}" required />
+              </div>
             </div>
             <div class="grid-2" style="margin-top:12px;">
               <button type="button" class="btn" id="modalCancelBtn">취소</button>
@@ -3729,7 +4049,7 @@
             id: a.id,
             label,
             emoji,
-            kind: document.getElementById('mActKind').value,
+            kind: 'duration',
             legLoad: document.getElementById('mActLegLoad').value,
             extraKcal: Math.max(0, parseInt(document.getElementById('mActKcal').value, 10) || 0)
           };
@@ -3742,6 +4062,7 @@
         };
       }
 
+      // 8) Exercise modal: includes countVolume checkbox
       function openExerciseModal(partId, editIdx, defaultScope) {
         const mondayKey = getMondayKey(selectedDate);
         const list = defaultScope === 'week'
@@ -3758,7 +4079,8 @@
           increment: 2.5,
           restSec: 90,
           isTimed: false,
-          defaultWeight: 20
+          defaultWeight: 20,
+          countVolume: true
         };
 
         openModal(`
@@ -3820,7 +4142,11 @@
                 <input id="mExRest" class="input" type="text" inputmode="numeric" value="${ex.restSec}" required />
               </div>
             </div>
-            <div class="grid-2" style="margin-top:12px;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="mExCountVol" ${ex.countVolume !== false ? 'checked' : ''} />
+              <span>부위 볼륨 집계에 포함</span>
+            </label>
+            <div class="grid-2" style="margin-top:8px;">
               <button type="button" class="btn" id="modalCancelBtn">취소</button>
               <button type="submit" class="btn primary">저장</button>
             </div>
@@ -3843,7 +4169,8 @@
             repMax: Math.max(1, parseInt(document.getElementById('mExMax').value, 10) || 12),
             increment: Math.max(0.5, parseFloat(document.getElementById('mExInc').value) || 2.5),
             restSec: Math.max(15, parseInt(document.getElementById('mExRest').value, 10) || 90),
-            defaultWeight: ex.defaultWeight || 20
+            defaultWeight: ex.defaultWeight || 20,
+            countVolume: document.getElementById('mExCountVol').checked
           };
           if (updated.repMax < updated.repMin) updated.repMax = updated.repMin;
 
@@ -3989,7 +4316,7 @@
             document.getElementById('modalCancelBtn').onclick = closeModal;
             document.getElementById('confirmImportBtn').onclick = () => {
               try { localStorage.setItem(STORAGE_KEY_PRE_IMPORT, JSON.stringify(state)); } catch (e) {}
-              state = normalizeState(parsed);
+              state = normalizeState(parsed, null);
               saveState(state);
               closeModal();
               renderApp();
@@ -4008,8 +4335,8 @@
         const main = document.getElementById('appMain');
         if (activeTab === 'workout') {
           main.innerHTML = renderWorkoutTab();
-          requestWakeLock();
         } else {
+          // 7) Release Wake Lock when moving away from workout tab
           releaseWakeLock();
           if (activeTab === 'plan') main.innerHTML = renderPlanTab();
           else if (activeTab === 'diet') main.innerHTML = renderDietTab();
@@ -4033,40 +4360,75 @@
       /* ============ Delegated Event Listeners ============ */
       const appMain = document.getElementById('appMain');
 
-      // Long-press stepper support
+      // 5) Stepper button fix: fire once on pointerup if short tap, repeat after 380ms hold, cancel on scroll/leave
       let holdTimer = null;
       let holdInterval = null;
-      function clearHold() {
+      let activeStepHold = null;
+
+      function cancelStepHold() {
         clearTimeout(holdTimer);
         clearInterval(holdInterval);
         holdTimer = null;
         holdInterval = null;
+        activeStepHold = null;
       }
 
       appMain.addEventListener('pointerdown', (e) => {
         const stepBtn = e.target.closest('[data-step-btn]');
         if (!stepBtn) return;
-        e.preventDefault();
         const row = stepBtn.closest('.set-row');
         if (!row) return;
-        const exId = row.dataset.exId;
-        const partId = row.dataset.partId;
-        const setIdx = Number(row.dataset.setIdx);
-        const field = stepBtn.dataset.field;
-        const dir = Number(stepBtn.dataset.dir);
 
-        stepSetValue(exId, partId, setIdx, field, dir);
-        clearHold();
+        cancelStepHold();
+        activeStepHold = {
+          btn: stepBtn,
+          exId: row.dataset.exId,
+          partId: row.dataset.partId,
+          setIdx: Number(row.dataset.setIdx),
+          field: stepBtn.dataset.field,
+          dir: Number(stepBtn.dataset.dir),
+          startX: e.clientX,
+          startY: e.clientY,
+          repeated: false
+        };
+
         holdTimer = setTimeout(() => {
+          if (!activeStepHold) return;
+          activeStepHold.repeated = true;
+          stepSetValue(activeStepHold.exId, activeStepHold.partId, activeStepHold.setIdx, activeStepHold.field, activeStepHold.dir);
           holdInterval = setInterval(() => {
-            stepSetValue(exId, partId, setIdx, field, dir);
+            if (!activeStepHold) return;
+            stepSetValue(activeStepHold.exId, activeStepHold.partId, activeStepHold.setIdx, activeStepHold.field, activeStepHold.dir);
           }, 95);
         }, 380);
       });
 
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
-        window.addEventListener(evt, clearHold);
+      window.addEventListener('pointermove', (e) => {
+        if (!activeStepHold) return;
+        const dx = Math.abs(e.clientX - activeStepHold.startX);
+        const dy = Math.abs(e.clientY - activeStepHold.startY);
+        if (dx > 10 || dy > 10) {
+          cancelStepHold();
+          return;
+        }
+        const rect = activeStepHold.btn.getBoundingClientRect();
+        if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+          cancelStepHold();
+        }
       });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!activeStepHold) return;
+        const hold = activeStepHold;
+        const rect = hold.btn.getBoundingClientRect();
+        const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        cancelStepHold();
+        if (!hold.repeated && inside) {
+          stepSetValue(hold.exId, hold.partId, hold.setIdx, hold.field, hold.dir);
+        }
+      });
+
+      window.addEventListener('pointercancel', cancelStepHold);
 
       // Input direct edits (granular)
       appMain.addEventListener('input', (e) => {
@@ -4082,7 +4444,6 @@
 
       // Click delegation
       appMain.addEventListener('click', (e) => {
-        // Next week banner -> Plan tab > Weekly Plan (next week)
         if (e.target.closest('#goNextWeekPlanBtn')) {
           planSubTab = 'weekly';
           planWeekMode = 'next';
@@ -4091,7 +4452,6 @@
           return;
         }
 
-        // Plan sub-tab segment
         const planSubBtn = e.target.closest('[data-plan-sub]');
         if (planSubBtn) {
           planSubTab = planSubBtn.dataset.planSub;
@@ -4099,7 +4459,6 @@
           return;
         }
 
-        // Day switch in Workout tab
         const dayBtn = e.target.closest('.day-btn[data-date]');
         if (dayBtn) {
           selectedDate = dayBtn.dataset.date;
@@ -4108,7 +4467,6 @@
           return;
         }
 
-        // Day item switcher
         const dayItemBtn = e.target.closest('[data-day-item]');
         if (dayItemBtn) {
           selectedDayItemId = dayItemBtn.dataset.dayItem;
@@ -4116,7 +4474,7 @@
           return;
         }
 
-        if (e.target.closest('#addTodayActivityBtn') || e.target.closest('#addTodayActivityBtnInner')) {
+        if (e.target.closest('#addTodayActivityBtn')) {
           openAddActivityModalForDate(selectedDate);
           return;
         }
@@ -4127,7 +4485,7 @@
           const log = state.dailyLogs[selectedDate];
           if (log && Array.isArray(log.extraItems)) {
             log.extraItems = log.extraItems.filter(it => it.id !== id);
-            syncLogItemsSnapshot(log, selectedDate);
+            syncLogItemsSnapshot(log, selectedDate, true);
             selectedDayItemId = null;
             saveState(state);
             renderApp();
@@ -4239,12 +4597,21 @@
           const exId = calSetChip.dataset.calToggleSet;
           const partId = calSetChip.dataset.partId;
           const setIdx = Number(calSetChip.dataset.setIdx);
-          const ex = getExercisesForPartOnDate(partId, calSelectedDate).find(x => x.id === exId);
-          if (ex) {
-            const exLog = ensureExerciseLog(calSelectedDate, ex, partId);
-            exLog.sets[setIdx].done = !exLog.sets[setIdx].done;
-            saveState(state);
-            renderApp();
+          if (calSetChip.dataset.fromLog === '1') {
+            const exLog = state.dailyLogs[calSelectedDate]?.exercises?.[exId];
+            if (exLog && exLog.sets[setIdx]) {
+              exLog.sets[setIdx].done = !exLog.sets[setIdx].done;
+              saveState(state);
+              renderApp();
+            }
+          } else {
+            const ex = getExercisesForPartOnDate(partId, calSelectedDate).find(x => x.id === exId);
+            if (ex) {
+              const exLog = ensureExerciseLog(calSelectedDate, ex, partId);
+              exLog.sets[setIdx].done = !exLog.sets[setIdx].done;
+              saveState(state);
+              renderApp();
+            }
           }
           return;
         }
@@ -4284,13 +4651,33 @@
           renderApp();
           return;
         }
-        const swapBtn = e.target.closest('[data-swap-days]');
+
+        // 1) Dismiss warning
+        const dismissBtn = e.target.closest('[data-dismiss-warn]');
+        if (dismissBtn) {
+          const plan = ensureWeekPlanForWrite(dismissBtn.dataset.monday);
+          const key = dismissBtn.dataset.dismissWarn;
+          if (!plan.dismissedWarnings.includes(key)) {
+            plan.dismissedWarnings.push(key);
+          }
+          saveState(state);
+          renderApp();
+          showToast('해당 경고를 이 주 계획에서 무시했습니다.');
+          return;
+        }
+
+        // 1) 1-tap swap: swap Lower day with the day after Lower day (keeps activity intact)
+        const swapBtn = e.target.closest('[data-swap-w1]');
         if (swapBtn) {
-          const [d1, d2] = swapBtn.dataset.swapDays.split(',').map(Number);
-          const plan = ensureWeekPlanForWrite(swapBtn.dataset.monday);
-          const tmp = plan.days[d1] || [];
-          plan.days[d1] = plan.days[d2] || [];
-          plan.days[d2] = tmp;
+          const w1 = swapBtn.dataset.swapW1;
+          const d1 = Number(swapBtn.dataset.swapD1);
+          const w2 = swapBtn.dataset.swapW2;
+          const d2 = Number(swapBtn.dataset.swapD2);
+          const plan1 = ensureWeekPlanForWrite(w1);
+          const plan2 = w1 === w2 ? plan1 : ensureWeekPlanForWrite(w2);
+          const tmp = plan1.days[d1] || [];
+          plan1.days[d1] = plan2.days[d2] || [];
+          plan2.days[d2] = tmp;
           saveState(state);
           renderApp();
           showToast(`${DAY_NAMES_KR[d1]}요일 ↔ ${DAY_NAMES_KR[d2]}요일 자리를 바꿨습니다.`);
@@ -4388,7 +4775,7 @@
           return;
         }
 
-        // Settings > Data: Export / Import / Delete by date
+        // Settings > Data
         if (e.target.closest('#exportJsonBtn')) { exportJson(); return; }
         if (e.target.closest('#exportCsvBtn')) { exportCsv(); return; }
         if (e.target.closest('#importJsonBtn')) { document.getElementById('importJsonFile').click(); return; }
@@ -4607,9 +4994,12 @@
           document.querySelectorAll('[data-nt-key]').forEach(inp => {
             const k = inp.dataset.ntKey;
             const f = inp.dataset.ntField;
-            state.settings.nutritionTargets[k][f] = Math.max(0, parseInt(inp.value, 10) || 0);
+            if (state.settings.nutritionTargets[k]) {
+              state.settings.nutritionTargets[k][f] = Math.max(0, parseInt(inp.value, 10) || 0);
+            }
           });
           saveState(state);
+          renderApp();
           showToast('날 유형별 영양 목표가 저장되었습니다.');
           return;
         }
