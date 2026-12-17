@@ -45,7 +45,6 @@ export function renderRecordTab() {
       <button type="button" class="sub-tab ${ui.recordSubTab === 'all' ? 'active' : ''}" data-record-sub="all">전체</button>
       <button type="button" class="sub-tab ${ui.recordSubTab === 'workout' ? 'active' : ''}" data-record-sub="workout">🏋️ 운동</button>
       <button type="button" class="sub-tab ${ui.recordSubTab === 'diet' ? 'active' : ''}" data-record-sub="diet">🥗 식단</button>
-      <button type="button" class="sub-tab ${ui.recordSubTab === 'sleep' ? 'active' : ''}" data-record-sub="sleep">🌙 수면</button>
       <button type="button" class="sub-tab ${ui.recordSubTab === 'body' ? 'active' : ''}" data-record-sub="body">⚖️ 신체</button>
     </div>
   `;
@@ -53,8 +52,7 @@ export function renderRecordTab() {
   if (ui.recordSubTab === 'all') return topControls + renderRecordAllView();
   if (ui.recordSubTab === 'workout') return topControls + renderRecordWorkoutView();
   if (ui.recordSubTab === 'diet') return topControls + renderRecordDietView();
-  if (ui.recordSubTab === 'sleep') return topControls + renderRecordSleepView();
-  return topControls + renderBodyTabView();
+    return topControls + renderBodyTabView();
 }
 
 function renderRecordAllView() {

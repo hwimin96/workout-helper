@@ -3,45 +3,47 @@ import { MEAL_SLOTS, ui } from '../state.js';
 import { escapeHtml, openModal, closeModal, showToast } from '../utils.js';
 import { getEffectiveNutrition, getDailyMacroTotals, getWeeklyNutritionStats } from './nutrition-analysis.js';
 import { getWeightSummary } from '../body/body-analysis.js';
+import { renderSupplementsTab } from '../supplements/supplements.js';
+import { getDaySupplementCompletion, getSupTimeLabel } from '../supplements/supplement-analytics.js';
 
 export function renderRecordDietView() {
-  const st = getState();
+  const seg = `
+    <div class="segment-bar cols-4">
+      <button type="button" class="segment-btn ${ui.dietSubTab === 'overview' ? 'active' : ''}" data-diet-sub="overview">일일 현황</button>
+      <button type="button" class="segment-btn ${ui.dietSubTab === 'meals' ? 'active' : ''}" data-diet-sub="meals">식단 기록</button>
+      <button type="button" class="segment-btn ${ui.dietSubTab === 'analysis' ? 'active' : ''}" data-diet-sub="analysis">영양소 분석</button>
+      <button type="button" class="segment-btn ${ui.dietSubTab === 'supplements' ? 'active' : ''}" data-diet-sub="supplements">💊 영양제</button>
+    </div>
+  `;
+  if (ui.dietSubTab === 'meals') return seg + renderDietMealsSubView();
+  if (ui.dietSubTab === 'analysis') return seg + renderDietAnalysisSubView();
+  if (ui.dietSubTab === 'supplements') return seg + renderSupplementsTab();
+  return seg + renderDietOverviewSubView();
+}
+
+// 4-5: Integrated Daily Intake Overview (Food + Supplements separated cleanly)
+function renderDietOverviewSubView() {
   const eff = getEffectiveNutrition(ui.selectedDate);
   const targets = eff.target;
   const totals = getDailyMacroTotals(ui.selectedDate);
-  const log = st.dailyLogs[ui.selectedDate] || { meals: [], water: 0 };
-  const allMeals = log.meals || [];
-  const slotMeals = allMeals.filter(m => (m.slot || 'snack') === ui.selectedMealSlot);
-
   const remainKcal = targets.kcal - totals.kcal;
   const kcalPct = Math.min(100, Math.round((totals.kcal / Math.max(1, targets.kcal)) * 100));
   const protPct = Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100));
   const carbPct = Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100));
   const fatPct = Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100));
-  const slotObj = MEAL_SLOTS.find(s => s.id === ui.selectedMealSlot) || MEAL_SLOTS[0];
 
-  const weekly = getWeeklyNutritionStats(ui.selectedDate);
-  const wSum = getWeightSummary('30');
-
-  const slotSummaries = MEAL_SLOTS.map(s => {
-    const list = allMeals.filter(m => (m.slot || 'snack') === s.id);
-    if (list.length === 0) return '';
-    const sk = list.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
-    const sp = list.reduce((a, m) => a + (Number(m.protein) || 0), 0);
-    return `
-      <button type="button" class="check-item checked" data-meal-slot="${s.id}">
-        <span style="font-size:13px;font-weight:700;">✓ ${s.label} (${list.length}건)</span>
-        <span class="dim" style="color:#a7f3d0;">${sk.toLocaleString()}kcal · 단 ${sp}g</span>
-      </button>
-    `;
-  }).join('');
+  const supData = getDaySupplementCompletion(ui.selectedDate);
 
   return `
     <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">오늘의 식단 섭취 현황</h3>
+        <button type="button" class="btn xs primary" data-diet-sub="meals">+ 식단 입력</button>
+      </div>
       <div class="flex-between" style="margin-bottom:4px;">
         <div>
           <span style="font-size:20px;font-weight:800;">${totals.kcal.toLocaleString()}</span>
-          <span class="muted"> / ${targets.kcal.toLocaleString()}kcal</span>
+          <span class="muted"> / ${targets.kcal.toLocaleString()}kcal (${kcalPct}%)</span>
         </div>
         <span class="pill ${remainKcal < 0 ? 'warn' : 'primary'}">
           ${remainKcal >= 0 ? `${remainKcal.toLocaleString()} 남음` : `${Math.abs(remainKcal).toLocaleString()} 초과`}
@@ -63,6 +65,83 @@ export function renderRecordDietView() {
           <div class="progress-wrap"><div class="progress-fill warn" style="width:${fatPct}%"></div></div>
         </div>
       </div>
+
+      <div class="water-inline">
+        <span style="font-size:13px;">수분 <strong>${(totals.water / 1000).toFixed(2)}L</strong> <span class="dim">· 목표 ${escapeHtml(eff.reason)}</span></span>
+        <div class="flex-row" style="gap:5px;">
+          <button type="button" class="btn xs" data-water-delta="250">+250</button>
+          <button type="button" class="btn xs primary" data-water-delta="500">+500</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">💊 오늘의 영양제 복용 현황</h3>
+        <div class="flex-row" style="gap:5px;">
+          <span class="pill ${supData.rate === 100 ? 'success' : 'primary'}">${supData.rate !== null ? `${supData.rate}% (${supData.takenCount}/${supData.totalCount})` : '없음'}</span>
+          <button type="button" class="btn xs" data-diet-sub="supplements">관리</button>
+        </div>
+      </div>
+      ${supData.totalCount > 0 ? `<div class="progress-wrap" style="margin-bottom:10px;"><div class="progress-fill ${supData.rate === 100 ? 'success' : ''}" style="width:${supData.rate}%"></div></div>` : ''}
+      ${supData.totalCount === 0 ? `
+        <p class="muted" style="margin:4px 0 8px;">이 날짜에 복용할 영양제가 없습니다.</p>
+        <button type="button" class="btn xs primary" id="openAddSupBtn">+ 영양제 등록</button>
+      ` : supData.doses.map(d => {
+        const isTaken = Boolean(supData.takenMap[d.key]?.taken);
+        return `
+          <div class="sup-check-card ${isTaken ? 'taken' : ''}">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:13.5px;font-weight:700;">${escapeHtml(d.name)} <span class="dim">· ${getSupTimeLabel(d.slot)}</span></div>
+              <div class="dim">${escapeHtml(d.dosage)}${escapeHtml(d.unit)}${d.brand ? ` · ${escapeHtml(d.brand)}` : ''}</div>
+            </div>
+            <button type="button" class="sup-check-btn" data-sup-toggle-date="${escapeHtml(ui.selectedDate)}" data-sup-toggle="${escapeHtml(d.key)}" aria-label="${escapeHtml(d.name)} 체크">${isTaken ? '✓' : '○'}</button>
+          </div>
+        `;
+      }).join('')}
+      <div class="dim" style="margin-top:6px;">※ 영양제 복용 기록은 식단 칼로리·탄단지 통계와 별도로 관리됩니다.</div>
+    </div>
+  `;
+}
+
+// 4-1: Diet Meals Sub-view
+function renderDietMealsSubView() {
+  const st = getState();
+  const eff = getEffectiveNutrition(ui.selectedDate);
+  const targets = eff.target;
+  const totals = getDailyMacroTotals(ui.selectedDate);
+  const log = st.dailyLogs[ui.selectedDate] || { meals: [], water: 0 };
+  const allMeals = log.meals || [];
+  const slotMeals = allMeals.filter(m => (m.slot || 'snack') === ui.selectedMealSlot);
+  const remainKcal = targets.kcal - totals.kcal;
+  const kcalPct = Math.min(100, Math.round((totals.kcal / Math.max(1, targets.kcal)) * 100));
+  const slotObj = MEAL_SLOTS.find(s => s.id === ui.selectedMealSlot) || MEAL_SLOTS[0];
+
+  const slotSummaries = MEAL_SLOTS.map(s => {
+    const list = allMeals.filter(m => (m.slot || 'snack') === s.id);
+    if (list.length === 0) return '';
+    const sk = list.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+    const sp = list.reduce((a, m) => a + (Number(m.protein) || 0), 0);
+    return `
+      <button type="button" class="check-item checked" data-meal-slot="${s.id}">
+        <span style="font-size:13px;font-weight:700;">✓ ${s.label} (${list.length}건)</span>
+        <span class="dim" style="color:#a7f3d0;">${sk.toLocaleString()}kcal · 단 ${sp}g</span>
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <div>
+          <span style="font-size:18px;font-weight:800;">${totals.kcal.toLocaleString()}</span>
+          <span class="muted"> / ${targets.kcal.toLocaleString()}kcal</span>
+        </div>
+        <span class="pill ${remainKcal < 0 ? 'warn' : 'primary'}">
+          ${remainKcal >= 0 ? `${remainKcal.toLocaleString()} 남음` : `${Math.abs(remainKcal).toLocaleString()} 초과`}
+        </span>
+      </div>
+      <div class="progress-wrap" style="margin-bottom:8px;"><div class="progress-fill ${remainKcal < 0 ? 'warn' : ''}" style="width:${kcalPct}%"></div></div>
 
       <div class="flex-between dim" style="margin-bottom:6px;">
         <span>목표: ${escapeHtml(eff.reason)}</span>
@@ -118,6 +197,39 @@ export function renderRecordDietView() {
         <button type="button" class="btn xs" id="copyYesterdayDietBtn">어제와 같게</button>
       </div>
       ${slotSummaries || `<p class="muted" style="margin:4px 0;">아직 기록된 끼니가 없습니다.</p>`}
+    </div>
+  `;
+}
+
+// 4-1: Nutrition Analysis Sub-view
+function renderDietAnalysisSubView() {
+  const eff = getEffectiveNutrition(ui.selectedDate);
+  const targets = eff.target;
+  const totals = getDailyMacroTotals(ui.selectedDate);
+  const protPct = Math.min(100, Math.round((totals.protein / Math.max(1, targets.protein)) * 100));
+  const carbPct = Math.min(100, Math.round((totals.carbs / Math.max(1, targets.carbs)) * 100));
+  const fatPct = Math.min(100, Math.round((totals.fat / Math.max(1, targets.fat)) * 100));
+  const weekly = getWeeklyNutritionStats(ui.selectedDate);
+  const wSum = getWeightSummary('30');
+
+  return `
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">${escapeHtml(ui.selectedDate)} 탄단지 분석</h3>
+        <span class="dim">${escapeHtml(eff.reason)}</span>
+      </div>
+      <div style="margin-bottom:8px;">
+        <div class="flex-between" style="font-size:13px;"><span>단백질</span><strong>${totals.protein}g / ${targets.protein}g (${protPct}%)</strong></div>
+        <div class="progress-wrap"><div class="progress-fill success" style="width:${protPct}%"></div></div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <div class="flex-between" style="font-size:13px;"><span>탄수화물</span><strong>${totals.carbs}g / ${targets.carbs}g (${carbPct}%)</strong></div>
+        <div class="progress-wrap"><div class="progress-fill" style="width:${carbPct}%"></div></div>
+      </div>
+      <div>
+        <div class="flex-between" style="font-size:13px;"><span>지방</span><strong>${totals.fat}g / ${targets.fat}g (${fatPct}%)</strong></div>
+        <div class="progress-wrap"><div class="progress-fill warn" style="width:${fatPct}%"></div></div>
+      </div>
     </div>
 
     <div class="card">
@@ -195,9 +307,7 @@ export function openCustomMealModal(onSaved) {
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     log.meals.push({ id: `m_${Date.now()}`, name, amount, kcal, protein, carbs, fat, memo, time: timeStr, slot: ui.selectedMealSlot });
-    if (saveAsPreset) {
-      st.mealPresets.push({ id: `mp_${Date.now()}`, name, kcal, protein, carbs, fat });
-    }
+    if (saveAsPreset) st.mealPresets.push({ id: `mp_${Date.now()}`, name, kcal, protein, carbs, fat });
     saveState(st);
     closeModal();
     showToast(saveAsPreset ? '식단 추가 및 프리셋 저장됨' : '식단이 추가되었습니다.');

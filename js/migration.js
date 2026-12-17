@@ -1,4 +1,4 @@
-import { getTodayStr, getMondayKey, WEEK_ORDER } from './utils.js';
+import { getTodayStr, getMondayKey, addDays, WEEK_ORDER } from './utils.js';
 import {
   BODY_PARTS, EXCLUDED_VOLUME_IDS, makePlanPartItem,
   createDefaultTemplates, createDefaultActivityTypes, createDefaultMealPresets,
@@ -18,6 +18,7 @@ export const STORAGE_KEY_BACKUP_BEFORE_V7 = 'myWorkoutHelperApp_v2_backup_before
 export const STORAGE_KEY_BACKUP_BEFORE_V8 = 'myWorkoutHelperApp_v2_backup_before_v8';
 export const STORAGE_KEY_BACKUP_BEFORE_V9 = 'myWorkoutHelperApp_v2_backup_before_v9';
 export const STORAGE_KEY_BACKUP_BEFORE_V10 = 'myWorkoutHelperApp_v2_backup_before_v10';
+export const STORAGE_KEY_BACKUP_BEFORE_V11 = 'myWorkoutHelperApp_v2_backup_before_v11';
 export const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
 const DEFAULT_SECONDARY_MAP = {
@@ -261,6 +262,8 @@ function migrateV7ToV8(st, rawBefore) {
   if (!Array.isArray(st.customRoutines)) st.customRoutines = [];
   if (!Array.isArray(st.supplements)) st.supplements = [];
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
+  if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
+  if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
 
   if (Array.isArray(st.mealPresets)) {
     const defMap = {};
@@ -314,6 +317,8 @@ function migrateV8ToV9(st, rawBefore) {
   if (!Array.isArray(st.customRoutines)) st.customRoutines = [];
   if (!Array.isArray(st.supplements)) st.supplements = [];
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
+  if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
+  if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   if (st.dailyLogs && typeof st.dailyLogs === 'object') {
     Object.keys(st.dailyLogs).forEach(d => {
       const l = st.dailyLogs[d];
@@ -344,7 +349,58 @@ function migrateV9ToV10(st, rawBefore) {
   backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V10, rawBefore);
   if (!Array.isArray(st.supplements)) st.supplements = [];
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
+  if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
+  if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   st.version = 10;
+  return st;
+}
+
+
+// v11 migration: Dedicated sleepLogs & sleepSettings (migrate legacy dailyLogs[d].sleep without deleting)
+function migrateV10ToV11(st, rawBefore) {
+  backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V11, rawBefore);
+  if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
+  if (!st.sleepSettings || typeof st.sleepSettings !== 'object') {
+    st.sleepSettings = { targetMinutes: 450 };
+  } else if (!Number(st.sleepSettings.targetMinutes)) {
+    st.sleepSettings.targetMinutes = 450;
+  }
+
+  if (st.dailyLogs && typeof st.dailyLogs === 'object') {
+    Object.keys(st.dailyLogs).forEach(d => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      const legacy = st.dailyLogs[d]?.sleep;
+      if (legacy && Number(legacy.hours) > 0 && !st.sleepLogs[d]) {
+        const durMin = Math.round(Number(legacy.hours) * 60);
+        // Estimate wake 07:00 on wakeDate = d, calculate bedDate/bedTime backward
+        const wakeTotalMin = 7 * 60;
+        let bedMin = wakeTotalMin - durMin;
+        let bedDate = d;
+        while (bedMin < 0) {
+          bedMin += 1440;
+          bedDate = addDays(bedDate, -1);
+        }
+        const bh = String(Math.floor(bedMin / 60)).padStart(2, '0');
+        const bm = String(bedMin % 60).padStart(2, '0');
+        const satMap = { good: 4, ok: 3, tired: 2 };
+        const fatMap = { good: 2, ok: 3, tired: 4 };
+        st.sleepLogs[d] = {
+          id: `slp_mig_${d}`,
+          bedDate,
+          bedTime: `${bh}:${bm}`,
+          wakeDate: d,
+          wakeTime: '07:00',
+          durationMin: durMin,
+          satisfaction: satMap[legacy.quality] || 3,
+          fatigue: fatMap[legacy.quality] || 3,
+          wakeCount: null,
+          memo: legacy.memo || ''
+        };
+      }
+    });
+  }
+
+  st.version = 11;
   return st;
 }
 
@@ -362,6 +418,8 @@ export function normalizeState(st, rawBefore) {
   if (!Array.isArray(st.customRoutines)) st.customRoutines = [];
   if (!Array.isArray(st.supplements)) st.supplements = [];
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
+  if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
+  if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   if (!st.settings) st.settings = createDefaultSettings();
   if (!st.settings.focusPart) st.settings.focusPart = 'chest';
   if (!st.settings.nutritionTargets) {
@@ -385,6 +443,7 @@ export function normalizeState(st, rawBefore) {
   if ((Number(st.version) || 7) < 8) st = migrateV7ToV8(st, rawBefore);
   if ((Number(st.version) || 8) < 9) st = migrateV8ToV9(st, rawBefore);
   if ((Number(st.version) || 9) < 10) st = migrateV9ToV10(st, rawBefore);
+  if ((Number(st.version) || 10) < 11) st = migrateV10ToV11(st, rawBefore);
 
   st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
   BODY_PARTS.forEach(bp => {

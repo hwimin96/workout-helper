@@ -3,6 +3,7 @@ import { getBodyPartById } from '../state.js';
 import { getDailyMacroTotals, getEffectiveNutrition } from '../nutrition/nutrition-analysis.js';
 import { getWeightSummary } from '../body/body-analysis.js';
 import { getWeeklyMuscleVolume } from '../workout/volume-analysis.js';
+import { formatMinutesToHM } from '../sleep/sleep-analytics.js';
 
 export function getDaySummaryStats(dateStr) {
   const st = getState();
@@ -21,7 +22,8 @@ export function getDaySummaryStats(dateStr) {
   });
   const doneActs = Object.values(log?.activityLogs || {}).filter(a => a && a.done);
   const cardio = getCardioState(log);
-  const workoutDone = doneSets > 0 || doneActs.length > 0 || cardio.done || Boolean(log?.recoveryDone);
+  const cardioLogsCount = Array.isArray(log?.cardioLogs) ? log.cardioLogs.length : 0;
+  const workoutDone = doneSets > 0 || doneActs.length > 0 || cardio.done || cardioLogsCount > 0 || Boolean(log?.recoveryDone);
 
   let workoutText = '아직이에요';
   if (doneSets > 0) {
@@ -29,6 +31,9 @@ export function getDaySummaryStats(dateStr) {
     workoutText = `${pNames ? `${pNames} ` : ''}${doneSets}세트 완료 ✓`;
   } else if (doneActs.length > 0) {
     workoutText = `${doneActs.map(a => `${a.label} ${a.duration}분`).join(', ')} ✓`;
+  } else if (cardioLogsCount > 0) {
+    const totalMin = log.cardioLogs.reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+    workoutText = `유산소 ${totalMin}분 ✓`;
   } else if (cardio.done) {
     workoutText = `유산소 ${cardio.minutes}분 ✓`;
   } else if (log?.recoveryDone) {
@@ -41,9 +46,11 @@ export function getDaySummaryStats(dateStr) {
   const dietDone = macros.count > 0;
   const dietText = dietDone ? `${macros.count}건 · ${macros.kcal.toLocaleString()}kcal` : '아직이에요';
 
-  const sleepObj = log?.sleep;
-  const sleepDone = Boolean(sleepObj && Number(sleepObj.hours) > 0);
-  const sleepText = sleepDone ? `${sleepObj.hours}시간 ✓` : '아직이에요';
+  const newSleep = st.sleepLogs?.[dateStr] || null;
+  const legacySleep = log?.sleep || null;
+  const sleepDone = Boolean((newSleep && Number(newSleep.durationMin) > 0) || (legacySleep && Number(legacySleep.hours) > 0));
+  const sleepDurationMin = newSleep ? Number(newSleep.durationMin) : (legacySleep && Number(legacySleep.hours) > 0 ? Math.round(Number(legacySleep.hours) * 60) : null);
+  const sleepText = sleepDone ? `${formatMinutesToHM(sleepDurationMin)} ✓` : '아직이에요';
 
   const bodyDone = Boolean(body && (body.weight != null || body.waist != null));
   const bodyText = bodyDone ? `${body.weight != null ? `${body.weight}kg` : `허리 ${body.waist}cm`} ✓` : '이 날 아직이에요';
@@ -52,13 +59,12 @@ export function getDaySummaryStats(dateStr) {
   return {
     workoutDone, workoutText, doneSets, doneActs, cardio,
     dietDone, dietText, meals: log?.meals || [], ...macros,
-    sleepDone, sleepText, sleepObj,
+    sleepDone, sleepText, sleepDurationMin, sleepObj: newSleep || legacySleep,
     bodyDone, bodyText, body,
     completedCount, effItems
   };
 }
 
-// 1-5: Rule-based daily recommendations
 export function generateTodayRecommendations(dateStr) {
   const recs = [];
   const stats = getDaySummaryStats(dateStr);
@@ -83,7 +89,7 @@ export function generateTodayRecommendations(dateStr) {
   }
 
   if (wSum.hasData && wSum.weeklyDelta !== null && Math.abs(wSum.weeklyDelta) < 0.15) {
-    recs.push({ type: 'primary', text: '최근 체중이 안정적으로 유지(정체)되고 있습니다. 목표에 따라 섭취량을 미세 조정해 보세요.' });
+    recs.push({ type: 'primary', text: '최근 체중이 안정적으로 유지되고 있습니다. 목표에 따라 섭취량을 미세 조정해 보세요.' });
   }
 
   if (recs.length === 0) {

@@ -174,7 +174,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 10,
+    version: 11,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
@@ -189,6 +189,8 @@ export function createInitialState() {
     customRoutines: [],
     supplements: [],
     supplementLogs: {},
+    sleepLogs: {},
+    sleepSettings: { targetMinutes: 450 },
     settings: createDefaultSettings()
   };
 }
@@ -227,5 +229,16 @@ export const ui = {
   recordFeedMonth: 'all',
   recordFeedSearch: '',
   supSubTab: 'today',
-  supDate: getTodayStr()
+  supDate: getTodayStr(),
+  homeSubView: 'dashboard',
+  dietSubTab: 'overview',
+  sleepSubTab: 'dashboard',
+  sleepChartPeriod: '7',
+  sleepListFilter: 'all',
+  sleepCalYear: todayObj.getFullYear(),
+  sleepCalMonth: todayObj.getMonth(),
+  sleepCalSelectedDate: getTodayStr(),
+  reportType: 'weekly',
+  reportWeekMonday: getMondayKey(getTodayStr()),
+  reportMonth: getTodayStr().slice(0, 7)
 };

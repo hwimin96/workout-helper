@@ -33,6 +33,8 @@ import {
   renderSupplementsTab, toggleSupplementDose, moveSupplementOrder,
   deleteSupplementById, openSupplementModal, startSupplementReminderPoller
 } from './supplements/supplements.js';
+import { renderSleepTab, openSleepRecordModal, openSleepGoalModal } from './sleep/sleep.js';
+import { shiftMonth } from './reports/report-analytics.js';
 import { renderPlanTab, openPlanPartExercisesModal, openCalendarActivityEditModal } from './plan/plan.js';
 import {
   renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal
@@ -164,9 +166,9 @@ function updateHeader() {
   } else if (ui.activeTab === 'plan') {
     titleEl.textContent = '계획';
     rightEl.innerHTML = '';
-  } else if (ui.activeTab === 'supplements') {
-    titleEl.textContent = '영양제';
-    rightEl.innerHTML = `<button type="button" class="btn xs primary" id="headerAddSupBtn">+ 등록</button>`;
+  } else if (ui.activeTab === 'sleep') {
+    titleEl.textContent = '수면';
+    rightEl.innerHTML = `<button type="button" class="btn xs primary" id="headerAddSleepBtn">+ 수면</button>`;
   } else {
     titleEl.textContent = '설정';
     rightEl.innerHTML = '';
@@ -181,7 +183,7 @@ export function renderApp() {
   if (ui.activeTab === 'home') main.innerHTML = renderHomeTab();
   else if (ui.activeTab === 'record') main.innerHTML = renderRecordTab();
   else if (ui.activeTab === 'plan') main.innerHTML = renderPlanTab();
-  else if (ui.activeTab === 'supplements') main.innerHTML = renderSupplementsTab();
+  else if (ui.activeTab === 'sleep') main.innerHTML = renderSleepTab();
   else if (ui.activeTab === 'settings') {
     main.innerHTML = renderSettingsTab();
     main.querySelectorAll('details.settings-details').forEach(det => {
@@ -326,8 +328,8 @@ document.querySelector('.app-header').addEventListener('click', (e) => {
   if (e.target.closest('#headerGoTodayBtn')) {
     ui.selectedDate = getTodayStr(); ui.selectedDayViewId = null; ui.exExpandContext = ''; renderApp();
   }
-  if (e.target.closest('#headerAddSupBtn')) {
-    openSupplementModal(null, renderApp);
+  if (e.target.closest('#headerAddSleepBtn')) {
+    openSleepRecordModal(getTodayStr(), renderApp);
   }
 });
 
@@ -535,7 +537,7 @@ appMain.addEventListener('click', (e) => {
   const supJumpDate = e.target.closest('[data-sup-jump-date]');
   if (supJumpDate) { ui.supDate = supJumpDate.dataset.supJumpDate; ui.supSubTab = 'today'; renderApp(); return; }
   const supToggleBtn = e.target.closest('[data-sup-toggle]');
-  if (supToggleBtn) { toggleSupplementDose(ui.supDate || getTodayStr(), supToggleBtn.dataset.supToggle); renderApp(); return; }
+  if (supToggleBtn) { toggleSupplementDose(supToggleBtn.dataset.supToggleDate || ui.supDate || getTodayStr(), supToggleBtn.dataset.supToggle); renderApp(); return; }
   if (e.target.closest('#openAddSupBtn')) { openSupplementModal(null, renderApp); return; }
   const supEditBtn = e.target.closest('[data-sup-edit]');
   if (supEditBtn) { openSupplementModal(supEditBtn.dataset.supEdit, renderApp); return; }
@@ -563,6 +565,62 @@ appMain.addEventListener('click', (e) => {
     }
     return;
   }
+
+  
+  // Home sub-view (대시보드 | 성장 리포트) & Sleep quick tile
+  const homeSubBtn = e.target.closest('[data-home-sub]');
+  if (homeSubBtn) { ui.homeSubView = homeSubBtn.dataset.homeSub; renderApp(); window.scrollTo(0, 0); return; }
+
+  if (e.target.closest('[data-open-sleep-tab]')) { ui.activeTab = 'sleep'; renderApp(); window.scrollTo(0, 0); return; }
+
+  // Diet sub-tabs (일일 현황 | 식단 기록 | 영양소 분석 | 영양제)
+  const dietSubBtn = e.target.closest('[data-diet-sub]');
+  if (dietSubBtn) { ui.dietSubTab = dietSubBtn.dataset.dietSub; renderApp(); return; }
+
+  // Sleep Tab handlers
+  const sleepSubBtn = e.target.closest('[data-sleep-sub]');
+  if (sleepSubBtn) { ui.sleepSubTab = sleepSubBtn.dataset.sleepSub; renderApp(); return; }
+  const sleepPerBtn = e.target.closest('[data-sleep-period]');
+  if (sleepPerBtn) { ui.sleepChartPeriod = sleepPerBtn.dataset.sleepPeriod; renderApp(); return; }
+  const sleepFiltBtn = e.target.closest('[data-sleep-filter]');
+  if (sleepFiltBtn) { ui.sleepListFilter = sleepFiltBtn.dataset.sleepFilter; renderApp(); return; }
+  if (e.target.closest('#openAddSleepBtn') || e.target.closest('#openAddSleepBtn2')) { openSleepRecordModal(getTodayStr(), renderApp); return; }
+  if (e.target.closest('#openSleepGoalModalBtn')) { openSleepGoalModal(renderApp); return; }
+  const sleepEditBtn = e.target.closest('[data-sleep-edit]');
+  if (sleepEditBtn) { openSleepRecordModal(sleepEditBtn.dataset.sleepEdit, renderApp); return; }
+  const sleepDelBtn = e.target.closest('[data-sleep-del]');
+  if (sleepDelBtn) {
+    const dStr = sleepDelBtn.dataset.sleepDel;
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">수면 기록 삭제</h3>
+      <p class="muted" style="margin:0 0 14px;">${escapeHtml(dStr)}의 수면 기록을 삭제할까요?</p>
+      <div class="grid-2"><button type="button" class="btn" id="modalCancelBtn">취소</button><button type="button" class="btn danger" id="confirmDelSlpBtn">삭제</button></div>
+    `);
+    document.getElementById('modalCancelBtn').onclick = closeModal;
+    document.getElementById('confirmDelSlpBtn').onclick = () => {
+      if (st.sleepLogs) delete st.sleepLogs[dStr];
+      if (st.dailyLogs?.[dStr]?.sleep) st.dailyLogs[dStr].sleep = null;
+      saveState(); closeModal(); renderApp(); showToast(`${dStr} 수면 기록이 삭제되었습니다.`);
+    };
+    return;
+  }
+  if (e.target.closest('#sleepCalPrevBtn')) { ui.sleepCalMonth -= 1; if (ui.sleepCalMonth < 0) { ui.sleepCalMonth = 11; ui.sleepCalYear -= 1; } renderApp(); return; }
+  if (e.target.closest('#sleepCalNextBtn')) { ui.sleepCalMonth += 1; if (ui.sleepCalMonth > 11) { ui.sleepCalMonth = 0; ui.sleepCalYear += 1; } renderApp(); return; }
+  const sleepCalCell = e.target.closest('[data-sleep-cal-date]');
+  if (sleepCalCell) { ui.sleepCalSelectedDate = sleepCalCell.dataset.sleepCalDate; renderApp(); return; }
+
+  // Reports handlers
+  const repTypeBtn = e.target.closest('[data-report-type]');
+  if (repTypeBtn) { ui.reportType = repTypeBtn.dataset.reportType; renderApp(); return; }
+  const repShiftBtn = e.target.closest('[data-report-shift]');
+  if (repShiftBtn) {
+    const delta = Number(repShiftBtn.dataset.reportShift);
+    if (ui.reportType === 'monthly') ui.reportMonth = shiftMonth(ui.reportMonth, delta);
+    else ui.reportWeekMonday = addDays(ui.reportWeekMonday, delta * 7);
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#printReportBtn')) { window.print(); return; }
 
   const openRecTile = e.target.closest('[data-open-record]');
   if (openRecTile) { ui.recordSubTab = openRecTile.dataset.openRecord; ui.activeTab = 'record'; renderApp(); window.scrollTo(0, 0); return; }

@@ -150,7 +150,7 @@ export function exportJson() {
 export function exportCsv() {
   const st = getState();
   const rows = [['날짜', '요일', '항목', '종목/활동', '완료세트/시간', '최고무게/RPE', '총볼륨(kg)', '칼로리', '단백질', '탄수화물', '지방', '수분(ml)', '수면(h)', '체중(kg)']];
-  const dates = Array.from(new Set([...Object.keys(st.dailyLogs), ...Object.keys(st.bodyLogs || {})])).sort().reverse();
+  const dates = Array.from(new Set([...Object.keys(st.dailyLogs), ...Object.keys(st.bodyLogs || {}), ...Object.keys(st.sleepLogs || {})])).sort().reverse();
   dates.forEach(d => {
     const l = st.dailyLogs[d] || {};
     const b = st.bodyLogs?.[d];
@@ -162,7 +162,8 @@ export function exportCsv() {
     const carbs = meals.reduce((a, m) => a + (Number(m.carbs) || 0), 0);
     const fat = meals.reduce((a, m) => a + (Number(m.fat) || 0), 0);
     const water = Number(l.water) || 0;
-    const slp = l.sleep?.hours || '';
+    const slpObj = st.sleepLogs?.[d];
+    const slp = slpObj ? (Math.round((slpObj.durationMin / 60) * 100) / 100) : (l.sleep?.hours || '');
     const wt = b?.weight ?? '';
     let pushed = false;
     Object.values(l.exercises || {}).forEach(ex => {

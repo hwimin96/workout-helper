@@ -8,8 +8,21 @@ import { getWeeklyMuscleVolume } from '../workout/volume-analysis.js';
 import { getWeightSummary, getLatestMetricValue, renderMetricSvgChart } from '../body/body-analysis.js';
 import { getThisWeekCompletionRatio } from '../plan/plan.js';
 import { getDaySummaryStats, generateTodayRecommendations } from './analytics.js';
+import { renderReportsView } from '../reports/reports.js';
+import { formatMinutesToShortH } from '../sleep/sleep-analytics.js';
 
 export function renderHomeTab() {
+  const topSeg = `
+    <div class="segment-bar no-print">
+      <button type="button" class="segment-btn ${ui.homeSubView === 'dashboard' ? 'active' : ''}" data-home-sub="dashboard">대시보드</button>
+      <button type="button" class="segment-btn ${ui.homeSubView === 'reports' ? 'active' : ''}" data-home-sub="reports">성장 리포트</button>
+    </div>
+  `;
+  if (ui.homeSubView === 'reports') return topSeg + renderReportsView();
+  return topSeg + renderDashboardContent();
+}
+
+function renderDashboardContent() {
   const st = getState();
   const s = st.settings;
   const todayStr = getTodayStr();
@@ -90,7 +103,7 @@ export function renderHomeTab() {
       </div>
 
       <div class="hero-goal-row">
-        <span>수면 ${stats.sleepDone ? `${stats.sleepObj.hours}h` : '미기록'} · 계획 ${stats.effItems.length > 0 ? escapeHtml(stats.effItems.map(i => i.label).join('·')) : '휴식'}</span>
+        <span>수면 ${stats.sleepDone ? formatMinutesToShortH(stats.sleepDurationMin) : '미기록'} · 계획 ${stats.effItems.length > 0 ? escapeHtml(stats.effItems.map(i => i.label).join('·')) : '휴식'}</span>
         <span class="pill primary">주간 ${weekRatio.completedCount}/${weekRatio.plannedCount} (${planRate}%)</span>
       </div>
     </div>
@@ -109,7 +122,7 @@ export function renderHomeTab() {
         <div class="tile-top"><span class="tile-icon">🥗</span><span class="pill ${stats.dietDone ? 'success' : ''}">${stats.dietDone ? `${stats.meals.length}건` : '+ 기록'}</span></div>
         <div><div class="tile-title">식단</div><div class="tile-sub">${escapeHtml(stats.dietText)}</div></div>
       </button>
-      <button type="button" class="record-tile ${stats.sleepDone ? 'done' : ''}" data-open-record="sleep">
+      <button type="button" class="record-tile ${stats.sleepDone ? 'done' : ''}" data-open-sleep-tab="1">
         <div class="tile-top"><span class="tile-icon">🌙</span><span class="pill ${stats.sleepDone ? 'success' : ''}">${stats.sleepDone ? '완료' : '기록'}</span></div>
         <div><div class="tile-title">수면</div><div class="tile-sub">${escapeHtml(stats.sleepText)}</div></div>
       </button>
@@ -118,6 +131,14 @@ export function renderHomeTab() {
         <div><div class="tile-title">신체·인바디</div><div class="tile-sub">${escapeHtml(stats.bodyText)}</div></div>
       </button>
     </div>
+
+    <button type="button" class="quick-fill-row" data-home-sub="reports" style="margin-bottom:12px;">
+      <div>
+        <div style="font-size:14px;font-weight:800;color:#93c5fd;">📈 주간 · 월간 성장 리포트</div>
+        <div class="dim">운동·식단·영양제·신체·수면 통합 분석 및 과거 리포트 조회</div>
+      </div>
+      <span class="pill primary">보기 →</span>
+    </button>
 
     <!-- 1-5: 오늘의 추천 -->
     <div class="card">
