@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workout-helper-v9';
+const CACHE_NAME = 'workout-helper-v10';
 const APP_SHELL = [
   './',
   './index.html',
@@ -20,6 +20,10 @@ const APP_SHELL = [
   './js/utils.js',
   './js/dashboard/dashboard.js',
   './js/dashboard/analytics.js',
+  './js/workout/exercise-library-data.js',
+  './js/workout/exercise-library.js',
+  './js/workout/routine-presets.js',
+  './js/workout/cardio.js',
   './js/workout/workout.js',
   './js/workout/exercise-history.js',
   './js/workout/progressive-overload.js',

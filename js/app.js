@@ -20,6 +20,16 @@ import {
 } from './workout/progressive-overload.js';
 import { openCustomMealModal, openMealPresetsModal } from './nutrition/nutrition.js';
 import { openInbodyModal } from './body/inbody.js';
+import {
+  getLibraryExerciseById, addLibraryExerciseToDate, toggleFavoriteExercise,
+  restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal
+} from './workout/exercise-library.js';
+import {
+  getRoutineById, copyRoutineToCustom, applyRoutineToDate,
+  openApplyRoutineToPlanModal, openRoutineEditorModal
+} from './workout/routine-presets.js';
+import { openCardioRecordModal } from './workout/cardio.js';
+
 import { renderPlanTab, openPlanPartExercisesModal, openCalendarActivityEditModal } from './plan/plan.js';
 import {
   renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal
@@ -350,6 +360,14 @@ window.addEventListener('pointerup', (e) => {
 window.addEventListener('pointercancel', cancelStepHold);
 
 appMain.addEventListener('input', (e) => {
+  if (e.target.id === 'libSearchInput') {
+    ui.libSearch = e.target.value;
+    const pos = e.target.selectionStart;
+    renderApp();
+    const inp = document.getElementById('libSearchInput');
+    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+    return;
+  }
   const inp = e.target.closest('.step-input');
   if (!inp || ['actDurationInput', 'cardioMinutesInput', 'sleepHoursInput'].includes(inp.id)) return;
   const row = inp.closest('.set-row');
@@ -369,6 +387,62 @@ appMain.addEventListener('click', (e) => {
 
   const recSubBtn = e.target.closest('[data-record-sub]');
   if (recSubBtn) { ui.recordSubTab = recSubBtn.dataset.recordSub; renderApp(); return; }
+
+  
+  // Exercise Library handlers
+  const libTabBtn = e.target.closest('[data-lib-tab]');
+  if (libTabBtn) { ui.libTab = libTabBtn.dataset.libTab; renderApp(); return; }
+  if (e.target.closest('#openNewCustomExBtn')) { openCustomExerciseModal(null, renderApp); return; }
+  if (e.target.closest('#restoreDefaultExBtn')) { restoreDefaultExercises(); renderApp(); return; }
+  const libDetailBtn = e.target.closest('[data-lib-detail]');
+  if (libDetailBtn) { openExerciseDetailModal(libDetailBtn.dataset.libDetail, renderApp); return; }
+  const libFavBtn = e.target.closest('[data-lib-fav]');
+  if (libFavBtn) { toggleFavoriteExercise(libFavBtn.dataset.libFav); renderApp(); return; }
+  const libQuickAdd = e.target.closest('[data-lib-quick-add]');
+  if (libQuickAdd) {
+    const ex = getLibraryExerciseById(libQuickAdd.dataset.libQuickAdd);
+    if (ex) { addLibraryExerciseToDate(ex, ui.selectedDate); ui.workoutSubView = 'log'; renderApp(); }
+    return;
+  }
+
+  // Routine Presets handlers
+  if (e.target.closest('#openNewRoutineBtn')) { openRoutineEditorModal(null, renderApp); return; }
+  const rtnApplyToday = e.target.closest('[data-rtn-apply-today]');
+  if (rtnApplyToday) {
+    const r = getRoutineById(rtnApplyToday.dataset.rtnApplyToday);
+    if (r) { applyRoutineToDate(r, ui.selectedDate); ui.workoutSubView = 'log'; renderApp(); }
+    return;
+  }
+  const rtnApplyPlan = e.target.closest('[data-rtn-apply-plan]');
+  if (rtnApplyPlan) { openApplyRoutineToPlanModal(rtnApplyPlan.dataset.rtnApplyPlan, renderApp); return; }
+  const rtnCopy = e.target.closest('[data-rtn-copy]');
+  if (rtnCopy) {
+    const created = copyRoutineToCustom(rtnCopy.dataset.rtnCopy);
+    if (created) openRoutineEditorModal(created.id, renderApp);
+    return;
+  }
+  const rtnEdit = e.target.closest('[data-rtn-edit]');
+  if (rtnEdit) { openRoutineEditorModal(rtnEdit.dataset.rtnEdit, renderApp); return; }
+  const rtnDel = e.target.closest('[data-rtn-del]');
+  if (rtnDel) {
+    st.customRoutines = (st.customRoutines || []).filter(r => r.id !== rtnDel.dataset.rtnDel);
+    saveState(); renderApp(); showToast('커스텀 루틴이 삭제되었습니다.'); return;
+  }
+
+  // Cardio Record handlers
+  if (e.target.closest('#openAddCardioModalBtn')) { openCardioRecordModal(ui.selectedDate, null, renderApp); return; }
+  const editCarBtn = e.target.closest('[data-edit-cardio]');
+  if (editCarBtn) { openCardioRecordModal(ui.selectedDate, editCarBtn.dataset.editCardio, renderApp); return; }
+  const delCarBtn = e.target.closest('[data-del-cardio]');
+  if (delCarBtn) {
+    const log = st.dailyLogs[ui.selectedDate];
+    if (log) {
+      if (delCarBtn.dataset.delCardio === 'legacy_cardio') log.cardio = null;
+      else log.cardioLogs = (log.cardioLogs || []).filter(c => c.id !== delCarBtn.dataset.delCardio);
+      saveState(); renderApp(); showToast('유산소 기록이 삭제되었습니다.');
+    }
+    return;
+  }
 
   const wSubBtn = e.target.closest('[data-workout-sub]');
   if (wSubBtn) { ui.workoutSubView = wSubBtn.dataset.workoutSub; renderApp(); return; }
@@ -617,6 +691,11 @@ appMain.addEventListener('change', (e) => {
   if (e.target.id === 'importJsonFile') { handleJsonImportFile(e.target.files[0], renderApp); e.target.value = ''; return; }
   if (e.target.id === 'deleteLogDateInput') { ui.deleteLogDate = e.target.value; return; }
   if (e.target.id === 'focusPartSelect') { st.settings.focusPart = e.target.value; saveState(); showToast('중점 부위가 변경되었습니다.'); return; }
+  
+  if (e.target.id === 'libCategoryFilter') { ui.libCategory = e.target.value; renderApp(); return; }
+  if (e.target.id === 'libEquipmentFilter') { ui.libEquipment = e.target.value; renderApp(); return; }
+  if (e.target.id === 'libTypeFilter') { ui.libType = e.target.value; renderApp(); return; }
+  if (e.target.id === 'libShowInactiveChk') { ui.libShowInactive = e.target.checked; renderApp(); return; }
   if (e.target.id === 'analysisExSelect') { ui.selectedAnalysisExId = e.target.value; renderApp(); return; }
   const planSelect = e.target.closest('[data-plan-add-dow]');
   if (planSelect) {

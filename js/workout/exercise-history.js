@@ -1,14 +1,36 @@
 import { getState } from '../storage.js';
 import { roundNum } from '../utils.js';
+import { getMergedExerciseLibrary } from './exercise-library.js';
+import { mapMuscleToBodyPart } from './exercise-library-data.js';
 
 export function getAllExerciseCatalog() {
   const st = getState();
   const map = new Map();
+
+  // 1) Templates
   Object.entries(st.templates || {}).forEach(([partId, list]) => {
-    (list || []).forEach(ex => {
-      map.set(ex.id, { ...ex, partId });
-    });
+    (list || []).forEach(ex => map.set(ex.id, { ...ex, partId }));
   });
+
+  // 2) Exercise library (non-cardio)
+  getMergedExerciseLibrary(true).forEach(libEx => {
+    if (libEx.isCardio || libEx.category === 'cardio') return;
+    if (!map.has(libEx.id)) {
+      map.set(libEx.id, {
+        id: libEx.id,
+        name: libEx.name,
+        partId: mapMuscleToBodyPart(libEx.primaryMuscle || libEx.category),
+        isTimed: Boolean(libEx.isTimed),
+        isBodyweight: Boolean(libEx.isBodyweight),
+        repMin: Number(libEx.repMin) || 8,
+        repMax: Number(libEx.repMax) || 12,
+        sets: Number(libEx.defaultSets) || 3,
+        increment: Number(libEx.increment) || 2.5
+      });
+    }
+  });
+
+  // 3) Past logs (preserves deleted exercises)
   Object.values(st.dailyLogs || {}).forEach(log => {
     Object.entries(log.exercises || {}).forEach(([exId, ex]) => {
       if (!map.has(exId)) {
@@ -26,6 +48,7 @@ export function getAllExerciseCatalog() {
       }
     });
   });
+
   return Array.from(map.values());
 }
 
@@ -72,13 +95,5 @@ export function getExerciseStats(exId) {
   const prReps = Math.max(...sessions.map(s => s.maxReps));
   const totalVolume = sessions.reduce((a, s) => a + s.volume, 0);
   const weightDelta = prev ? roundNum(latest.maxWeight - prev.maxWeight) : null;
-  return {
-    count: sessions.length,
-    sessions,
-    latest,
-    prWeight,
-    prReps,
-    totalVolume,
-    weightDelta
-  };
+  return { count: sessions.length, sessions, latest, prWeight, prReps, totalVolume, weightDelta };
 }

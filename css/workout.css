@@ -65,3 +65,21 @@
 .vol-row.focus { border-color: var(--primary); background: rgba(59, 130, 246, 0.12); }
 
 .tpl-ex-row { padding: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; }
+
+.lib-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.lib-row.inactive { opacity: 0.55; }
+.lib-row-main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}

@@ -16,6 +16,7 @@ export const STORAGE_KEY_BACKUP_BEFORE_V5 = 'myWorkoutHelperApp_v2_backup_before
 export const STORAGE_KEY_BACKUP_BEFORE_V6 = 'myWorkoutHelperApp_v2_backup_before_v6';
 export const STORAGE_KEY_BACKUP_BEFORE_V7 = 'myWorkoutHelperApp_v2_backup_before_v7';
 export const STORAGE_KEY_BACKUP_BEFORE_V8 = 'myWorkoutHelperApp_v2_backup_before_v8';
+export const STORAGE_KEY_BACKUP_BEFORE_V9 = 'myWorkoutHelperApp_v2_backup_before_v9';
 export const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
 const DEFAULT_SECONDARY_MAP = {
@@ -254,6 +255,9 @@ function migrateV7ToV8(st, rawBefore) {
   backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V8, rawBefore);
 
   if (!Array.isArray(st.inbodyLogs)) st.inbodyLogs = [];
+  if (!st.exerciseOverrides || typeof st.exerciseOverrides !== 'object') st.exerciseOverrides = {};
+  if (!Array.isArray(st.customExercises)) st.customExercises = [];
+  if (!Array.isArray(st.customRoutines)) st.customRoutines = [];
 
   if (Array.isArray(st.mealPresets)) {
     const defMap = {};
@@ -298,6 +302,37 @@ function migrateV7ToV8(st, rawBefore) {
   return st;
 }
 
+
+// v9 migration: Exercise Library overrides, custom exercises, custom routines, multi cardioLogs
+function migrateV8ToV9(st, rawBefore) {
+  backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V9, rawBefore);
+  if (!st.exerciseOverrides || typeof st.exerciseOverrides !== 'object') st.exerciseOverrides = {};
+  if (!Array.isArray(st.customExercises)) st.customExercises = [];
+  if (!Array.isArray(st.customRoutines)) st.customRoutines = [];
+  if (st.dailyLogs && typeof st.dailyLogs === 'object') {
+    Object.keys(st.dailyLogs).forEach(d => {
+      const l = st.dailyLogs[d];
+      if (!l) return;
+      if (!Array.isArray(l.cardioLogs)) {
+        l.cardioLogs = [];
+        if (l.cardio && l.cardio.done) {
+          l.cardioLogs.push({
+            id: `car_mig_${d}`,
+            exerciseId: 'lib_car_incline_walk',
+            name: '유산소',
+            minutes: Number(l.cardio.minutes) || 20,
+            distance: null, speed: null, incline: null, kcal: null, avgHr: null,
+            memo: l.cardio.memo || '',
+            done: true
+          });
+        }
+      }
+    });
+  }
+  st.version = 9;
+  return st;
+}
+
 export function normalizeState(st, rawBefore) {
   if (!st || typeof st !== 'object') return createInitialState();
   if (!st.templates) st.templates = createDefaultTemplates();
@@ -307,6 +342,9 @@ export function normalizeState(st, rawBefore) {
   if (!st.dailyLogs) st.dailyLogs = {};
   if (!st.bodyLogs || typeof st.bodyLogs !== 'object') st.bodyLogs = {};
   if (!Array.isArray(st.inbodyLogs)) st.inbodyLogs = [];
+  if (!st.exerciseOverrides || typeof st.exerciseOverrides !== 'object') st.exerciseOverrides = {};
+  if (!Array.isArray(st.customExercises)) st.customExercises = [];
+  if (!Array.isArray(st.customRoutines)) st.customRoutines = [];
   if (!st.settings) st.settings = createDefaultSettings();
   if (!st.settings.focusPart) st.settings.focusPart = 'chest';
   if (!st.settings.nutritionTargets) {
@@ -328,6 +366,7 @@ export function normalizeState(st, rawBefore) {
   if ((Number(st.version) || 5) < 6) st = migrateV5ToV6(st, rawBefore);
   if ((Number(st.version) || 6) < 7) st = migrateV6ToV7(st, rawBefore);
   if ((Number(st.version) || 7) < 8) st = migrateV7ToV8(st, rawBefore);
+  if ((Number(st.version) || 8) < 9) st = migrateV8ToV9(st, rawBefore);
 
   st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
   BODY_PARTS.forEach(bp => {

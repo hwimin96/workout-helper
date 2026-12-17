@@ -174,7 +174,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 8,
+    version: 9,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
@@ -184,6 +184,9 @@ export function createInitialState() {
     dailyLogs: {},
     bodyLogs: {},
     inbodyLogs: [],
+    exerciseOverrides: {},
+    customExercises: [],
+    customRoutines: [],
     settings: createDefaultSettings()
   };
 }
@@ -211,5 +214,11 @@ export const ui = {
   calYear: todayObj.getFullYear(),
   calMonth: todayObj.getMonth(),
   calSelectedDate: getTodayStr(),
-  selectedAnalysisExId: ''
+  selectedAnalysisExId: '',
+  libTab: 'all',
+  libSearch: '',
+  libCategory: 'all',
+  libEquipment: 'all',
+  libType: 'all',
+  libShowInactive: false
 };

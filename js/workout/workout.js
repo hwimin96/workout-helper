@@ -15,6 +15,10 @@ import {
 } from './progressive-overload.js';
 import { getAllExerciseCatalog, getExerciseStats } from './exercise-history.js';
 import { getWeeklyMuscleVolume } from './volume-analysis.js';
+import { renderExerciseLibraryView } from './exercise-library.js';
+import { renderRoutinePresetsView } from './routine-presets.js';
+import { renderCardioSection } from './cardio.js';
+
 
 export function getTodayExerciseList(dateStr) {
   const list = [];
@@ -82,12 +86,17 @@ function initExerciseExpandStateForDay(allExercises) {
 
 export function renderRecordWorkoutView() {
   const seg = `
-    <div class="segment-bar">
-      <button type="button" class="segment-btn ${ui.workoutSubView === 'log' ? 'active' : ''}" data-workout-sub="log">오늘 운동 기록</button>
-      <button type="button" class="segment-btn ${ui.workoutSubView === 'analysis' ? 'active' : ''}" data-workout-sub="analysis">종목별 분석 · 볼륨</button>
+    <div class="segment-bar cols-4">
+      <button type="button" class="segment-btn ${ui.workoutSubView === 'log' ? 'active' : ''}" data-workout-sub="log">오늘</button>
+      <button type="button" class="segment-btn ${ui.workoutSubView === 'library' ? 'active' : ''}" data-workout-sub="library">라이브러리</button>
+      <button type="button" class="segment-btn ${ui.workoutSubView === 'routines' ? 'active' : ''}" data-workout-sub="routines">루틴</button>
+      <button type="button" class="segment-btn ${ui.workoutSubView === 'analysis' ? 'active' : ''}" data-workout-sub="analysis">분석</button>
     </div>
   `;
-  return seg + (ui.workoutSubView === 'analysis' ? renderWorkoutAnalysisView() : renderWorkoutLogView());
+  if (ui.workoutSubView === 'library') return seg + renderExerciseLibraryView();
+  if (ui.workoutSubView === 'routines') return seg + renderRoutinePresetsView();
+  if (ui.workoutSubView === 'analysis') return seg + renderWorkoutAnalysisView();
+  return seg + renderWorkoutLogView();
 }
 
 function renderWorkoutAnalysisView() {
@@ -231,7 +240,7 @@ function renderWorkoutLogView() {
     <div class="card">
       <div class="flex-between" style="margin-bottom:8px;">
         ${totalSets > 0 ? `<span id="workoutProgressText" class="pill ${pct === 100 ? 'success' : 'primary'}">${doneSets} / ${totalSets} 세트</span>` : `<span class="dim">활동 기록</span>`}
-        <button type="button" class="btn xs" id="addTodayActivityBtn">+ 활동 추가</button>
+        <div class="flex-row" style="gap:4px;"><button type="button" class="btn xs primary" data-workout-sub="library">+ 라이브러리</button><button type="button" class="btn xs" id="addTodayActivityBtn">+ 부위·활동</button></div>
       </div>
       ${totalSets > 0 ? `<div class="progress-wrap" style="margin-top:0;margin-bottom:${viewTabs.length > 1 ? '10px' : '0'};"><div id="workoutProgressFill" class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div></div>` : ''}
       ${viewTabs.length > 1 ? `
@@ -390,27 +399,7 @@ function renderWorkoutLogView() {
     });
   });
 
-  const cardio = getCardioState(log);
-  html += `
-    <div class="card" style="margin-top:12px;">
-      <div class="card-header">
-        <h3 class="card-title">유산소</h3>
-        ${cardio.done ? `<span class="pill success">완료 · ${cardio.minutes}분</span>` : ''}
-      </div>
-      <form id="cardioForm">
-        <div class="field">
-          <label>시간 (분)</label>
-          <div class="stepper">
-            <button type="button" class="step-btn" data-cardio-adj="-10">−</button>
-            <div class="step-input-wrap"><input type="text" inputmode="numeric" id="cardioMinutesInput" class="step-input" value="${cardio.minutes}" /><span class="step-unit">분</span></div>
-            <button type="button" class="step-btn" data-cardio-adj="10">+</button>
-          </div>
-        </div>
-        <div class="field"><label for="cardioMemoInput">메모</label><input id="cardioMemoInput" class="input" type="text" placeholder="경사·속도·기구 등" value="${escapeHtml(cardio.memo)}" /></div>
-        <button type="submit" class="btn ${cardio.done ? 'success' : 'primary'} block">${cardio.done ? '✓ 완료됨 (수정 저장)' : '완료'}</button>
-      </form>
-    </div>
-  `;
+  html += renderCardioSection(ui.selectedDate);
   return html;
 }
 
