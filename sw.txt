@@ -1,5 +1,0 @@
-my-workout-helper/
-├── index.html
-├── manifest.json
-├── sw.js
-└── icons/            (선택: icon-192.png, icon-512.png — 없어도 동작)
