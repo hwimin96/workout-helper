@@ -268,7 +268,7 @@
 
     .quick-fill-row:active { border-color: var(--primary); }
 
-    /* Feed card (Record > All) */
+    /* Feed card */
     .feed-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -622,7 +622,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin: 10px 2px 8px;
+      margin: 14px 2px 8px;
       font-size: 14px;
       font-weight: 800;
       color: #cbd5e1;
@@ -1228,17 +1228,22 @@
       const STORAGE_KEY_BACKUP_BEFORE_V4 = 'myWorkoutHelperApp_v2_backup_before_v4';
       const STORAGE_KEY_BACKUP_BEFORE_V5 = 'myWorkoutHelperApp_v2_backup_before_v5';
       const STORAGE_KEY_BACKUP_BEFORE_V6 = 'myWorkoutHelperApp_v2_backup_before_v6';
+      const STORAGE_KEY_BACKUP_BEFORE_V7 = 'myWorkoutHelperApp_v2_backup_before_v7';
       const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
       const DAY_NAMES_KR = ['일', '월', '화', '수', '목', '금', '토'];
       const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
+      // Single source of truth for all body parts (A)
       const BODY_PARTS = [
         { id: 'chest', label: '가슴', emoji: '💪' },
         { id: 'back', label: '등', emoji: '🏋️' },
         { id: 'lower', label: '하체', emoji: '🦵' },
         { id: 'shoulders', label: '어깨', emoji: '🦾' },
-        { id: 'abs', label: '복근', emoji: '🔥' }
+        { id: 'abs', label: '복근', emoji: '🔥' },
+        { id: 'biceps', label: '이두', emoji: '🤜' },
+        { id: 'triceps', label: '삼두', emoji: '🤛' },
+        { id: 'bodyweight', label: '맨몸', emoji: '🤸' }
       ];
 
       const MEAL_SLOTS = [
@@ -1284,21 +1289,45 @@
         };
       }
 
+      function createDefaultTricepsTemplate() {
+        return [
+          { id: 'ex_pushdown', name: '케이블 푸시다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 30, countVolume: true },
+          { id: 'ex_oh_tri', name: '오버헤드 트라이셉스 익스텐션', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true },
+          { id: 'ex_lying_tri', name: '라잉 트라이셉스 익스텐션', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true }
+        ];
+      }
+
+      function createDefaultBicepsTemplate() {
+        return [
+          { id: 'ex_curl', name: '덤벨 / 이지바 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 10, countVolume: true },
+          { id: 'ex_inc_curl', name: '인클라인 덤벨 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 8, countVolume: true },
+          { id: 'ex_hammer_curl', name: '해머 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 10, countVolume: true }
+        ];
+      }
+
+      function createDefaultBodyweightTemplate() {
+        return [
+          { id: 'ex_bw_pushup', name: '푸시업', type: 'main', sets: 3, repMin: 12, repMax: 20, increment: 2, restSec: 60, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true },
+          { id: 'ex_bw_pullup', name: '풀업', type: 'main', sets: 3, repMin: 5, repMax: 10, increment: 1, restSec: 120, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true },
+          { id: 'ex_bw_dips', name: '딥스', type: 'main', sets: 3, repMin: 8, repMax: 12, increment: 2, restSec: 90, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true },
+          { id: 'ex_bw_inv_row', name: '인버티드 로우', type: 'acc', sets: 3, repMin: 10, repMax: 15, increment: 2, restSec: 90, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true },
+          { id: 'ex_bw_squat', name: '맨몸 스쿼트', type: 'main', sets: 3, repMin: 20, repMax: 30, increment: 5, restSec: 60, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true }
+        ];
+      }
+
       function createDefaultTemplates() {
         return {
           chest: [
             { id: 'ex_bench', name: '벤치프레스', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 60, countVolume: true },
             { id: 'ex_inc_db', name: '인클라인 덤벨 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true },
             { id: 'ex_dips', name: '딥스 / 체스트 프레스', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 45, countVolume: true },
-            { id: 'ex_fly', name: '케이블 / 펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 40, countVolume: true },
-            { id: 'ex_pushdown', name: '케이블 푸시다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 30, countVolume: false }
+            { id: 'ex_fly', name: '케이블 / 펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 40, countVolume: true }
           ],
           back: [
             { id: 'ex_pulldown', name: '풀업 / 랫풀다운', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 60, countVolume: true },
             { id: 'ex_bb_row', name: '바벨 / 티바 로우', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 55, countVolume: true },
             { id: 'ex_cable_row', name: '시티드 케이블 로우', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 55, countVolume: true },
-            { id: 'ex_arm_pd', name: '암풀다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 30, countVolume: true },
-            { id: 'ex_curl', name: '덤벨 / 이지바 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 10, countVolume: false }
+            { id: 'ex_arm_pd', name: '암풀다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 30, countVolume: true }
           ],
           lower: [
             { id: 'ex_squat', name: '바벨 스쿼트', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 80, countVolume: true },
@@ -1313,23 +1342,28 @@
             { id: 'ex_facepull', name: '페이스풀', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 25, countVolume: true }
           ],
           abs: [
-            { id: 'ex_leg_raise', name: '행잉 레그레이즈', type: 'core', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 60, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true },
+            { id: 'ex_leg_raise', name: '행잉 레그레이즈', type: 'core', sets: 3, repMin: 10, repMax: 12, increment: 2, restSec: 60, isTimed: false, isBodyweight: true, defaultWeight: 0, countVolume: true },
             { id: 'ex_pallof', name: '팔로프 프레스', type: 'core', sets: 3, repMin: 12, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, isBodyweight: false, defaultWeight: 15, countVolume: true }
-          ]
+          ],
+          biceps: createDefaultBicepsTemplate(),
+          triceps: createDefaultTricepsTemplate(),
+          bodyweight: createDefaultBodyweightTemplate()
         };
+      }
+
+      function makePlanPartItem(partId) {
+        const bp = BODY_PARTS.find(p => p.id === partId);
+        return { id: partId, kind: 'part', label: bp ? bp.label : partId, emoji: bp ? bp.emoji : '💪' };
       }
 
       function createDefaultWeekPlan() {
         return {
           days: {
-            1: [{ id: 'lower', kind: 'part', label: '하체', emoji: '🦵' }],
-            2: [{ id: 'back', kind: 'part', label: '등', emoji: '🏋️' }],
+            1: [makePlanPartItem('lower')],
+            2: [makePlanPartItem('back'), makePlanPartItem('biceps')],
             3: [],
-            4: [{ id: 'chest', kind: 'part', label: '가슴', emoji: '💪' }],
-            5: [
-              { id: 'shoulders', kind: 'part', label: '어깨', emoji: '🦾' },
-              { id: 'abs', kind: 'part', label: '복근', emoji: '🔥' }
-            ],
+            4: [makePlanPartItem('chest'), makePlanPartItem('triceps')],
+            5: [makePlanPartItem('shoulders'), makePlanPartItem('abs')],
             6: [],
             0: [{ id: 'futsal', kind: 'activity', label: '풋살', emoji: '⚽' }]
           },
@@ -1356,7 +1390,7 @@
       function createInitialState() {
         const mondayKey = getMondayKey(getTodayStr());
         return {
-          version: 6,
+          version: 7,
           templates: createDefaultTemplates(),
           activityTypes: createDefaultActivityTypes(),
           mealPresets: createDefaultMealPresets(),
@@ -1440,6 +1474,15 @@
         return 'weight';
       }
 
+      function formatSetRecord(ex, s) {
+        if (ex.isTimed) return `${s.reps}초`;
+        if (ex.isBodyweight) {
+          const w = Number(s.weight) || 0;
+          return w > 0 ? `+${w}kg×${s.reps}` : `${s.reps}회`;
+        }
+        return `${s.weight}×${s.reps}`;
+      }
+
       function roundNum(n) {
         return Math.round(n * 100) / 100;
       }
@@ -1463,7 +1506,7 @@
         document.getElementById('modalBackdrop').classList.remove('show');
       }
 
-      /* ============ Storage, Migration (v1->v6) & Normalization ============ */
+      /* ============ Storage, Migration (v1->v7) & Normalization ============ */
       function normalizeExercisesArray(arr, applyExcludedDefaults) {
         if (!Array.isArray(arr)) return [];
         return arr.map(ex => {
@@ -1471,7 +1514,11 @@
           if (copy.countVolume === undefined) {
             copy.countVolume = applyExcludedDefaults ? !EXCLUDED_VOLUME_IDS.has(copy.id) : true;
           }
-          if (copy.isBodyweight === undefined) copy.isBodyweight = false;
+          if (copy.isTimed) {
+            copy.isBodyweight = false;
+          } else if (copy.isBodyweight === undefined) {
+            copy.isBodyweight = false;
+          }
           return copy;
         });
       }
@@ -1569,7 +1616,6 @@
         return st;
       }
 
-      // v6 migration: add meal slot defaults & sleep field support
       function migrateV5ToV6(st, rawBefore) {
         if (rawBefore && !localStorage.getItem(STORAGE_KEY_BACKUP_BEFORE_V6)) {
           try { localStorage.setItem(STORAGE_KEY_BACKUP_BEFORE_V6, rawBefore); } catch (e) {}
@@ -1585,6 +1631,128 @@
           });
         }
         st.version = 6;
+        return st;
+      }
+
+      // v7 migration (D): add biceps/triceps/bodyweight, move ex_pushdown & ex_curl, update ex_leg_raise, update weeklyPlans >= current week
+      function migrateV6ToV7(st, rawBefore) {
+        if (rawBefore && !localStorage.getItem(STORAGE_KEY_BACKUP_BEFORE_V7)) {
+          try { localStorage.setItem(STORAGE_KEY_BACKUP_BEFORE_V7, rawBefore); } catch (e) {}
+        }
+
+        if (!st.templates || typeof st.templates !== 'object') {
+          st.templates = createDefaultTemplates();
+        }
+
+        // 1) Extract ex_pushdown from chest & ex_curl from back (preserving user modifications)
+        let movedPushdown = null;
+        if (Array.isArray(st.templates.chest)) {
+          const idx = st.templates.chest.findIndex(e => e && e.id === 'ex_pushdown');
+          if (idx >= 0) {
+            movedPushdown = { ...st.templates.chest[idx] };
+            if (movedPushdown.countVolume === false) movedPushdown.countVolume = true;
+            st.templates.chest.splice(idx, 1);
+          }
+        }
+
+        let movedCurl = null;
+        if (Array.isArray(st.templates.back)) {
+          const idx = st.templates.back.findIndex(e => e && e.id === 'ex_curl');
+          if (idx >= 0) {
+            movedCurl = { ...st.templates.back[idx] };
+            if (movedCurl.countVolume === false) movedCurl.countVolume = true;
+            st.templates.back.splice(idx, 1);
+          }
+        }
+
+        // 2) Populate triceps, biceps, bodyweight if missing (do NOT overwrite existing)
+        if (!Array.isArray(st.templates.triceps)) {
+          const defTri = createDefaultTricepsTemplate();
+          if (movedPushdown) defTri[0] = movedPushdown;
+          st.templates.triceps = defTri;
+        } else if (movedPushdown && !st.templates.triceps.some(e => e && e.id === 'ex_pushdown')) {
+          st.templates.triceps.unshift(movedPushdown);
+        }
+
+        if (!Array.isArray(st.templates.biceps)) {
+          const defBi = createDefaultBicepsTemplate();
+          if (movedCurl) defBi[0] = movedCurl;
+          st.templates.biceps = defBi;
+        } else if (movedCurl && !st.templates.biceps.some(e => e && e.id === 'ex_curl')) {
+          st.templates.biceps.unshift(movedCurl);
+        }
+
+        if (!Array.isArray(st.templates.bodyweight)) {
+          st.templates.bodyweight = createDefaultBodyweightTemplate();
+        }
+
+        // 3) Update ex_leg_raise -> isBodyweight: true, increment: 2
+        Object.keys(st.templates).forEach(pid => {
+          if (!Array.isArray(st.templates[pid])) return;
+          st.templates[pid] = st.templates[pid].map(ex => {
+            if (ex && ex.id === 'ex_leg_raise') {
+              return { ...ex, isTimed: false, isBodyweight: true, increment: 2, defaultWeight: 0 };
+            }
+            return ex;
+          });
+        });
+
+        // 4) dailyLogs: remap partId for ex_pushdown -> triceps, ex_curl -> biceps
+        if (st.dailyLogs && typeof st.dailyLogs === 'object') {
+          Object.keys(st.dailyLogs).forEach(d => {
+            const exs = st.dailyLogs[d]?.exercises;
+            if (!exs || typeof exs !== 'object') return;
+            if (exs.ex_pushdown) exs.ex_pushdown.partId = 'triceps';
+            if (exs.ex_curl) exs.ex_curl.partId = 'biceps';
+          });
+        }
+
+        // 5) weeklyPlans: remove ex_pushdown/ex_curl from chest/back overrides;
+        //    add triceps on chest days and biceps on back days for current week & future weeks ONLY
+        const currentMonday = getMondayKey(getTodayStr());
+        if (st.weeklyPlans && typeof st.weeklyPlans === 'object') {
+          Object.keys(st.weeklyPlans).forEach(wk => {
+            const wp = st.weeklyPlans[wk];
+            if (!wp) return;
+
+            if (wp.exerciseOverrides) {
+              if (Array.isArray(wp.exerciseOverrides.chest)) {
+                wp.exerciseOverrides.chest = wp.exerciseOverrides.chest.filter(e => e && e.id !== 'ex_pushdown');
+              }
+              if (Array.isArray(wp.exerciseOverrides.back)) {
+                wp.exerciseOverrides.back = wp.exerciseOverrides.back.filter(e => e && e.id !== 'ex_curl');
+              }
+              Object.keys(wp.exerciseOverrides).forEach(pid => {
+                if (!Array.isArray(wp.exerciseOverrides[pid])) return;
+                wp.exerciseOverrides[pid] = wp.exerciseOverrides[pid].map(ex => {
+                  if (ex && ex.id === 'ex_leg_raise') {
+                    return { ...ex, isTimed: false, isBodyweight: true, increment: 2, defaultWeight: 0 };
+                  }
+                  return ex;
+                });
+              });
+            }
+
+            if (wk >= currentMonday && wp.days && typeof wp.days === 'object') {
+              WEEK_ORDER.forEach(dow => {
+                if (!Array.isArray(wp.days[dow])) return;
+                const dayArr = wp.days[dow];
+                const hasChest = dayArr.some(it => it && it.kind === 'part' && it.id === 'chest');
+                const hasTriceps = dayArr.some(it => it && it.kind === 'part' && it.id === 'triceps');
+                if (hasChest && !hasTriceps) {
+                  dayArr.push(makePlanPartItem('triceps'));
+                }
+                const hasBack = dayArr.some(it => it && it.kind === 'part' && it.id === 'back');
+                const hasBiceps = dayArr.some(it => it && it.kind === 'part' && it.id === 'biceps');
+                if (hasBack && !hasBiceps) {
+                  dayArr.push(makePlanPartItem('biceps'));
+                }
+              });
+            }
+          });
+        }
+
+        st.version = 7;
         return st;
       }
 
@@ -1613,9 +1781,17 @@
         if ((Number(st.version) || 3) < 4) st = migrateV3ToV4(st, rawBefore);
         if ((Number(st.version) || 4) < 5) st = migrateV4ToV5(st, rawBefore);
         if ((Number(st.version) || 5) < 6) st = migrateV5ToV6(st, rawBefore);
+        if ((Number(st.version) || 6) < 7) st = migrateV6ToV7(st, rawBefore);
 
         st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
-        Object.keys(st.templates).forEach(pid => { st.templates[pid] = normalizeExercisesArray(st.templates[pid], false); });
+        BODY_PARTS.forEach(bp => {
+          if (!Array.isArray(st.templates[bp.id])) {
+            const defs = createDefaultTemplates();
+            st.templates[bp.id] = defs[bp.id] || [];
+          } else {
+            st.templates[bp.id] = normalizeExercisesArray(st.templates[bp.id], false);
+          }
+        });
         Object.keys(st.weeklyPlans).forEach(wk => {
           if (!st.weeklyPlans[wk].exerciseOverrides) st.weeklyPlans[wk].exerciseOverrides = {};
           if (!Array.isArray(st.weeklyPlans[wk].dismissedWarnings)) st.weeklyPlans[wk].dismissedWarnings = [];
@@ -1708,8 +1884,8 @@
       let activeTab = 'home';          // home | record | plan | settings
       let recordSubTab = 'workout';    // all | workout | diet | sleep | body
       let selectedDate = getTodayStr();
-      let selectedDayItemId = null;
-      let selectedMealSlot = 'dinner'; // breakfast | lunch | dinner | snack
+      let selectedDayViewId = null;    // '_weights' or activity id (E)
+      let selectedMealSlot = 'dinner';
 
       let planSubTab = 'calendar';
       let planWeekMode = getDefaultPlanWeekMode();
@@ -1937,7 +2113,7 @@
         };
       }
 
-      /* ============ Calendar Badge Computation ============ */
+      /* ============ Calendar Badge Computation (A: single 💪 for all weight parts) ============ */
       function getCalendarBadgesForDate(dateStr) {
         const todayStr = getTodayStr();
         const firstDate = getFirstRecordDate();
@@ -1997,7 +2173,7 @@
         return { completedCount, plannedCount };
       }
 
-      /* ============ Nutrition Automation ============ */
+      /* ============ Nutrition Automation (A: lower only -> 'lower', all other parts -> 'upper') ============ */
       function normalizeOverrideType(ov) {
         if (!ov || ov === 'ball' || ov === 'futsal') return null;
         if (ov === 'normal') return 'upper';
@@ -2058,7 +2234,7 @@
         return { type: auto.type, isOverridden: false, reason: auto.reason, target: auto.target, autoReason: auto.reason };
       }
 
-      /* ============ Exercise Set & Overload Selectors ============ */
+      /* ============ Exercise Set & Overload Selectors (C: Bodyweight + added weight) ============ */
       function getLastCompletedSession(exId, beforeDateStr) {
         const dates = Object.keys(state.dailyLogs).filter(d => d < beforeDateStr).sort().reverse();
         for (const d of dates) {
@@ -2090,6 +2266,7 @@
 
       function canExerciseProgress(ex, sets) {
         if ((Number(ex.increment) || 0) <= 0) return false;
+        // C: isBodyweight prioritizes reps-based progression even when added weight is 0
         if (ex.isTimed || ex.isBodyweight) return true;
         return !sets.every(s => (Number(s.weight) || 0) === 0);
       }
@@ -2108,19 +2285,30 @@
           const prevRepMax = Number(prev.exLog.repMax) || Number(ex.repMax);
           const rawAchieved = isSessionOverloadAchieved(prev.exLog.sets, prev.exLog.sets.length, prevRepMax);
           const isAllZeroPrev = prev.doneSets.every(s => (Number(s.weight) || 0) === 0);
-          const baseWeight = (ex.isTimed || ex.isBodyweight) ? 0 : (Number(prev.doneSets[0].weight) || 0);
+          const baseWeight = ex.isTimed ? 0 : (Number(prev.doneSets[0].weight) || 0);
           const baseReps = Number(prev.doneSets[0].reps) || Number(ex.repMin);
 
           if (rawAchieved && inc > 0) {
-            if (ex.isTimed || ex.isBodyweight) {
-              prevAchieved = true; defaultWeight = 0; defaultReps = baseReps + inc;
+            if (ex.isTimed) {
+              prevAchieved = true;
+              defaultWeight = 0;
+              defaultReps = baseReps + inc;
+            } else if (ex.isBodyweight) {
+              // C: keep added weight as-is, increment reps by ex.increment
+              prevAchieved = true;
+              defaultWeight = baseWeight;
+              defaultReps = baseReps + inc;
             } else if (!isAllZeroPrev) {
-              prevAchieved = true; defaultWeight = roundNum(baseWeight + inc); defaultReps = Number(ex.repMin);
+              prevAchieved = true;
+              defaultWeight = roundNum(baseWeight + inc);
+              defaultReps = Number(ex.repMin);
             } else {
-              defaultWeight = 0; defaultReps = baseReps;
+              defaultWeight = 0;
+              defaultReps = baseReps;
             }
           } else {
-            defaultWeight = baseWeight; defaultReps = baseReps;
+            defaultWeight = baseWeight;
+            defaultReps = baseReps;
           }
         }
 
@@ -2129,13 +2317,13 @@
           const prevSet = prev?.doneSets[i] || prev?.doneSets[prev.doneSets.length - 1] || null;
           if (existing && existing[i]) {
             sets.push({
-              weight: (ex.isTimed || ex.isBodyweight) ? 0 : (Number(existing[i].weight) || 0),
+              weight: ex.isTimed ? 0 : (Number(existing[i].weight) || 0),
               reps: Number(existing[i].reps) || 0,
               done: Boolean(existing[i].done),
               prevSet
             });
           } else {
-            const w = (ex.isTimed || ex.isBodyweight) ? 0 : ((!prevAchieved && prevSet) ? Number(prevSet.weight) : defaultWeight);
+            const w = ex.isTimed ? 0 : ((!prevAchieved && prevSet) ? Number(prevSet.weight) : defaultWeight);
             const r = (!prevAchieved && prevSet) ? Number(prevSet.reps) : defaultReps;
             sets.push({ weight: w, reps: r, done: false, prevSet });
           }
@@ -2145,9 +2333,7 @@
 
       function formatPrevSummaryLine(ex, prev) {
         if (!prev || !Array.isArray(prev.doneSets) || prev.doneSets.length === 0) return '첫 기록';
-        if (ex.isTimed) return `지난번 ${prev.doneSets.map(s => `${s.reps}초`).join(' · ')}`;
-        if (ex.isBodyweight) return `지난번 맨몸 ${prev.doneSets.map(s => `${s.reps}회`).join(' · ')}`;
-        return `지난번 ${prev.doneSets.map(s => `${s.weight}×${s.reps}`).join(' · ')}`;
+        return `지난번 ${prev.doneSets.map(s => formatSetRecord(ex, s)).join(' · ')}`;
       }
 
       function getTodayExerciseList(dateStr) {
@@ -2340,7 +2526,7 @@
         }
       }
 
-      /* ============ Granular Workout DOM Updaters ============ */
+      /* ============ Granular Workout DOM Updaters (C & E) ============ */
       function updateWorkoutProgressSummary() {
         const list = getTodayExerciseList(selectedDate);
         let totalSets = 0; let doneSets = 0;
@@ -2396,10 +2582,11 @@
           else pillSlot.innerHTML = '';
         }
 
+        // E: auto-advance across ALL body part cards on the page
         if (autoAdvanceCollapse && allDone) {
           expandedExIds.delete(exId);
           card.classList.add('collapsed');
-          const allCards = Array.from(document.querySelectorAll(`.ex-card[data-part-id="${partId}"]`));
+          const allCards = Array.from(document.querySelectorAll('.ex-card'));
           const curIdx = allCards.indexOf(card);
           const nextIncomplete = allCards.slice(curIdx + 1).find(c => !c.classList.contains('all-done'))
             || allCards.find(c => !c.classList.contains('all-done'));
@@ -2425,11 +2612,17 @@
         updateExerciseCardStatus(exId, partId, false);
       }
 
+      // C: For isBodyweight, added weight step is fixed 2.5kg, reps step is 1
       function stepSetValue(exId, partId, setIdx, field, dir) {
         const ex = getExercisesForPartOnDate(partId, selectedDate).find(e => e.id === exId);
         if (!ex) return;
         const exLog = ensureExerciseLog(selectedDate, ex, partId);
-        const step = field === 'weight' ? (Number(ex.increment) || 2.5) : (ex.isTimed ? (Number(ex.increment) || 5) : 1);
+        let step;
+        if (field === 'weight') {
+          step = ex.isBodyweight ? 2.5 : (Number(ex.increment) || 2.5);
+        } else {
+          step = ex.isTimed ? (Number(ex.increment) || 5) : 1;
+        }
         const next = Math.max(0, roundNum((Number(exLog.sets[setIdx][field]) || 0) + dir * step));
         exLog.sets[setIdx][field] = next;
         saveState(state);
@@ -2500,7 +2693,6 @@
         const curWeight = latestBody ? latestBody.weight : state.settings.currentWeight;
         const weekRatio = getThisWeekCompletionRatio();
 
-        // Circular SVG ring math (r=26, circumference ≈ 163.36)
         const circ = 2 * Math.PI * 26;
         const dashOffset = circ * (1 - kcalPct / 100);
 
@@ -2699,14 +2891,14 @@
         return cards.join('');
       }
 
-      /* ---- Record > Workout (운동 + 빈 날 빠르게 채우기) ---- */
-      function initExerciseExpandState(partId, exList) {
-        const ctxKey = `${selectedDate}:${partId}`;
+      /* ---- Record > Workout (E: multi-part continuous sections + single warmup + activity sub-tabs) ---- */
+      function initExerciseExpandStateForDay(allExercises) {
+        const ctxKey = `${selectedDate}:_weights`;
         if (exExpandContext === ctxKey) return;
         exExpandContext = ctxKey;
         expandedExIds = new Set();
-        for (const ex of exList) {
-          const disp = getDisplaySetsForExercise(ex, partId, selectedDate);
+        for (const { part, ex } of allExercises) {
+          const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
           const allDone = disp.sets.filter(s => s.done).length === disp.targetCount && disp.targetCount > 0;
           if (!allDone) { expandedExIds.add(ex.id); break; }
         }
@@ -2718,15 +2910,10 @@
         const lower70 = isLowerVol70ForDate(selectedDate);
         const log = state.dailyLogs[selectedDate] || null;
 
-        if (effItems.length > 0) {
-          if (!selectedDayItemId || !effItems.some(it => it.id === selectedDayItemId)) {
-            selectedDayItemId = effItems[0].id;
-          }
-        } else {
-          selectedDayItemId = null;
-        }
+        const parts = effItems.filter(it => it.kind === 'part');
+        const activities = effItems.filter(it => it.kind === 'activity');
 
-        // Empty / Rest Day: Reference-inspired Hero + Quick Fill
+        // Empty / Rest Day
         if (effItems.length === 0) {
           const lastW = getLastCompletedWorkoutDay(selectedDate);
           const recDone = Boolean(log?.recoveryDone);
@@ -2787,6 +2974,22 @@
           `;
         }
 
+        // E: Build view tabs: 1 combined weight tab ('_weights') if parts exist + separate activity tabs
+        const viewTabs = [];
+        if (parts.length > 0) {
+          viewTabs.push({
+            id: '_weights',
+            label: parts.map(p => `${p.emoji} ${p.label}`).join(' + ')
+          });
+        }
+        activities.forEach(a => {
+          viewTabs.push({ id: a.id, label: `${a.emoji} ${a.label}` });
+        });
+
+        if (!selectedDayViewId || !viewTabs.some(t => t.id === selectedDayViewId)) {
+          selectedDayViewId = viewTabs[0].id;
+        }
+
         const allExercises = getTodayExerciseList(selectedDate);
         let totalSets = 0; let doneSets = 0;
         allExercises.forEach(({ part, ex }) => {
@@ -2803,24 +3006,25 @@
               <button type="button" class="btn xs" id="addTodayActivityBtn">+ 활동 추가</button>
             </div>
             ${totalSets > 0 ? `
-              <div class="progress-wrap" style="margin-top:0; margin-bottom:10px;">
+              <div class="progress-wrap" style="margin-top:0; margin-bottom:${viewTabs.length > 1 ? '10px' : '0'};">
                 <div id="workoutProgressFill" class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div>
               </div>
             ` : ''}
-            <div class="sub-tabs" style="margin-bottom:0; padding-bottom:2px;">
-              ${effItems.map(it => `
-                <button type="button" class="sub-tab ${selectedDayItemId === it.id ? 'active' : ''}" data-day-item="${escapeHtml(it.id)}">
-                  <span>${escapeHtml(it.emoji)}</span>
-                  <span>${escapeHtml(it.label)}</span>
-                </button>
-              `).join('')}
-            </div>
+            ${viewTabs.length > 1 ? `
+              <div class="sub-tabs" style="margin-bottom:0; padding-bottom:2px;">
+                ${viewTabs.map(t => `
+                  <button type="button" class="sub-tab ${selectedDayViewId === t.id ? 'active' : ''}" data-day-view="${escapeHtml(t.id)}">
+                    <span>${escapeHtml(t.label)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
         `;
 
-        const currentItem = effItems.find(it => it.id === selectedDayItemId) || effItems[0];
-
-        if (currentItem.kind === 'activity') {
+        // If viewing an activity tab
+        if (selectedDayViewId !== '_weights') {
+          const currentItem = activities.find(a => a.id === selectedDayViewId) || activities[0];
           const actLog = log?.activityLogs?.[currentItem.id] || { duration: currentItem.id === 'futsal' ? 120 : 60, rpe: 7, memo: '', done: false };
           const loadText = currentItem.legLoad === 'high' ? '하체 부담 높음' : (currentItem.legLoad === 'mid' ? '하체 부담 보통' : '하체 부담 낮음');
 
@@ -2867,12 +3071,9 @@
           return html;
         }
 
-        const part = currentItem;
-        const exList = getExercisesForPartOnDate(part.id, selectedDate);
-        const isOverriddenWeek = Boolean(getWeekPlanReadOnly(mondayKey).exerciseOverrides?.[part.id]);
+        // E: Viewing weights -> single warmup card at top, then all body parts sequentially
         const checks = log?.warmupChecks || [];
-
-        initExerciseExpandState(part.id, exList);
+        initExerciseExpandStateForDay(allExercises);
 
         html += `
           <div class="warmup-card ${warmupExpanded ? '' : 'collapsed'}" id="warmupCard">
@@ -2892,107 +3093,113 @@
               }).join('')}
             </div>
           </div>
-
-          <div class="part-banner">
-            <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
-              <span>${escapeHtml(part.emoji)} ${escapeHtml(part.label)} (${exList.length}종목) ${isOverriddenWeek ? '· 이번주 커스텀' : ''}</span>
-              ${(part.id === 'lower' && lower70) ? `<span class="pill warn">볼륨 70%</span>` : ''}
-            </div>
-            <div class="flex-row">
-              <button type="button" class="btn xs" data-add-ex-part="${escapeHtml(part.id)}">+ 종목</button>
-              ${part.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(part.id)}">제거</button>` : ''}
-            </div>
-          </div>
         `;
 
-        if (exList.length === 0) {
+        parts.forEach(part => {
+          const exList = getExercisesForPartOnDate(part.id, selectedDate);
+          const isOverriddenWeek = Boolean(getWeekPlanReadOnly(mondayKey).exerciseOverrides?.[part.id]);
+
           html += `
-            <div class="card" style="text-align:center;">
-              <p class="muted" style="margin:0 0 10px;">등록된 종목이 없습니다.</p>
-              <button type="button" class="btn sm primary" data-add-ex-part="${escapeHtml(part.id)}">+ 종목 추가</button>
+            <div class="part-banner">
+              <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
+                <span>${escapeHtml(part.emoji)} ${escapeHtml(part.label)} (${exList.length}종목) ${isOverriddenWeek ? '· 이번주 커스텀' : ''}</span>
+                ${(part.id === 'lower' && lower70) ? `<span class="pill warn">볼륨 70%</span>` : ''}
+              </div>
+              <div class="flex-row">
+                <button type="button" class="btn xs" data-add-ex-part="${escapeHtml(part.id)}">+ 종목</button>
+                ${part.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(part.id)}">제거</button>` : ''}
+              </div>
             </div>
           `;
-        }
 
-        exList.forEach((ex, exIdx) => {
-          const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
-          const doneCount = disp.sets.filter(s => s.done).length;
-          const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
-          const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax) && canExerciseProgress(ex, disp.sets);
+          if (exList.length === 0) {
+            html += `
+              <div class="card" style="text-align:center;">
+                <p class="muted" style="margin:0 0 10px;">등록된 종목이 없습니다.</p>
+                <button type="button" class="btn sm primary" data-add-ex-part="${escapeHtml(part.id)}">+ 종목 추가</button>
+              </div>
+            `;
+          }
 
-          const typeBadge = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
-          const repRangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
-          const unitText = getOverloadUnitText(ex);
-          const isExpanded = expandedExIds.has(ex.id);
-          const collapsedSummary = allDone ? `${doneCount}/${disp.targetCount} · ✓` : `${disp.targetCount}×${repRangeText}`;
-          const prevLine = formatPrevSummaryLine(ex, disp.prev);
-          const hideWeight = Boolean(ex.isTimed || ex.isBodyweight);
+          exList.forEach((ex, exIdx) => {
+            const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
+            const doneCount = disp.sets.filter(s => s.done).length;
+            const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
+            const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax) && canExerciseProgress(ex, disp.sets);
 
-          let overloadPillHtml = '';
-          if (achievedNow) overloadPillHtml = `<span class="pill success">↑ ${escapeHtml(unitText)} 달성</span>`;
-          else if (disp.prevAchieved) overloadPillHtml = `<span class="pill warn">↑ ${escapeHtml(unitText)} 도전</span>`;
+            const typeBadge = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
+            const repRangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
+            const unitText = getOverloadUnitText(ex);
+            const isExpanded = expandedExIds.has(ex.id);
+            const collapsedSummary = allDone ? `${doneCount}/${disp.targetCount} · ✓` : `${disp.targetCount}×${repRangeText}`;
+            const prevLine = formatPrevSummaryLine(ex, disp.prev);
 
-          html += `
-            <div class="ex-card ${allDone ? 'all-done' : ''} ${isExpanded ? '' : 'collapsed'}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}">
-              <div class="ex-header-tap" data-ex-toggle="${escapeHtml(ex.id)}">
-                <div style="min-width:0; flex:1;">
-                  <div class="ex-title-line">
-                    <span class="ex-name">${escapeHtml(ex.name)}</span>
-                    ${ex.isBodyweight ? `<span class="pill">맨몸</span>` : ''}
-                    <span data-overload-pill>${overloadPillHtml}</span>
+            let overloadPillHtml = '';
+            if (achievedNow) overloadPillHtml = `<span class="pill success">↑ ${escapeHtml(unitText)} 달성</span>`;
+            else if (disp.prevAchieved) overloadPillHtml = `<span class="pill warn">↑ ${escapeHtml(unitText)} 도전</span>`;
+
+            html += `
+              <div class="ex-card ${allDone ? 'all-done' : ''} ${isExpanded ? '' : 'collapsed'}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}">
+                <div class="ex-header-tap" data-ex-toggle="${escapeHtml(ex.id)}">
+                  <div style="min-width:0; flex:1;">
+                    <div class="ex-title-line">
+                      <span class="ex-name">${escapeHtml(ex.name)}</span>
+                      ${ex.isBodyweight ? `<span class="pill">맨몸</span>` : ''}
+                      <span data-overload-pill>${overloadPillHtml}</span>
+                    </div>
+                  </div>
+                  <span class="ex-collapsed-summary" data-collapsed-summary>${escapeHtml(collapsedSummary)}</span>
+                  <div class="ex-expanded-head-right flex-row" style="gap:4px;">
+                    <button type="button" class="btn xs" data-edit-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">수정</button>
+                    <button type="button" class="btn xs danger" data-del-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">삭제</button>
+                    <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
                   </div>
                 </div>
-                <span class="ex-collapsed-summary" data-collapsed-summary>${escapeHtml(collapsedSummary)}</span>
-                <div class="ex-expanded-head-right flex-row" style="gap:4px;">
-                  <button type="button" class="btn xs" data-edit-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">수정</button>
-                  <button type="button" class="btn xs danger" data-del-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">삭제</button>
-                  <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
-                </div>
-              </div>
 
-              <div class="ex-body">
-                <div class="ex-meta">
-                  <span>${typeBadge}</span>
-                  ${ex.isBodyweight ? `<span>· 맨몸</span>` : ''}
-                  <span>· ${disp.targetCount}세트 × ${repRangeText}</span>
-                  <span>· 휴식 ${ex.restSec}초</span>
-                </div>
-                <div class="ex-prev-line">${escapeHtml(prevLine)}</div>
-                <div>
-                  ${disp.sets.map((s, idx) => `
-                    <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
-                      <div class="set-controls">
-                        ${!hideWeight ? `
-                          <div class="stepper">
-                            <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1" aria-label="무게 감소">−</button>
-                            <div class="step-input-wrap">
-                              <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" aria-label="무게" />
-                              <span class="step-unit">kg</span>
+                <div class="ex-body">
+                  <div class="ex-meta">
+                    <span>${typeBadge}</span>
+                    ${ex.isBodyweight ? `<span>· 맨몸</span>` : ''}
+                    <span>· ${disp.targetCount}세트 × ${repRangeText}</span>
+                    <span>· 휴식 ${ex.restSec}초</span>
+                  </div>
+                  <div class="ex-prev-line">${escapeHtml(prevLine)}</div>
+                  <div>
+                    ${disp.sets.map((s, idx) => `
+                      <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
+                        <div class="set-controls">
+                          ${!ex.isTimed ? `
+                            <div class="stepper">
+                              <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1" aria-label="무게 감소">−</button>
+                              <div class="step-input-wrap">
+                                <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" aria-label="${ex.isBodyweight ? '추가중량' : '무게'}" />
+                                <span class="step-unit">${ex.isBodyweight ? '+kg' : 'kg'}</span>
+                              </div>
+                              <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1" aria-label="무게 증가">+</button>
                             </div>
-                            <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1" aria-label="무게 증가">+</button>
+                          ` : ''}
+                          <div class="stepper">
+                            <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1" aria-label="횟수 감소">−</button>
+                            <div class="step-input-wrap">
+                              <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" aria-label="${ex.isTimed ? '초' : '횟수'}" />
+                              <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
+                            </div>
+                            <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1" aria-label="횟수 증가">+</button>
                           </div>
-                        ` : ''}
-                        <div class="stepper">
-                          <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1" aria-label="횟수 감소">−</button>
-                          <div class="step-input-wrap">
-                            <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" aria-label="${ex.isTimed ? '초' : '횟수'}" />
-                            <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
-                          </div>
-                          <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1" aria-label="횟수 증가">+</button>
+                          <button type="button" class="done-btn" data-done-btn aria-label="세트 완료">${s.done ? '✓' : (idx + 1)}</button>
                         </div>
-                        <button type="button" class="done-btn" data-done-btn aria-label="세트 완료">${s.done ? '✓' : (idx + 1)}</button>
                       </div>
-                    </div>
-                  `).join('')}
+                    `).join('')}
+                  </div>
                 </div>
               </div>
-            </div>
-          `;
+            `;
+          });
         });
 
         const cardio = getCardioState(log);
         html += `
-          <div class="card">
+          <div class="card" style="margin-top:12px;">
             <div class="card-header">
               <h3 class="card-title">유산소</h3>
               ${cardio.done ? `<span class="pill success">완료 · ${cardio.minutes}분</span>` : ''}
@@ -3039,7 +3246,6 @@
 
         const slotObj = MEAL_SLOTS.find(s => s.id === selectedMealSlot) || MEAL_SLOTS[0];
 
-        // Completed meal slot summaries
         const slotSummaries = MEAL_SLOTS.map(s => {
           const list = allMeals.filter(m => (m.slot || 'snack') === s.id);
           if (list.length === 0) return '';
@@ -3134,7 +3340,6 @@
         const sleep = log?.sleep || { hours: 7.5, quality: 'good', memo: '' };
         const hasSaved = Boolean(log?.sleep && Number(log.sleep.hours) > 0);
 
-        // Last 7 days average sleep
         const todayStr = getTodayStr();
         let sumH = 0, cntH = 0;
         for (let i = 0; i < 7; i++) {
@@ -3384,13 +3589,14 @@
         const recordedExercises = log?.exercises ? Object.entries(log.exercises) : [];
         const usePastRecordedMode = isPastDate && recordedExercises.length > 0;
 
+        // C: Total volume = sum(weight * reps) for non-timed exercises (bodyweight with +0kg = 0 automatically)
         let totalVol = 0, totalDoneSets = 0;
         const achievedNames = [];
         Object.values(log?.exercises || {}).forEach(ex => {
           const sets = ex.sets || [];
           const dSets = sets.filter(st => st && st.done);
           totalDoneSets += dSets.length;
-          if (!ex.isTimed && !ex.isBodyweight) dSets.forEach(st => { totalVol += (Number(st.weight) || 0) * (Number(st.reps) || 0); });
+          if (!ex.isTimed) dSets.forEach(st => { totalVol += (Number(st.weight) || 0) * (Number(st.reps) || 0); });
           if (isSessionOverloadAchieved(sets, sets.length, ex.repMax) && canExerciseProgress(ex, sets)) achievedNames.push(ex.name);
         });
 
@@ -3431,9 +3637,9 @@
                 const sets = ex.sets || [];
                 partTotal += sets.length;
                 let exVol = 0;
-                sets.forEach(s => { if (s && s.done) { partDone += 1; if (!ex.isTimed && !ex.isBodyweight) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0); } });
+                sets.forEach(s => { if (s && s.done) { partDone += 1; if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0); } });
                 partVol += exVol;
-                const exVolLabel = ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : `${Math.round(exVol).toLocaleString()}kg`);
+                const exVolLabel = ex.isTimed ? '시간형' : (ex.isBodyweight && exVol === 0 ? '맨몸' : `${Math.round(exVol).toLocaleString()}kg`);
                 return `
                   <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
                     <div class="flex-between" style="margin-bottom:6px;">
@@ -3443,7 +3649,7 @@
                     <div class="flex-row flex-wrap" style="gap:5px;">
                       ${sets.map((s, idx) => `
                         <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(exId)}" data-part-id="${escapeHtml(pKey)}" data-set-idx="${idx}" data-from-log="1">
-                          <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : (ex.isBodyweight ? `${s.reps}회` : `${s.weight}×${s.reps}`)}</span>
+                          <span>${idx + 1}세트 ${escapeHtml(formatSetRecord(ex, s))}</span>
                           <span>${s.done ? '✓' : '○'}</span>
                         </button>
                       `).join('')}
@@ -3469,9 +3675,9 @@
                 const disp = getDisplaySetsForExercise(ex, part.id, calSelectedDate);
                 partTotalSets += disp.targetCount;
                 let exVol = 0;
-                disp.sets.forEach(s => { if (s.done) { partDoneSets += 1; if (!ex.isTimed && !ex.isBodyweight) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0); } });
+                disp.sets.forEach(s => { if (s.done) { partDoneSets += 1; if (!ex.isTimed) exVol += (Number(s.weight) || 0) * (Number(s.reps) || 0); } });
                 partVol += exVol;
-                const exVolLabel = ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : `${Math.round(exVol).toLocaleString()}kg`);
+                const exVolLabel = ex.isTimed ? '시간형' : (ex.isBodyweight && exVol === 0 ? '맨몸' : `${Math.round(exVol).toLocaleString()}kg`);
                 return `
                   <div style="margin-bottom:8px; padding:8px; border-radius:9px; background:var(--surface);">
                     <div class="flex-between" style="margin-bottom:6px;">
@@ -3481,7 +3687,7 @@
                     <div class="flex-row flex-wrap" style="gap:5px;">
                       ${disp.sets.map((s, idx) => `
                         <button type="button" class="cal-set-chip ${s.done ? 'done' : ''}" data-cal-toggle-set="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
-                          <span>${idx + 1}세트 ${ex.isTimed ? `${s.reps}초` : (ex.isBodyweight ? `${s.reps}회` : `${s.weight}×${s.reps}`)}</span>
+                          <span>${idx + 1}세트 ${escapeHtml(formatSetRecord(ex, s))}</span>
                           <span>${s.done ? '✓' : '○'}</span>
                         </button>
                       `).join('')}
@@ -3554,6 +3760,7 @@
         `;
       }
 
+      // A: Dynamically build plannedSets and lastWeekDoneSets from BODY_PARTS
       function analyzeWeekPlan(mondayKey, plan) {
         const prevMondayKey = addDays(mondayKey, -7);
         const nextMondayKey = addDays(mondayKey, 7);
@@ -3562,11 +3769,14 @@
         const dismissed = new Set(Array.isArray(plan.dismissedWarnings) ? plan.dismissedWarnings : []);
 
         const exMetaMap = {};
+        const plannedSets = {};
+        const lastWeekDoneSets = {};
         BODY_PARTS.forEach(bp => {
+          plannedSets[bp.id] = 0;
+          lastWeekDoneSets[bp.id] = 0;
           (state.templates[bp.id] || []).forEach(ex => { exMetaMap[ex.id] = { partId: bp.id, countVolume: ex.countVolume !== false }; });
         });
 
-        const plannedSets = { chest: 0, back: 0, lower: 0, shoulders: 0, abs: 0 };
         WEEK_ORDER.forEach(dow => {
           (plan.days[dow] || []).map(enrichItem).forEach(it => {
             if (it.kind === 'part' && plannedSets[it.id] !== undefined) {
@@ -3580,7 +3790,6 @@
           });
         });
 
-        const lastWeekDoneSets = { chest: 0, back: 0, lower: 0, shoulders: 0, abs: 0 };
         prevWeekDates.forEach(wd => {
           const l = state.dailyLogs[wd.dateStr];
           if (!l || !l.exercises) return;
@@ -3646,7 +3855,10 @@
         const weekDates = getWeekDatesFromMonday(targetMondayKey);
         const analysis = analyzeWeekPlan(targetMondayKey, plan);
         const focusPart = state.settings.focusPart || 'chest';
-        const orderedParts = [...BODY_PARTS.filter(p => p.id === focusPart), ...BODY_PARTS.filter(p => p.id !== focusPart)];
+
+        // A: Show only focusPart + parts with plannedSets > 0 or lastWeekDoneSets > 0
+        const visibleParts = [...BODY_PARTS.filter(p => p.id === focusPart), ...BODY_PARTS.filter(p => p.id !== focusPart)]
+          .filter(bp => bp.id === focusPart || analysis.plannedSets[bp.id] > 0 || analysis.lastWeekDoneSets[bp.id] > 0);
 
         const warningItems = [];
         if (analysis.focusDropped) {
@@ -3749,8 +3961,8 @@
           </div>
 
           <div class="card">
-            <div class="card-header"><h3 class="card-title">부위별 세트 수 비교</h3><span class="dim">계획 vs 지난주</span></div>
-            ${orderedParts.map(bp => {
+            <div class="card-header"><h3 class="card-title">부위별 주간 세트 수</h3><span class="dim">계획 vs 지난주</span></div>
+            ${visibleParts.map(bp => {
               const isFocus = bp.id === focusPart;
               const pSets = analysis.plannedSets[bp.id];
               const lSets = analysis.lastWeekDoneSets[bp.id];
@@ -4070,13 +4282,16 @@
             const log = ensureDailyLog(targetDate);
             const eff = getEffectiveItemsForDate(targetDate);
             if (eff.some(it => it.id === id)) {
-              if (targetDate === selectedDate) selectedDayItemId = id;
+              if (targetDate === selectedDate) selectedDayViewId = kind === 'part' ? '_weights' : id;
               closeModal(); renderApp(); showToast('이미 해당 날짜에 있는 항목입니다.'); return;
             }
             const newItem = enrichItem({ id, kind });
             log.extraItems.push(newItem);
             syncLogItemsSnapshot(log, targetDate, true);
-            if (targetDate === selectedDate) { selectedDayItemId = newItem.id; exExpandContext = ''; }
+            if (targetDate === selectedDate) {
+              selectedDayViewId = kind === 'part' ? '_weights' : newItem.id;
+              exExpandContext = '';
+            }
             saveState(state); closeModal(); renderApp(); showToast(`${newItem.emoji} ${newItem.label} 추가됨`);
           };
         });
@@ -4206,16 +4421,18 @@
         };
       }
 
+      // C: 3 record modes: '무게 × 횟수' / '시간형(초)' / '맨몸(횟수 + 추가중량)'
       function openExerciseModal(partId, editIdx, defaultScope, customMondayKey, onDone) {
         const mondayKey = customMondayKey || getMondayKey(selectedDate);
         const list = defaultScope === 'week' ? getExercisesForPart(partId, mondayKey) : (state.templates[partId] || []);
         const isEdit = editIdx !== null && editIdx !== undefined;
         const ex = isEdit ? list[editIdx] : {
           id: `ex_${Date.now()}_${Math.floor(Math.random() * 1000)}`, name: '', type: 'acc',
-          sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true
+          sets: 3, repMin: 10, repMax: 12, increment: partId === 'bodyweight' ? 2 : 2.5, restSec: 90,
+          isTimed: false, isBodyweight: partId === 'bodyweight', defaultWeight: partId === 'bodyweight' ? 0 : 20, countVolume: true
         };
         const initMode = getRecordMode(ex);
-        const incLabelForMode = (m) => m === 'timed' ? '증량 단위 (초)' : (m === 'bodyweight' ? '증량 단위 (회, 0이면 유지)' : '증량 단위 (kg)');
+        const incLabelForMode = (m) => m === 'timed' ? '증량 단위 (초)' : (m === 'bodyweight' ? '증량 단위 (회)' : '증량 단위 (kg)');
 
         openModal(`
           <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '종목 수정' : '새 종목 추가'}</h3>
@@ -4239,8 +4456,8 @@
                 <label>기록 방식</label>
                 <select id="mExMode" class="select">
                   <option value="weight" ${initMode === 'weight' ? 'selected' : ''}>무게 × 횟수</option>
-                  <option value="bodyweight" ${initMode === 'bodyweight' ? 'selected' : ''}>맨몸 (횟수)</option>
-                  <option value="timed" ${initMode === 'timed' ? 'selected' : ''}>시간형 (초)</option>
+                  <option value="timed" ${initMode === 'timed' ? 'selected' : ''}>시간형(초)</option>
+                  <option value="bodyweight" ${initMode === 'bodyweight' ? 'selected' : ''}>맨몸(횟수 + 추가중량)</option>
                 </select>
               </div>
             </div>
@@ -4267,7 +4484,7 @@
         modeSel.addEventListener('change', () => {
           const m = modeSel.value;
           incLabel.textContent = incLabelForMode(m);
-          incInput.value = m === 'timed' ? '5' : (m === 'bodyweight' ? '1' : '2.5');
+          incInput.value = m === 'timed' ? '5' : (m === 'bodyweight' ? '2' : '2.5');
         });
         document.getElementById('modalCancelBtn').onclick = () => { if (onDone) onDone(); else closeModal(); };
         document.getElementById('tplExModalForm').onsubmit = (e) => {
@@ -4277,14 +4494,14 @@
           const scope = document.querySelector('input[name="exScope"]:checked')?.value || 'template';
           const mode = modeSel.value;
           const isTimed = mode === 'timed';
-          const isBodyweight = mode === 'bodyweight';
+          const isBodyweight = !isTimed && mode === 'bodyweight';
           const rawInc = parseFloat(incInput.value);
           const updated = {
             id: ex.id, name, type: document.getElementById('mExType').value, isTimed, isBodyweight,
             sets: Math.max(1, parseInt(document.getElementById('mExSets').value, 10) || 3),
             repMin: Math.max(1, parseInt(document.getElementById('mExMin').value, 10) || 8),
             repMax: Math.max(1, parseInt(document.getElementById('mExMax').value, 10) || 12),
-            increment: isNaN(rawInc) ? (isTimed ? 5 : (isBodyweight ? 1 : 2.5)) : Math.max(0, rawInc),
+            increment: isNaN(rawInc) ? (isTimed ? 5 : (isBodyweight ? 2 : 2.5)) : Math.max(0, rawInc),
             restSec: Math.max(15, parseInt(document.getElementById('mExRest').value, 10) || 90),
             defaultWeight: (isTimed || isBodyweight) ? 0 : (ex.defaultWeight || 20),
             countVolume: document.getElementById('mExCountVol').checked
@@ -4365,8 +4582,9 @@
           Object.values(l.exercises || {}).forEach(ex => {
             const done = (ex.sets || []).filter(s => s.done);
             if (done.length === 0) return;
-            const maxW = ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : Math.max(...done.map(s => Number(s.weight) || 0)));
-            const vol = (ex.isTimed || ex.isBodyweight) ? 0 : done.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+            const maxWVal = Math.max(...done.map(s => Number(s.weight) || 0));
+            const maxW = ex.isTimed ? '시간형' : (ex.isBodyweight ? (maxWVal > 0 ? `+${maxWVal}kg` : '맨몸') : maxWVal);
+            const vol = ex.isTimed ? 0 : done.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
             rows.push([d, dow, itemsStr, ex.name, done.length, maxW, Math.round(vol), kcal, prot, water, slp, wt]);
             pushed = true;
           });
@@ -4445,11 +4663,10 @@
       /* ============ Event Listeners ============ */
       const appMain = document.getElementById('appMain');
 
-      // Header Today button
       document.querySelector('.app-header').addEventListener('click', (e) => {
         if (e.target.closest('#headerGoTodayBtn')) {
           selectedDate = getTodayStr();
-          selectedDayItemId = null;
+          selectedDayViewId = null;
           exExpandContext = '';
           renderApp();
         }
@@ -4514,7 +4731,6 @@
       });
 
       appMain.addEventListener('click', (e) => {
-        // Home 2x2 tiles -> open Record tab subview
         const openRecTile = e.target.closest('[data-open-record]');
         if (openRecTile) {
           recordSubTab = openRecTile.dataset.openRecord;
@@ -4524,38 +4740,29 @@
           return;
         }
 
-        // Record sub-tab pills
         const recSubBtn = e.target.closest('[data-record-sub]');
-        if (recSubBtn) {
-          recordSubTab = recSubBtn.dataset.recordSub;
-          renderApp();
-          return;
-        }
+        if (recSubBtn) { recordSubTab = recSubBtn.dataset.recordSub; renderApp(); return; }
 
-        // Feed card open
         const feedOpenBtn = e.target.closest('[data-feed-open]');
         if (feedOpenBtn) {
           selectedDate = feedOpenBtn.dataset.feedOpen;
-          selectedDayItemId = null;
+          selectedDayViewId = null;
           exExpandContext = '';
           recordSubTab = 'workout';
           renderApp();
           return;
         }
 
-        // Quick fill: copy last workout day parts
         const quickCopyBtn = e.target.closest('#quickCopyLastWorkoutBtn');
         if (quickCopyBtn) {
           const partIds = quickCopyBtn.dataset.parts.split(',').filter(Boolean);
           if (partIds.length > 0) {
             const log = ensureDailyLog(selectedDate);
             partIds.forEach(pid => {
-              if (!log.extraItems.some(it => it.id === pid)) {
-                log.extraItems.push(enrichItem({ id: pid, kind: 'part' }));
-              }
+              if (!log.extraItems.some(it => it.id === pid)) log.extraItems.push(enrichItem({ id: pid, kind: 'part' }));
             });
             syncLogItemsSnapshot(log, selectedDate, true);
-            selectedDayItemId = partIds[0];
+            selectedDayViewId = '_weights';
             exExpandContext = '';
             saveState(state);
             renderApp();
@@ -4564,20 +4771,8 @@
           return;
         }
 
-        if (e.target.closest('#quickGoPlanBtn')) {
-          planSubTab = 'weekly';
-          activeTab = 'plan';
-          renderApp();
-          return;
-        }
-
-        if (e.target.closest('#goNextWeekPlanBtn')) {
-          planSubTab = 'weekly';
-          planWeekMode = 'next';
-          activeTab = 'plan';
-          renderApp();
-          return;
-        }
+        if (e.target.closest('#quickGoPlanBtn')) { planSubTab = 'weekly'; activeTab = 'plan'; renderApp(); return; }
+        if (e.target.closest('#goNextWeekPlanBtn')) { planSubTab = 'weekly'; planWeekMode = 'next'; activeTab = 'plan'; renderApp(); return; }
 
         const planSubBtn = e.target.closest('[data-plan-sub]');
         if (planSubBtn) { planSubTab = planSubBtn.dataset.planSub; renderApp(); return; }
@@ -4585,14 +4780,14 @@
         const dayBtn = e.target.closest('.day-btn[data-date]');
         if (dayBtn) {
           selectedDate = dayBtn.dataset.date;
-          selectedDayItemId = null;
+          selectedDayViewId = null;
           exExpandContext = '';
           renderApp();
           return;
         }
 
-        const dayItemBtn = e.target.closest('[data-day-item]');
-        if (dayItemBtn) { selectedDayItemId = dayItemBtn.dataset.dayItem; exExpandContext = ''; renderApp(); return; }
+        const dayViewBtn = e.target.closest('[data-day-view]');
+        if (dayViewBtn) { selectedDayViewId = dayViewBtn.dataset.dayView; renderApp(); return; }
 
         if (e.target.closest('#addTodayActivityBtn')) { openAddActivityModalForDate(selectedDate); return; }
 
@@ -4602,7 +4797,7 @@
           if (log && Array.isArray(log.extraItems)) {
             log.extraItems = log.extraItems.filter(it => it.id !== rmExtraBtn.dataset.removeExtra);
             syncLogItemsSnapshot(log, selectedDate, true);
-            selectedDayItemId = null; exExpandContext = '';
+            selectedDayViewId = null; exExpandContext = '';
             saveState(state); renderApp(); showToast('추가된 활동이 제거되었습니다.');
           }
           return;
@@ -4702,7 +4897,6 @@
           return;
         }
 
-        // Meal slot switcher
         const mealSlotBtn = e.target.closest('[data-meal-slot]');
         if (mealSlotBtn) { selectedMealSlot = mealSlotBtn.dataset.mealSlot; renderApp(); return; }
 
@@ -4752,7 +4946,7 @@
         if (calCell) { calSelectedDate = calCell.dataset.calDate; renderApp(); return; }
         if (e.target.closest('#calAddActivityBtn')) { openAddActivityModalForDate(calSelectedDate); return; }
         if (e.target.closest('#calOpenWorkoutBtn')) {
-          selectedDate = calSelectedDate; selectedDayItemId = null; exExpandContext = '';
+          selectedDate = calSelectedDate; selectedDayViewId = null; exExpandContext = '';
           recordSubTab = 'workout'; activeTab = 'record'; renderApp(); return;
         }
         const calSetChip = e.target.closest('[data-cal-toggle-set]');
