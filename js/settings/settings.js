@@ -181,8 +181,7 @@ export function exportCsv() {
     }
     if (!pushed) rows.push([d, dow, itemsStr || '기록', '-', 0, 0, 0, kcal, prot, carbs, fat, water, slp, wt]);
   });
-  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
-');
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   downloadFile(csv, `workout_summary_${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
   showToast('CSV 요약 파일이 저장되었습니다.');
 }
