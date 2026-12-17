@@ -5,7 +5,7 @@ import {
 } from '../storage.js';
 import { BODY_PARTS, WARMUP_ITEMS, getBodyPartById, ui } from '../state.js';
 import {
-  DAY_NAMES_KR, escapeHtml, parseDateLocal, getMondayKey, getRecordMode,
+  DAY_NAMES_KR, getTodayStr, escapeHtml, parseDateLocal, getMondayKey, getRecordMode,
   formatSetRecord, openModal, closeModal, showToast, roundNum
 } from '../utils.js';
 import {
@@ -104,11 +104,12 @@ export function renderRecordWorkoutView() {
   const seg = `
     <div class="segment-bar cols-4">
       <button type="button" class="segment-btn ${ui.workoutSubView === 'log' ? 'active' : ''}" data-workout-sub="log">오늘</button>
+      <button type="button" class="segment-btn ${ui.workoutSubView === 'history' ? 'active' : ''}" data-workout-sub="history">기록 목록</button>
       <button type="button" class="segment-btn ${ui.workoutSubView === 'library' ? 'active' : ''}" data-workout-sub="library">라이브러리</button>
-      <button type="button" class="segment-btn ${ui.workoutSubView === 'routines' ? 'active' : ''}" data-workout-sub="routines">프리셋</button>
       <button type="button" class="segment-btn ${ui.workoutSubView === 'analysis' ? 'active' : ''}" data-workout-sub="analysis">분석</button>
     </div>
   `;
+  if (ui.workoutSubView === 'history') return seg + renderWorkoutHistoryListView();
   if (ui.workoutSubView === 'library') return seg + renderExerciseLibraryView();
   if (ui.workoutSubView === 'routines') return seg + renderRoutinePresetsView();
   if (ui.workoutSubView === 'analysis') return seg + renderWorkoutAnalysisView();
@@ -615,4 +616,115 @@ export function openAddActivityModalForDate(targetDate, onDone) {
       saveState(st); closeModal(); if (onDone) onDone(); showToast(`${newItem.emoji} ${newItem.label} 추가됨`);
     };
   });
+}
+
+
+export function hasActualWorkoutRecord(dateStr) {
+  const st = getState();
+  const log = st.dailyLogs?.[dateStr];
+  if (!log) return false;
+  if (Object.values(log.exercises || {}).some(ex => (ex.sets || []).some(s => s && s.done))) return true;
+  if (Object.values(log.activityLogs || {}).some(a => a && a.done)) return true;
+  if ((Array.isArray(log.cardioLogs) && log.cardioLogs.length > 0) || getCardioState(log).done) return true;
+  if (log.recoveryDone) return true;
+  return false;
+}
+
+function renderWorkoutHistoryListView() {
+  const st = getState();
+  const todayStr = getTodayStr();
+  const currentMonth = todayStr.slice(0, 7);
+
+  const allWorkoutDates = Object.keys(st.dailyLogs || {})
+    .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && hasActualWorkoutRecord(d))
+    .sort()
+    .reverse();
+
+  const monthSet = new Set([currentMonth]);
+  allWorkoutDates.forEach(d => monthSet.add(d.slice(0, 7)));
+  const monthOptions = Array.from(monthSet).sort().reverse();
+  const q = (ui.recordFeedSearch || '').trim().toLowerCase();
+
+  const filteredDates = allWorkoutDates.filter(d => {
+    if (ui.recordFeedMonth !== 'all' && !d.startsWith(ui.recordFeedMonth)) return false;
+    if (q) {
+      const log = st.dailyLogs[d];
+      const exNames = Object.values(log?.exercises || {}).map(e => e.name).join(' ');
+      const actNames = Object.values(log?.activityLogs || {}).map(a => a.label).join(' ');
+      const carNames = (log?.cardioLogs || []).map(c => c.name).join(' ');
+      if (!`${d} ${exNames} ${actNames} ${carNames}`.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const filterBar = `
+    <div class="card">
+      <div class="card-header" style="margin-bottom:8px;">
+        <h3 class="card-title">운동 기록 목록 (${filteredDates.length}일)</h3>
+        <span class="dim">기록이 있는 날만 표시</span>
+      </div>
+      <div class="grid-2">
+        <select id="recordFeedMonthSel" class="select" style="min-height:38px;font-size:13px;padding:4px 8px;">
+          <option value="all" ${ui.recordFeedMonth === 'all' ? 'selected' : ''}>전체 기간</option>
+          ${monthOptions.map(ym => {
+            const [y, m] = ym.split('-');
+            return `<option value="${ym}" ${ui.recordFeedMonth === ym ? 'selected' : ''}>${y}년 ${Number(m)}월</option>`;
+          }).join('')}
+        </select>
+        <input id="recordFeedSearchInput" class="input" style="min-height:38px;font-size:13px;" type="search" placeholder="종목·활동 검색..." value="${escapeHtml(ui.recordFeedSearch)}" />
+      </div>
+    </div>
+  `;
+
+  if (filteredDates.length === 0) {
+    const emptyMsg = ui.recordFeedMonth !== 'all'
+      ? `${ui.recordFeedMonth.replace('-', '년 ')}월에는 저장된 운동 기록이 없습니다.`
+      : (q ? `'${q}'에 해당하는 운동 기록이 없습니다.` : '아직 저장된 운동 기록이 없습니다.');
+    return filterBar + `
+      <div class="card" style="text-align:center;padding:24px 14px;">
+        <p class="muted" style="margin:0 0 10px;">${escapeHtml(emptyMsg)}</p>
+        <button type="button" class="btn sm primary" data-workout-sub="log">오늘 운동 기록하러 가기</button>
+      </div>
+    `;
+  }
+
+  const cards = filteredDates.map(dStr => {
+    const dObj = parseDateLocal(dStr);
+    const log = st.dailyLogs[dStr];
+    const doneExList = Object.values(log.exercises || {}).filter(ex => (ex.sets || []).some(s => s && s.done));
+    const totalDoneSets = doneExList.reduce((a, ex) => a + ex.sets.filter(s => s && s.done).length, 0);
+    const exSummary = doneExList.map(ex => `${ex.name}(${ex.sets.filter(s => s && s.done).length})`).slice(0, 4).join(' · ');
+    const doneActs = Object.values(log.activityLogs || {}).filter(a => a && a.done).map(a => `${a.label} ${a.duration}분`).join(', ');
+    const cardioCount = (log.cardioLogs || []).length || (getCardioState(log).done ? 1 : 0);
+
+    const headlineParts = [];
+    if (totalDoneSets > 0) headlineParts.push(`웨이트 ${totalDoneSets}세트`);
+    if (doneActs) headlineParts.push(doneActs);
+    if (cardioCount > 0) headlineParts.push(`유산소 ${cardioCount}건`);
+    if (headlineParts.length === 0 && log.recoveryDone) headlineParts.push('회복·스트레칭');
+
+    return `
+      <div class="feed-card">
+        <div class="feed-head">
+          <div class="feed-date-box">
+            <div class="feed-date-num">${dObj.getDate()}</div>
+            <div class="feed-date-dow">${DAY_NAMES_KR[dObj.getDay()]}</div>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:15px;font-weight:800;">
+              ${dObj.getFullYear()}.${String(dObj.getMonth() + 1).padStart(2, '0')}.${String(dObj.getDate()).padStart(2, '0')} ${dStr === todayStr ? '· 오늘' : ''}
+            </div>
+            <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(headlineParts.join(' · '))}</div>
+            ${exSummary ? `<div class="dim" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${escapeHtml(exSummary)}</div>` : ''}
+          </div>
+        </div>
+        <div class="flex-row" style="gap:6px;">
+          <button type="button" class="btn xs primary" style="flex:1;" data-feed-open="${dStr}">보기 · 수정</button>
+          <button type="button" class="btn xs danger" data-feed-del-workout="${dStr}">운동 삭제</button>
+        </div>
+      </div>
+    `;
+  });
+
+  return filterBar + cards.join('');
 }

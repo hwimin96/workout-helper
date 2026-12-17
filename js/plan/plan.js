@@ -9,6 +9,7 @@ import {
 } from '../utils.js';
 import { getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress } from '../workout/progressive-overload.js';
 import { openExerciseModal, openDeleteExerciseScopeModal } from '../workout/workout.js';
+import { renderRoutinePresetsView } from '../workout/routine-presets.js';
 
 export function getCalendarBadgesForDate(dateStr) {
   const st = getState();
@@ -65,12 +66,15 @@ export function getThisWeekCompletionRatio() {
 
 export function renderPlanTab() {
   const segHtml = `
-    <div class="segment-bar">
-      <button type="button" class="segment-btn ${ui.planSubTab === 'calendar' ? 'active' : ''}" data-plan-sub="calendar">달력</button>
+    <div class="segment-bar cols-3">
       <button type="button" class="segment-btn ${ui.planSubTab === 'weekly' ? 'active' : ''}" data-plan-sub="weekly">주간 계획</button>
+      <button type="button" class="segment-btn ${ui.planSubTab === 'calendar' ? 'active' : ''}" data-plan-sub="calendar">달력</button>
+      <button type="button" class="segment-btn ${ui.planSubTab === 'presets' ? 'active' : ''}" data-plan-sub="presets">루틴·프리셋</button>
     </div>
   `;
-  return segHtml + (ui.planSubTab === 'calendar' ? renderCalendarView() : renderWeeklyPlanView());
+  if (ui.planSubTab === 'calendar') return segHtml + renderCalendarView();
+  if (ui.planSubTab === 'presets') return segHtml + renderRoutinePresetsView();
+  return segHtml + renderWeeklyPlanView();
 }
 
 function renderCalendarView() {
@@ -348,7 +352,8 @@ function renderWeeklyPlanView() {
         <button type="button" class="btn sm ${ui.planWeekMode === 'this' ? 'primary' : ''}" data-plan-week="this">이번 주</button>
         <button type="button" class="btn sm ${ui.planWeekMode === 'next' ? 'primary' : ''}" data-plan-week="next">다음 주</button>
       </div>
-      ${!isSavedExplicitly ? `<button type="button" class="btn success sm block" id="confirmInheritedPlanBtn">이대로 계획 확정하기</button>` : ''}
+      ${!isSavedExplicitly ? `<button type="button" class="btn success sm block" id="confirmInheritedPlanBtn" style="margin-bottom:8px;">이대로 계획 확정하기</button>` : ''}
+      <button type="button" class="btn sm block" data-open-record="workout">계획으로 오늘 운동 시작하기 →</button>
     </div>
 
     <div class="option-row">

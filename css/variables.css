@@ -16,16 +16,26 @@
   --danger: #ef4444;
   --danger-bg: rgba(239, 68, 68, 0.14);
   --purple: #8b5cf6;
-  --radius: 16px;
-  --radius-sm: 12px;
-  --touch: 42px;
-  --nav-h: 64px;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --space-card: 14px;
+  --space-gap: 10px;
+  --touch: 40px;
+  --nav-h: 58px;
+
+  --fs-title: 17px;
+  --fs-card-title: 14.5px;
+  --fs-kpi: 20px;
+  --fs-body: 14px;
+  --fs-sub: 12px;
 }
 
 html, body {
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.45;
+  overflow-x: hidden;
 }

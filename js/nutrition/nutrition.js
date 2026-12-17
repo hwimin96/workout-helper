@@ -7,18 +7,15 @@ import { renderSupplementsTab } from '../supplements/supplements.js';
 import { getDaySupplementCompletion, getSupTimeLabel } from '../supplements/supplement-analytics.js';
 
 export function renderRecordDietView() {
+  const curTab = ['meals', 'analysis'].includes(ui.dietSubTab) ? ui.dietSubTab : 'meals';
   const seg = `
-    <div class="segment-bar cols-4">
-      <button type="button" class="segment-btn ${ui.dietSubTab === 'overview' ? 'active' : ''}" data-diet-sub="overview">일일 현황</button>
-      <button type="button" class="segment-btn ${ui.dietSubTab === 'meals' ? 'active' : ''}" data-diet-sub="meals">식단 기록</button>
-      <button type="button" class="segment-btn ${ui.dietSubTab === 'analysis' ? 'active' : ''}" data-diet-sub="analysis">영양소 분석</button>
-      <button type="button" class="segment-btn ${ui.dietSubTab === 'supplements' ? 'active' : ''}" data-diet-sub="supplements">💊 영양제</button>
+    <div class="segment-bar">
+      <button type="button" class="segment-btn ${curTab === 'meals' ? 'active' : ''}" data-diet-sub="meals">식단 기록</button>
+      <button type="button" class="segment-btn ${curTab === 'analysis' ? 'active' : ''}" data-diet-sub="analysis">영양소 분석</button>
     </div>
   `;
-  if (ui.dietSubTab === 'meals') return seg + renderDietMealsSubView();
-  if (ui.dietSubTab === 'analysis') return seg + renderDietAnalysisSubView();
-  if (ui.dietSubTab === 'supplements') return seg + renderSupplementsTab();
-  return seg + renderDietOverviewSubView();
+  if (curTab === 'analysis') return seg + renderDietAnalysisSubView();
+  return seg + renderDietMealsSubView();
 }
 
 // 4-5: Integrated Daily Intake Overview (Food + Supplements separated cleanly)

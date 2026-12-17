@@ -35,6 +35,7 @@ import {
 } from './supplements/supplements.js';
 import { renderSleepTab, openSleepRecordModal, openSleepGoalModal } from './sleep/sleep.js';
 import { shiftMonth } from './reports/report-analytics.js';
+import { renderReportsView } from './reports/reports.js';
 import { renderPlanTab, openPlanPartExercisesModal, openCalendarActivityEditModal } from './plan/plan.js';
 import {
   renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal
@@ -148,54 +149,74 @@ document.addEventListener('visibilitychange', () => {
 // Header & Main Render
 function updateHeader() {
   const titleEl = document.getElementById('headerTitle');
-  const rightEl = document.getElementById('headerRight');
+  const ctxEl = document.getElementById('headerContext') || document.getElementById('headerRight');
+  const setBtn = document.getElementById('headerSettingsBtn');
   const todayStr = getTodayStr();
   const d = parseDateLocal(ui.selectedDate);
   const m = d.getMonth() + 1, day = d.getDate(), dow = DAY_NAMES_KR[d.getDay()];
 
+  if (setBtn) setBtn.classList.toggle('active', ui.activeTab === 'settings');
+
+  const setTitle = (t) => { if (titleEl) titleEl.textContent = t; };
+  const setCtx = (h) => { if (ctxEl) ctxEl.innerHTML = h; };
+
   if (ui.activeTab === 'home') {
-    titleEl.textContent = `${m}월 ${day}일 ${dow}요일`;
-    rightEl.innerHTML = ui.selectedDate === todayStr
-      ? `<span class="pill primary">오늘</span>`
-      : `<button type="button" class="btn xs primary" id="headerGoTodayBtn">오늘로</button>`;
+    setTitle('Workout Helper');
+    setCtx('');
   } else if (ui.activeTab === 'record') {
-    titleEl.textContent = '기록';
-    rightEl.innerHTML = ui.selectedDate === todayStr
-      ? `<span class="pill">${m}월 ${day}일 (${dow})</span>`
-      : `<button type="button" class="btn xs primary" id="headerGoTodayBtn">오늘</button>`;
+    setTitle('기록');
+    setCtx(ui.selectedDate === todayStr
+      ? `<span class="pill">${m}/${day} (${dow})</span>`
+      : `<button type="button" class="btn xs primary" style="min-height:32px;padding:2px 8px;" id="headerGoTodayBtn">오늘로</button>`);
   } else if (ui.activeTab === 'plan') {
-    titleEl.textContent = '계획';
-    rightEl.innerHTML = '';
-  } else if (ui.activeTab === 'sleep') {
-    titleEl.textContent = '수면';
-    rightEl.innerHTML = `<button type="button" class="btn xs primary" id="headerAddSleepBtn">+ 수면</button>`;
+    setTitle('계획');
+    setCtx('');
+  } else if (ui.activeTab === 'reports') {
+    setTitle('리포트');
+    setCtx('');
   } else {
-    titleEl.textContent = '설정';
-    rightEl.innerHTML = '';
+    setTitle('설정');
+    setCtx(`<button type="button" class="btn xs" style="min-height:32px;padding:2px 8px;" id="headerCloseSettingsBtn">닫기</button>`);
   }
 }
 
 export function renderApp() {
-  updateHeader();
   const main = document.getElementById('appMain');
-  if (ui.activeTab !== 'record' || ui.recordSubTab !== 'workout') releaseWakeLock();
+  if (!main) return;
+  try {
+    updateHeader();
+    if (ui.activeTab !== 'record' || ui.recordSubTab !== 'workout') releaseWakeLock();
 
-  if (ui.activeTab === 'home') main.innerHTML = renderHomeTab();
-  else if (ui.activeTab === 'record') main.innerHTML = renderRecordTab();
-  else if (ui.activeTab === 'plan') main.innerHTML = renderPlanTab();
-  else if (ui.activeTab === 'settings') {
-    main.innerHTML = renderSettingsTab();
-    main.querySelectorAll('details.settings-details').forEach(det => {
-      det.addEventListener('toggle', () => {
-        if (det.open) ui.openSettingsSections.add(det.dataset.sec);
-        else ui.openSettingsSections.delete(det.dataset.sec);
+    if (ui.activeTab === 'home') main.innerHTML = renderHomeTab();
+    else if (ui.activeTab === 'record') main.innerHTML = renderRecordTab();
+    else if (ui.activeTab === 'plan') main.innerHTML = renderPlanTab();
+    else if (ui.activeTab === 'reports') main.innerHTML = renderReportsView();
+    else if (ui.activeTab === 'settings') {
+      main.innerHTML = renderSettingsTab();
+      main.querySelectorAll('details.settings-details').forEach(det => {
+        det.addEventListener('toggle', () => {
+          if (det.open) ui.openSettingsSections.add(det.dataset.sec);
+          else ui.openSettingsSections.delete(det.dataset.sec);
+        });
       });
-    });
-  }
+    } else {
+      ui.activeTab = 'home';
+      main.innerHTML = renderHomeTab();
+    }
 
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === ui.activeTab);
-  });
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === ui.activeTab);
+    });
+  } catch (err) {
+    console.error('[WorkoutHelper render error]', err);
+    main.innerHTML = `
+      <div class="card" style="text-align:center;padding:24px 16px;">
+        <h3 style="margin:0 0 8px;">화면을 불러오는 중 오류가 발생했습니다</h3>
+        <p class="dim" style="margin:0 0 12px;">${escapeHtml(String(err?.message || err))}</p>
+        <button type="button" class="btn primary sm" onclick="location.reload(true)">새로고침</button>
+      </div>
+    `;
+  }
 }
 
 // Granular Workout DOM Updaters
@@ -323,12 +344,26 @@ function toggleSetDone(exId, partId, setIdx) {
 // Global Event Delegation
 const appMain = document.getElementById('appMain');
 
-document.querySelector('.app-header').addEventListener('click', (e) => {
+document.querySelector('.app-header')?.addEventListener('click', (e) => {
   if (e.target.closest('#headerGoTodayBtn')) {
     ui.selectedDate = getTodayStr(); ui.selectedDayViewId = null; ui.exExpandContext = ''; renderApp();
+    return;
   }
-  if (e.target.closest('#headerAddSleepBtn')) {
-    openSleepRecordModal(getTodayStr(), renderApp);
+  if (e.target.closest('#headerSettingsBtn')) {
+    if (ui.activeTab === 'settings') {
+      ui.activeTab = ui.prevTab || 'home';
+    } else {
+      ui.prevTab = ui.activeTab;
+      ui.activeTab = 'settings';
+    }
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+  if (e.target.closest('#headerCloseSettingsBtn')) {
+    ui.activeTab = ui.prevTab || 'home';
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 });
 
@@ -668,6 +703,9 @@ appMain.addEventListener('click', (e) => {
   }
   if (e.target.closest('#printReportBtn')) { window.print(); return; }
 
+  const openTabBtn = e.target.closest('[data-open-tab]');
+  if (openTabBtn) { ui.activeTab = openTabBtn.dataset.openTab; renderApp(); window.scrollTo(0, 0); return; }
+
   const openRecTile = e.target.closest('[data-open-record]');
   if (openRecTile) { ui.recordSubTab = openRecTile.dataset.openRecord; ui.activeTab = 'record'; renderApp(); window.scrollTo(0, 0); return; }
 
@@ -702,7 +740,7 @@ appMain.addEventListener('click', (e) => {
   const rtnApplyToday = e.target.closest('[data-rtn-apply-today]');
   if (rtnApplyToday) {
     const r = getRoutineById(rtnApplyToday.dataset.rtnApplyToday);
-    if (r) { applyRoutineToDate(r, ui.selectedDate); ui.workoutSubView = 'log'; renderApp(); }
+    if (r) { applyRoutineToDate(r, ui.selectedDate); ui.activeTab = 'record'; ui.recordSubTab = 'workout'; ui.workoutSubView = 'log'; renderApp(); }
     return;
   }
   const rtnApplyPlan = e.target.closest('[data-rtn-apply-plan]');

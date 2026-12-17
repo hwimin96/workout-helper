@@ -8,10 +8,10 @@
   .timer-bar {
     max-width: 680px;
   }
-  .hero-macros-4 {
-    grid-template-columns: repeat(4, 1fr);
+  .dash-grid-2 {
+    gap: 12px;
   }
-  .tile-grid {
-    grid-template-columns: repeat(4, 1fr);
+  .record-tab-btn {
+    font-size: 13.5px;
   }
 }

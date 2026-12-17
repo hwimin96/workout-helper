@@ -198,7 +198,8 @@ export function createInitialState() {
 // Shared mutable runtime UI state
 const todayObj = new Date();
 export const ui = {
-  activeTab: 'home',            // home | record | plan | settings
+  activeTab: 'home',
+  prevTab: 'home',            // home | record | plan | settings
   recordSubTab: 'workout',      // all | workout | diet | sleep | body
   workoutSubView: 'log',        // log | analysis
   bodySubView: 'records',       // records | inbody | analysis
@@ -207,7 +208,7 @@ export const ui = {
   selectedDate: getTodayStr(),
   selectedDayViewId: null,
   selectedMealSlot: 'dinner',
-  planSubTab: 'calendar',
+  planSubTab: 'weekly',
   planWeekMode: getDefaultPlanWeekMode(),
   selectedTplPart: 'chest',
   deleteLogDate: getTodayStr(),
@@ -233,8 +234,8 @@ export const ui = {
   supSubTab: 'today',
   supDate: getTodayStr(),
   homeSubView: 'dashboard',
-  dietSubTab: 'overview',
-  sleepSubTab: 'dashboard',
+  dietSubTab: 'meals',
+  sleepSubTab: 'list',
   sleepChartPeriod: '7',
   sleepListFilter: 'all',
   sleepCalYear: todayObj.getFullYear(),
