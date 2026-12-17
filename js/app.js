@@ -184,6 +184,8 @@ export function renderApp() {
   const main = document.getElementById('appMain');
   if (!main) return;
   try {
+    const mb = document.getElementById('modalBackdrop');
+    if (!mb || !mb.classList.contains('show')) document.body.classList.remove('modal-open');
     updateHeader();
     if (ui.activeTab !== 'record' || ui.recordSubTab !== 'workout') releaseWakeLock();
 
@@ -1145,7 +1147,15 @@ document.getElementById('modalBackdrop').addEventListener('click', (e) => {
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloaded) return;
+    swReloaded = true;
+    window.location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  });
 }
 
 startSupplementReminderPoller();

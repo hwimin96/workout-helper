@@ -1,9 +1,9 @@
 .app-shell {
   max-width: 520px;
   margin: 0 auto;
-  min-height: 100vh;
-  padding-bottom: calc(var(--nav-h) + 84px);
-  overflow-x: clip;
+  height: auto;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-header {

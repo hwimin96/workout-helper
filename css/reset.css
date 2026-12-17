@@ -3,11 +3,26 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html {
   margin: 0;
   padding: 0;
+  height: auto;
   min-height: 100%;
-  overscroll-behavior-y: none;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+  touch-action: pan-y;
+}
+
+body.modal-open {
+  overflow: hidden;
+  touch-action: none;
 }
 
 button, input, select, textarea {

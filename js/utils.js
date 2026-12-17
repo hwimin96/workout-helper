@@ -107,11 +107,13 @@ export function openModal(html) {
   if (!backdrop || !box) return;
   box.innerHTML = html;
   backdrop.classList.add('show');
+  document.body.classList.add('modal-open');
 }
 
 export function closeModal() {
   const backdrop = document.getElementById('modalBackdrop');
   if (backdrop) backdrop.classList.remove('show');
+  document.body.classList.remove('modal-open');
 }
 
 export function downloadFile(content, filename, mime) {

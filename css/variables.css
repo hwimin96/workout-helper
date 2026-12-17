@@ -37,10 +37,4 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
   font-size: var(--fs-body);
   line-height: 1.45;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-body {
-  overflow-x: clip;
 }

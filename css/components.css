@@ -305,8 +305,11 @@
 .modal-box {
   width: 100%;
   max-width: 420px;
-  max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
