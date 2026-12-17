@@ -1,13 +1,15 @@
-import { getState, saveState, ensureDailyLog, ensureWeekPlanForWrite, getExercisesForPart, enrichItem, syncLogItemsSnapshot } from '../storage.js';
+import {
+  getState, saveState, ensureDailyLog, ensureWeekPlanForWrite,
+  getExercisesForPart, getExercisesForPartOnDate, getEffectiveItemsForDate,
+  enrichItem, syncLogItemsSnapshot
+} from '../storage.js';
 import { BODY_PARTS, ui } from '../state.js';
-import { escapeHtml, openModal, closeModal, showToast, getMondayKey, getTodayStr } from '../utils.js';
+import { escapeHtml, openModal, closeModal, showToast, getMondayKey, getDayOfWeekFromDateStr } from '../utils.js';
 import {
   BUILTIN_EXERCISES, LIBRARY_CATEGORIES, EQUIPMENT_TYPES, EXERCISE_TYPES,
   getCategoryLabel, getEquipmentLabel, getExerciseTypeLabel, mapMuscleToBodyPart
 } from './exercise-library-data.js';
 
-// Merge built-in exercises + user overrides (for built-in) + user custom exercises
-// Guarantees updates never overwrite user edits/deletions
 export function getMergedExerciseLibrary(includeInactive = false) {
   const st = getState();
   const overrides = st.exerciseOverrides || {};
@@ -18,9 +20,7 @@ export function getMergedExerciseLibrary(includeInactive = false) {
     const ov = overrides[base.id];
     if (ov && ov._deleted) return;
     const item = ov ? { ...base, ...ov, id: base.id, isBuiltIn: true, isCustom: false } : { ...base };
-    if (includeInactive || item.isActive !== false) {
-      merged.push(item);
-    }
+    if (includeInactive || item.isActive !== false) merged.push(item);
   });
 
   customList.forEach(cx => {
@@ -29,13 +29,11 @@ export function getMergedExerciseLibrary(includeInactive = false) {
       merged.push({ ...cx, isBuiltIn: false, isCustom: true });
     }
   });
-
   return merged;
 }
 
 export function getLibraryExerciseById(exId) {
-  const all = getMergedExerciseLibrary(true);
-  return all.find(e => e.id === exId) || null;
+  return getMergedExerciseLibrary(true).find(e => e.id === exId) || null;
 }
 
 export function getRecentUsedExerciseIds(limit = 20) {
@@ -57,7 +55,21 @@ export function getRecentUsedExerciseIds(limit = 20) {
   return result.slice(0, limit);
 }
 
-// Convert library exercise object -> workout template/session exercise format
+export function getAlreadyAddedExerciseIdsForDate(dateStr) {
+  const st = getState();
+  const added = new Set();
+  getEffectiveItemsForDate(dateStr).forEach(item => {
+    if (item.kind === 'part') {
+      getExercisesForPartOnDate(item.id, dateStr).forEach(ex => added.add(ex.id));
+    }
+  });
+  const log = st.dailyLogs[dateStr];
+  if (log && Array.isArray(log.cardioLogs)) {
+    log.cardioLogs.forEach(c => { if (c.exerciseId) added.add(c.exerciseId); });
+  }
+  return added;
+}
+
 export function libraryToTemplateExercise(libEx) {
   const partId = mapMuscleToBodyPart(libEx.primaryMuscle || libEx.category);
   const secondaryParts = Array.from(new Set(
@@ -80,27 +92,25 @@ export function libraryToTemplateExercise(libEx) {
   };
 }
 
-export function addLibraryExerciseToDate(libEx, targetDate) {
+function addSingleLibraryExerciseInternal(libEx, targetDate, existingSet) {
   const st = getState();
+  if (existingSet.has(libEx.id)) {
+    return { status: 'duplicate' };
+  }
+
   if (libEx.isCardio || libEx.category === 'cardio') {
     const log = ensureDailyLog(targetDate);
     if (!Array.isArray(log.cardioLogs)) log.cardioLogs = [];
     log.cardioLogs.push({
-      id: `car_${Date.now()}`,
+      id: `car_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       exerciseId: libEx.id,
       name: libEx.name,
       minutes: Number(libEx.repMin) || 20,
-      distance: null,
-      speed: null,
-      incline: null,
-      kcal: null,
-      avgHr: null,
-      memo: '',
-      done: false
+      distance: null, speed: null, incline: null, kcal: null, avgHr: null,
+      memo: '', done: false
     });
-    saveState(st);
-    showToast(`${libEx.name}을(를) 유산소 기록에 추가했습니다.`);
-    return 'cardio';
+    existingSet.add(libEx.id);
+    return { status: 'added', kind: 'cardio' };
   }
 
   const partId = mapMuscleToBodyPart(libEx.primaryMuscle || libEx.category);
@@ -117,17 +127,59 @@ export function addLibraryExerciseToDate(libEx, targetDate) {
   }
 
   const log = ensureDailyLog(targetDate);
-  const dayHasPart = (plan.days[new Date(targetDate + 'T00:00:00').getDay()] || []).some(it => it.kind === 'part' && it.id === validPart);
+  const dow = getDayOfWeekFromDateStr(targetDate);
+  const dayHasPart = (plan.days[dow] || []).some(it => it.kind === 'part' && it.id === validPart);
   if (!dayHasPart && !log.extraItems.some(it => it.id === validPart)) {
     log.extraItems.push(enrichItem({ id: validPart, kind: 'part' }));
     syncLogItemsSnapshot(log, targetDate, true);
   }
+  existingSet.add(libEx.id);
+  return { status: 'added', kind: 'weights' };
+}
 
+export function addLibraryExerciseToDate(libEx, targetDate) {
+  const existingSet = getAlreadyAddedExerciseIdsForDate(targetDate);
+  const res = addSingleLibraryExerciseInternal(libEx, targetDate, existingSet);
+  if (res.status === 'duplicate') {
+    showToast(`'${libEx.name}'은(는) 이미 ${targetDate} 운동에 추가되어 있습니다.`);
+    return 'duplicate';
+  }
   ui.selectedDayViewId = '_weights';
   ui.exExpandContext = '';
-  saveState(st);
+  saveState(getState());
   showToast(`${libEx.name}을(를) ${targetDate} 운동에 추가했습니다.`);
-  return 'weights';
+  return res.kind;
+}
+
+export function addMultipleLibraryExercisesToDate(exIds, targetDate) {
+  const ids = Array.from(exIds || []);
+  if (ids.length === 0) return { added: 0, skipped: 0 };
+  const existingSet = getAlreadyAddedExerciseIdsForDate(targetDate);
+  let added = 0;
+  let skipped = 0;
+
+  ids.forEach(id => {
+    const libEx = getLibraryExerciseById(id);
+    if (!libEx) return;
+    const res = addSingleLibraryExerciseInternal(libEx, targetDate, existingSet);
+    if (res.status === 'added') added += 1;
+    else skipped += 1;
+  });
+
+  ui.libSelectedIds.clear();
+  if (added > 0) {
+    ui.selectedDayViewId = '_weights';
+    ui.exExpandContext = '';
+    saveState(getState());
+    if (skipped > 0) {
+      showToast(`${added}개 운동 추가 완료 (이미 등록된 ${skipped}개 제외)`);
+    } else {
+      showToast(`${added}개 운동을 한 번에 추가했습니다.`);
+    }
+  } else {
+    showToast('선택한 운동이 모두 이미 오늘 목록에 있습니다.');
+  }
+  return { added, skipped };
 }
 
 export function addLibraryExerciseToTemplate(libEx, targetPartId) {
@@ -182,6 +234,7 @@ export function deleteLibraryExercise(exId) {
     if (!st.exerciseOverrides) st.exerciseOverrides = {};
     st.exerciseOverrides[exId] = { ...(st.exerciseOverrides[exId] || {}), _deleted: true };
   }
+  ui.libSelectedIds.delete(exId);
   saveState(st);
   showToast('운동이 라이브러리에서 삭제되었습니다. (과거 기록은 유지됩니다)');
 }
@@ -190,12 +243,8 @@ export function restoreDefaultExercises() {
   const st = getState();
   if (!st.exerciseOverrides) return;
   Object.keys(st.exerciseOverrides).forEach(k => {
-    if (st.exerciseOverrides[k]?._deleted) {
-      delete st.exerciseOverrides[k]._deleted;
-    }
-    if (st.exerciseOverrides[k]?.isActive === false) {
-      st.exerciseOverrides[k].isActive = true;
-    }
+    if (st.exerciseOverrides[k]?._deleted) delete st.exerciseOverrides[k]._deleted;
+    if (st.exerciseOverrides[k]?.isActive === false) st.exerciseOverrides[k].isActive = true;
   });
   saveState(st);
   showToast('삭제·비활성화된 기본 운동을 모두 복원했습니다.');
@@ -205,6 +254,7 @@ export function renderExerciseLibraryView() {
   const all = getMergedExerciseLibrary(ui.libShowInactive);
   const recentIds = getRecentUsedExerciseIds(25);
   const recentSet = new Set(recentIds);
+  const alreadyAddedSet = getAlreadyAddedExerciseIdsForDate(ui.selectedDate);
   const q = (ui.libSearch || '').trim().toLowerCase();
 
   let filtered = all.filter(ex => {
@@ -232,6 +282,8 @@ export function renderExerciseLibraryView() {
     filtered.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
   }
 
+  const selCount = ui.libSelectedIds.size;
+
   return `
     <div class="card">
       <div class="card-header">
@@ -243,7 +295,7 @@ export function renderExerciseLibraryView() {
       </div>
 
       <div class="field" style="margin-bottom:8px;">
-        <input id="libSearchInput" class="input" type="search" placeholder="운동 이름, 부위, 장비 검색..." value="${escapeHtml(ui.libSearch)}" />
+        <input id="libSearchInput" class="input" type="search" placeholder="운동 이름, 부위, 장비 검색 (선택 상태 유지)" value="${escapeHtml(ui.libSearch)}" />
       </div>
 
       <div class="segment-bar cols-4" style="margin-bottom:8px;">
@@ -267,20 +319,27 @@ export function renderExerciseLibraryView() {
         </select>
       </div>
 
-      <label class="checkbox-row" style="margin-bottom:0;min-height:30px;">
-        <input type="checkbox" id="libShowInactiveChk" ${ui.libShowInactive ? 'checked' : ''} />
-        <span class="dim">비활성화된 운동 포함 보기</span>
-      </label>
+      <div class="flex-between">
+        <label class="checkbox-row" style="margin-bottom:0;min-height:30px;">
+          <input type="checkbox" id="libShowInactiveChk" ${ui.libShowInactive ? 'checked' : ''} />
+          <span class="dim">비활성화 포함</span>
+        </label>
+        <span class="dim">${selCount > 0 ? `<strong style="color:#93c5fd;">${selCount}개 선택됨</strong>` : '체크해 여러 종목 일괄 추가'}</span>
+      </div>
     </div>
 
     <div class="card">
       ${filtered.length === 0 ? `<p class="muted" style="margin:6px 0;text-align:center;">조건에 맞는 운동이 없습니다.</p>` : filtered.map(ex => {
         const rangeTxt = ex.isCardio ? `${ex.repMin}~${ex.repMax}분` : (ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : `${ex.defaultSets}×${ex.repMin}~${ex.repMax}회`);
+        const isSel = ui.libSelectedIds.has(ex.id);
+        const isAdded = alreadyAddedSet.has(ex.id);
         return `
-          <div class="lib-row ${ex.isActive === false ? 'inactive' : ''}">
+          <div class="lib-row ${isSel ? 'selected' : ''} ${ex.isActive === false ? 'inactive' : ''}">
+            <button type="button" class="lib-select-btn" data-lib-select="${escapeHtml(ex.id)}" aria-label="${escapeHtml(ex.name)} 선택">✓</button>
             <button type="button" class="lib-row-main" data-lib-detail="${escapeHtml(ex.id)}">
               <div style="font-size:14px;font-weight:700;">
                 ${escapeHtml(ex.name)}
+                ${isAdded ? `<span class="pill success" style="margin-left:4px;">추가됨</span>` : ''}
                 ${ex.isCustom ? `<span class="pill primary" style="margin-left:4px;">커스텀</span>` : ''}
                 ${ex.isActive === false ? `<span class="pill danger" style="margin-left:4px;">비활성</span>` : ''}
               </div>
@@ -288,12 +347,25 @@ export function renderExerciseLibraryView() {
             </button>
             <div class="flex-row" style="gap:4px;">
               <button type="button" class="btn xs ${ex.isFavorite ? 'warn' : ''}" data-lib-fav="${escapeHtml(ex.id)}" aria-label="즐겨찾기">${ex.isFavorite ? '★' : '☆'}</button>
-              <button type="button" class="btn xs primary" data-lib-quick-add="${escapeHtml(ex.id)}">+ 추가</button>
+              <button type="button" class="btn xs ${isAdded ? '' : 'primary'}" data-lib-quick-add="${escapeHtml(ex.id)}">${isAdded ? '추가됨' : '+'}</button>
             </div>
           </div>
         `;
       }).join('')}
     </div>
+
+    ${selCount > 0 ? `
+      <div class="lib-batch-bar">
+        <div>
+          <strong style="font-size:14px;color:#93c5fd;">${selCount}개 선택됨</strong>
+          <div class="dim">중복 종목은 자동 제외</div>
+        </div>
+        <div class="flex-row" style="gap:6px;">
+          <button type="button" class="btn sm" id="libClearSelectionBtn">선택 해제</button>
+          <button type="button" class="btn sm primary" id="libBatchAddBtn">${selCount}개 일괄 추가</button>
+        </div>
+      </div>
+    ` : ''}
   `;
 }
 
@@ -372,11 +444,7 @@ export function openExerciseDetailModal(exId, onUpdated) {
   };
   const tplBtn = document.getElementById('detailAddTplBtn');
   if (tplBtn) {
-    tplBtn.onclick = () => {
-      addLibraryExerciseToTemplate(ex);
-      closeModal();
-      if (onUpdated) onUpdated();
-    };
+    tplBtn.onclick = () => { addLibraryExerciseToTemplate(ex); closeModal(); if (onUpdated) onUpdated(); };
   }
   const openEdit = () => openCustomExerciseModal(ex.id, onUpdated);
   document.getElementById('detailEditBtn2').onclick = openEdit;
@@ -390,37 +458,27 @@ export function openExerciseDetailModal(exId, onUpdated) {
     if (onUpdated) onUpdated();
   };
   document.getElementById('detailDelBtn').onclick = () => {
-    deleteLibraryExercise(ex.id);
-    closeModal();
-    if (onUpdated) onUpdated();
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">운동 삭제 확인</h3>
+      <p class="muted" style="margin:0 0 14px;"><strong>${escapeHtml(ex.name)}</strong>을(를) 라이브러리에서 삭제할까요? 과거 기록은 보존됩니다.</p>
+      <div class="grid-2"><button type="button" class="btn" id="delExCancelBtn">취소</button><button type="button" class="btn danger" id="delExOkBtn">삭제</button></div>
+    `);
+    document.getElementById('delExCancelBtn').onclick = () => openExerciseDetailModal(ex.id, onUpdated);
+    document.getElementById('delExOkBtn').onclick = () => {
+      deleteLibraryExercise(ex.id);
+      closeModal();
+      if (onUpdated) onUpdated();
+    };
   };
 }
 
 export function openCustomExerciseModal(editId, onSaved) {
   const existing = editId ? getLibraryExerciseById(editId) : null;
   const ex = existing || {
-    id: `cx_${Date.now()}`,
-    name: '',
-    category: 'chest',
-    primaryMuscle: 'chest',
-    secondaryMuscles: [],
-    type: 'compound',
-    equipment: 'dumbbell',
-    defaultSets: 3,
-    repMin: 8,
-    repMax: 12,
-    restSec: 90,
-    increment: 2.5,
-    defaultWeight: 20,
-    isTimed: false,
-    isBodyweight: false,
-    isCardio: false,
-    description: '',
-    memo: '',
-    isBuiltIn: false,
-    isCustom: true,
-    isFavorite: false,
-    isActive: true
+    id: `cx_${Date.now()}`, name: '', category: 'chest', primaryMuscle: 'chest', secondaryMuscles: [],
+    type: 'compound', equipment: 'dumbbell', defaultSets: 3, repMin: 8, repMax: 12, restSec: 90,
+    increment: 2.5, defaultWeight: 20, isTimed: false, isBodyweight: false, isCardio: false,
+    description: '', memo: '', isBuiltIn: false, isCustom: true, isFavorite: false, isActive: true
   };
   const secSet = new Set(ex.secondaryMuscles || []);
 
@@ -498,7 +556,6 @@ export function openCustomExerciseModal(editId, onSaved) {
     const isBodyweight = !isCardio && (eq === 'bodyweight' || eq === 'band');
     const secondaryMuscles = Array.from(document.querySelectorAll('input[name="cxSec"]:checked')).map(el => el.value);
 
-    // Duplicate name check for new custom exercise
     if (!existing) {
       const all = getMergedExerciseLibrary(true);
       if (all.some(item => item.name.trim().toLowerCase() === name.toLowerCase())) {
@@ -508,21 +565,14 @@ export function openCustomExerciseModal(editId, onSaved) {
     }
 
     const updated = {
-      ...ex,
-      name,
-      category: cat,
-      primaryMuscle: document.getElementById('cxPrimary').value,
-      secondaryMuscles,
-      type,
-      equipment: eq,
+      ...ex, name, category: cat, primaryMuscle: document.getElementById('cxPrimary').value,
+      secondaryMuscles, type, equipment: eq,
       defaultSets: Math.max(1, parseInt(document.getElementById('cxSets').value, 10) || 3),
       repMin: Math.max(1, parseInt(document.getElementById('cxMin').value, 10) || 8),
       repMax: Math.max(1, parseInt(document.getElementById('cxMax').value, 10) || 12),
       restSec: Math.max(0, parseInt(document.getElementById('cxRest').value, 10) || 90),
       increment: Math.max(0, parseFloat(document.getElementById('cxInc').value) || 2.5),
-      isCardio,
-      isBodyweight,
-      isTimed: isCardio ? true : Boolean(ex.isTimed),
+      isCardio, isBodyweight, isTimed: isCardio ? true : Boolean(ex.isTimed),
       description: document.getElementById('cxDesc').value.trim(),
       memo: document.getElementById('cxMemo').value.trim()
     };

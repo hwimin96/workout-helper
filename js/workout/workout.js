@@ -20,6 +20,22 @@ import { renderRoutinePresetsView } from './routine-presets.js';
 import { renderCardioSection } from './cardio.js';
 
 
+
+export function reorderExerciseInPart(partId, fromIdx, toIdx, dateStr = ui.selectedDate) {
+  const st = getState();
+  const mondayKey = getMondayKey(dateStr);
+  const plan = ensureWeekPlanForWrite(mondayKey);
+  if (!Array.isArray(plan.exerciseOverrides[partId])) {
+    plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(st.templates[partId] || []));
+  }
+  const arr = plan.exerciseOverrides[partId];
+  if (fromIdx < 0 || fromIdx >= arr.length || toIdx < 0 || toIdx >= arr.length || fromIdx === toIdx) return false;
+  const [moved] = arr.splice(fromIdx, 1);
+  arr.splice(toIdx, 0, moved);
+  saveState(st);
+  return true;
+}
+
 export function getTodayExerciseList(dateStr) {
   const list = [];
   getEffectiveItemsForDate(dateStr).forEach(item => {
@@ -341,8 +357,9 @@ function renderWorkoutLogView() {
       else if (disp.prevAchieved) overloadPillHtml = `<span class="pill warn">↑ ${escapeHtml(unitText)} 도전</span>`;
 
       html += `
-        <div class="ex-card ${allDone ? 'all-done' : ''} ${isExpanded ? '' : 'collapsed'}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}">
+        <div class="ex-card ${allDone ? 'all-done' : ''} ${isExpanded ? '' : 'collapsed'}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}">
           <div class="ex-header-tap" data-ex-toggle="${escapeHtml(ex.id)}">
+            <button type="button" class="drag-handle" data-ex-drag-handle data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}" aria-label="순서 드래그">☰</button>
             <div style="min-width:0;flex:1;">
               <div class="ex-title-line">
                 <span class="ex-name">${escapeHtml(ex.name)}</span>
@@ -351,9 +368,11 @@ function renderWorkoutLogView() {
               </div>
             </div>
             <span class="ex-collapsed-summary" data-collapsed-summary>${escapeHtml(collapsedSummary)}</span>
-            <div class="ex-expanded-head-right flex-row" style="gap:4px;">
-              <button type="button" class="btn xs" data-edit-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">수정</button>
-              <button type="button" class="btn xs danger" data-del-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">삭제</button>
+            <div class="ex-expanded-head-right flex-row" style="gap:3px;">
+              <button type="button" class="btn xs" style="padding:4px 6px;min-height:32px;" data-ex-move-dir="-1" data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}" ${exIdx === 0 ? 'disabled style="opacity:0.35;padding:4px 6px;min-height:32px;"' : ''} aria-label="위로 이동">▲</button>
+              <button type="button" class="btn xs" style="padding:4px 6px;min-height:32px;" data-ex-move-dir="1" data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}" ${exIdx === exList.length - 1 ? 'disabled style="opacity:0.35;padding:4px 6px;min-height:32px;"' : ''} aria-label="아래로 이동">▼</button>
+              <button type="button" class="btn xs" style="min-height:32px;padding:4px 7px;" data-edit-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">수정</button>
+              <button type="button" class="btn xs danger" style="min-height:32px;padding:4px 7px;" data-del-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">삭제</button>
               <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
             </div>
           </div>

@@ -174,7 +174,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 9,
+    version: 10,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
@@ -187,6 +187,8 @@ export function createInitialState() {
     exerciseOverrides: {},
     customExercises: [],
     customRoutines: [],
+    supplements: [],
+    supplementLogs: {},
     settings: createDefaultSettings()
   };
 }
@@ -220,5 +222,10 @@ export const ui = {
   libCategory: 'all',
   libEquipment: 'all',
   libType: 'all',
-  libShowInactive: false
+  libShowInactive: false,
+  libSelectedIds: new Set(),
+  recordFeedMonth: 'all',
+  recordFeedSearch: '',
+  supSubTab: 'today',
+  supDate: getTodayStr()
 };

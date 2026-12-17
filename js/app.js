@@ -12,7 +12,7 @@ import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
-  openDeleteExerciseScopeModal, openAddActivityModalForDate
+  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart
 } from './workout/workout.js';
 import {
   getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
@@ -21,15 +21,18 @@ import {
 import { openCustomMealModal, openMealPresetsModal } from './nutrition/nutrition.js';
 import { openInbodyModal } from './body/inbody.js';
 import {
-  getLibraryExerciseById, addLibraryExerciseToDate, toggleFavoriteExercise,
-  restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal
+  getLibraryExerciseById, addLibraryExerciseToDate, addMultipleLibraryExercisesToDate,
+  toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal
 } from './workout/exercise-library.js';
 import {
   getRoutineById, copyRoutineToCustom, applyRoutineToDate,
   openApplyRoutineToPlanModal, openRoutineEditorModal
 } from './workout/routine-presets.js';
 import { openCardioRecordModal } from './workout/cardio.js';
-
+import {
+  renderSupplementsTab, toggleSupplementDose, moveSupplementOrder,
+  deleteSupplementById, openSupplementModal, startSupplementReminderPoller
+} from './supplements/supplements.js';
 import { renderPlanTab, openPlanPartExercisesModal, openCalendarActivityEditModal } from './plan/plan.js';
 import {
   renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal
@@ -37,6 +40,7 @@ import {
 
 // Initialize state immediately
 getState();
+let lastKnownToday = getTodayStr();
 
 // Timestamp-based Rest Timer
 let timerEndAt = null;
@@ -124,6 +128,13 @@ async function releaseWakeLock() {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
+    const nowToday = getTodayStr();
+    if (nowToday !== lastKnownToday) {
+      if (ui.supDate === lastKnownToday) ui.supDate = nowToday;
+      if (ui.selectedDate === lastKnownToday) ui.selectedDate = nowToday;
+      lastKnownToday = nowToday;
+      renderApp();
+    }
     if (ui.activeTab === 'record' && ui.recordSubTab === 'workout' && wakeLockSessionActive) {
       if (Date.now() - wakeLockLastDoneAt < WAKE_LOCK_MAX_MS) requestWakeLockOnWorkout();
       else releaseWakeLock();
@@ -153,6 +164,9 @@ function updateHeader() {
   } else if (ui.activeTab === 'plan') {
     titleEl.textContent = '계획';
     rightEl.innerHTML = '';
+  } else if (ui.activeTab === 'supplements') {
+    titleEl.textContent = '영양제';
+    rightEl.innerHTML = `<button type="button" class="btn xs primary" id="headerAddSupBtn">+ 등록</button>`;
   } else {
     titleEl.textContent = '설정';
     rightEl.innerHTML = '';
@@ -167,6 +181,7 @@ export function renderApp() {
   if (ui.activeTab === 'home') main.innerHTML = renderHomeTab();
   else if (ui.activeTab === 'record') main.innerHTML = renderRecordTab();
   else if (ui.activeTab === 'plan') main.innerHTML = renderPlanTab();
+  else if (ui.activeTab === 'supplements') main.innerHTML = renderSupplementsTab();
   else if (ui.activeTab === 'settings') {
     main.innerHTML = renderSettingsTab();
     main.querySelectorAll('details.settings-details').forEach(det => {
@@ -182,7 +197,7 @@ export function renderApp() {
   });
 }
 
-// Granular Workout DOM Updaters (No full innerHTML replacement on set edits)
+// Granular Workout DOM Updaters
 function updateWorkoutProgressSummary() {
   const list = getTodayExerciseList(ui.selectedDate);
   let totalSets = 0, doneSets = 0;
@@ -311,7 +326,18 @@ document.querySelector('.app-header').addEventListener('click', (e) => {
   if (e.target.closest('#headerGoTodayBtn')) {
     ui.selectedDate = getTodayStr(); ui.selectedDayViewId = null; ui.exExpandContext = ''; renderApp();
   }
+  if (e.target.closest('#headerAddSupBtn')) {
+    openSupplementModal(null, renderApp);
+  }
 });
+
+// Pointer-based Exercise Drag & Drop (supports both PC mouse and mobile touch)
+let activeExDrag = null;
+function clearDragHighlights() {
+  document.querySelectorAll('.ex-card.dragging, .ex-card.drag-over-top, .ex-card.drag-over-bottom').forEach(el => {
+    el.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+  });
+}
 
 // Stepper hold/tap
 let holdTimer = null, holdInterval = null, activeStepHold = null;
@@ -321,6 +347,22 @@ function cancelStepHold() {
 }
 
 appMain.addEventListener('pointerdown', (e) => {
+  // Check exercise drag handle first
+  const dragHandle = e.target.closest('[data-ex-drag-handle]');
+  if (dragHandle) {
+    e.preventDefault();
+    const card = dragHandle.closest('.ex-card');
+    if (!card) return;
+    activeExDrag = {
+      partId: dragHandle.dataset.partId,
+      fromIdx: Number(dragHandle.dataset.exIdx),
+      toIdx: Number(dragHandle.dataset.exIdx),
+      card
+    };
+    card.classList.add('dragging');
+    return;
+  }
+
   const stepBtn = e.target.closest('[data-step-btn]');
   if (!stepBtn) return;
   const row = stepBtn.closest('.set-row');
@@ -343,6 +385,22 @@ appMain.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (activeExDrag) {
+    const siblings = Array.from(document.querySelectorAll(`.ex-card[data-part-id="${activeExDrag.partId}"]`));
+    siblings.forEach(c => c.classList.remove('drag-over-top', 'drag-over-bottom'));
+    for (const sib of siblings) {
+      const rect = sib.getBoundingClientRect();
+      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        const idx = Number(sib.dataset.exIdx);
+        activeExDrag.toIdx = idx;
+        if (idx < activeExDrag.fromIdx) sib.classList.add('drag-over-top');
+        else if (idx > activeExDrag.fromIdx) sib.classList.add('drag-over-bottom');
+        break;
+      }
+    }
+    return;
+  }
+
   if (!activeStepHold) return;
   if (Math.abs(e.clientX - activeStepHold.startX) > 10 || Math.abs(e.clientY - activeStepHold.startY) > 10) { cancelStepHold(); return; }
   const r = activeStepHold.btn.getBoundingClientRect();
@@ -350,6 +408,19 @@ window.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (activeExDrag) {
+    const { partId, fromIdx, toIdx } = activeExDrag;
+    activeExDrag = null;
+    clearDragHighlights();
+    if (toIdx !== fromIdx) {
+      if (reorderExerciseInPart(partId, fromIdx, toIdx, ui.selectedDate)) {
+        renderApp();
+        showToast('운동 순서가 변경되었습니다.');
+      }
+    }
+    return;
+  }
+
   if (!activeStepHold) return;
   const h = activeStepHold;
   const r = h.btn.getBoundingClientRect();
@@ -357,7 +428,11 @@ window.addEventListener('pointerup', (e) => {
   cancelStepHold();
   if (!h.repeated && inside) stepSetValue(h.exId, h.partId, h.setIdx, h.field, h.dir);
 });
-window.addEventListener('pointercancel', cancelStepHold);
+
+window.addEventListener('pointercancel', () => {
+  if (activeExDrag) { activeExDrag = null; clearDragHighlights(); }
+  cancelStepHold();
+});
 
 appMain.addEventListener('input', (e) => {
   if (e.target.id === 'libSearchInput') {
@@ -365,6 +440,14 @@ appMain.addEventListener('input', (e) => {
     const pos = e.target.selectionStart;
     renderApp();
     const inp = document.getElementById('libSearchInput');
+    if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
+    return;
+  }
+  if (e.target.id === 'recordFeedSearchInput') {
+    ui.recordFeedSearch = e.target.value;
+    const pos = e.target.selectionStart;
+    renderApp();
+    const inp = document.getElementById('recordFeedSearchInput');
     if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (err) {} }
     return;
   }
@@ -379,6 +462,108 @@ appMain.addEventListener('input', (e) => {
 appMain.addEventListener('click', (e) => {
   const st = getState();
 
+  // Prevent click on drag handle from toggling card collapse
+  if (e.target.closest('[data-ex-drag-handle]')) return;
+
+  // Exercise Move Up / Down buttons
+  const exMoveBtn = e.target.closest('[data-ex-move-dir]');
+  if (exMoveBtn) {
+    const partId = exMoveBtn.dataset.partId;
+    const idx = Number(exMoveBtn.dataset.exIdx);
+    const dir = Number(exMoveBtn.dataset.exMoveDir);
+    if (reorderExerciseInPart(partId, idx, idx + dir, ui.selectedDate)) {
+      renderApp();
+    }
+    return;
+  }
+
+  // Exercise Library Multi-select & Batch Add
+  const libSelBtn = e.target.closest('[data-lib-select]');
+  if (libSelBtn) {
+    const id = libSelBtn.dataset.libSelect;
+    if (ui.libSelectedIds.has(id)) ui.libSelectedIds.delete(id);
+    else ui.libSelectedIds.add(id);
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#libClearSelectionBtn')) {
+    ui.libSelectedIds.clear();
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#libBatchAddBtn')) {
+    const res = addMultipleLibraryExercisesToDate(ui.libSelectedIds, ui.selectedDate);
+    if (res.added > 0) ui.workoutSubView = 'log';
+    renderApp();
+    return;
+  }
+
+  // Record > All workout delete
+  const feedDelBtn = e.target.closest('[data-feed-del-workout]');
+  if (feedDelBtn) {
+    const dStr = feedDelBtn.dataset.feedDelWorkout;
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">운동 기록 삭제</h3>
+      <p class="muted" style="margin:0 0 14px;">${escapeHtml(dStr)}의 운동 기록(세트·활동·유산소)을 삭제할까요?<br/>식단·수면·신체 기록은 유지됩니다.</p>
+      <div class="grid-2"><button type="button" class="btn" id="modalCancelBtn">취소</button><button type="button" class="btn danger" id="confirmDelFeedWkBtn">삭제</button></div>
+    `);
+    document.getElementById('modalCancelBtn').onclick = closeModal;
+    document.getElementById('confirmDelFeedWkBtn').onclick = () => {
+      const log = st.dailyLogs[dStr];
+      if (log) {
+        log.exercises = {};
+        log.activityLogs = {};
+        log.cardio = null;
+        log.cardioLogs = [];
+        log.recoveryDone = false;
+        log.cardioDone = false;
+        saveState();
+      }
+      closeModal();
+      renderApp();
+      showToast(`${dStr} 운동 기록이 삭제되었습니다.`);
+    };
+    return;
+  }
+
+  // Supplements Tab handlers
+  const supSubBtn = e.target.closest('[data-sup-sub]');
+  if (supSubBtn) { ui.supSubTab = supSubBtn.dataset.supSub; renderApp(); return; }
+  const supDateDelta = e.target.closest('[data-sup-date-delta]');
+  if (supDateDelta) { ui.supDate = addDays(ui.supDate || getTodayStr(), Number(supDateDelta.dataset.supDateDelta)); renderApp(); return; }
+  if (e.target.closest('#supTodayBtn')) { ui.supDate = getTodayStr(); renderApp(); return; }
+  const supJumpDate = e.target.closest('[data-sup-jump-date]');
+  if (supJumpDate) { ui.supDate = supJumpDate.dataset.supJumpDate; ui.supSubTab = 'today'; renderApp(); return; }
+  const supToggleBtn = e.target.closest('[data-sup-toggle]');
+  if (supToggleBtn) { toggleSupplementDose(ui.supDate || getTodayStr(), supToggleBtn.dataset.supToggle); renderApp(); return; }
+  if (e.target.closest('#openAddSupBtn')) { openSupplementModal(null, renderApp); return; }
+  const supEditBtn = e.target.closest('[data-sup-edit]');
+  if (supEditBtn) { openSupplementModal(supEditBtn.dataset.supEdit, renderApp); return; }
+  const supMoveBtn = e.target.closest('[data-sup-move]');
+  if (supMoveBtn) { moveSupplementOrder(supMoveBtn.dataset.supMove, Number(supMoveBtn.dataset.dir)); renderApp(); return; }
+  const supDelBtn = e.target.closest('[data-sup-del]');
+  if (supDelBtn) {
+    const target = (st.supplements || []).find(s => s.id === supDelBtn.dataset.supDel);
+    if (!target) return;
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">영양제 삭제</h3>
+      <p class="muted" style="margin:0 0 14px;"><strong>${escapeHtml(target.name)}</strong>을(를) 삭제할까요?<br/>과거 날짜의 복용 기록은 보존됩니다.</p>
+      <div class="grid-2"><button type="button" class="btn" id="modalCancelBtn">취소</button><button type="button" class="btn danger" id="confirmDelSupBtn">삭제</button></div>
+    `);
+    document.getElementById('modalCancelBtn').onclick = closeModal;
+    document.getElementById('confirmDelSupBtn').onclick = () => { deleteSupplementById(target.id); closeModal(); renderApp(); };
+    return;
+  }
+  if (e.target.closest('#requestSupNotifBtn')) {
+    if ('Notification' in window) {
+      Notification.requestPermission().then(perm => {
+        showToast(perm === 'granted' ? '알림 권한이 허용되었습니다.' : '알림 권한이 허용되지 않았습니다.');
+        renderApp();
+      }).catch(() => {});
+    }
+    return;
+  }
+
   const openRecTile = e.target.closest('[data-open-record]');
   if (openRecTile) { ui.recordSubTab = openRecTile.dataset.openRecord; ui.activeTab = 'record'; renderApp(); window.scrollTo(0, 0); return; }
 
@@ -388,7 +573,6 @@ appMain.addEventListener('click', (e) => {
   const recSubBtn = e.target.closest('[data-record-sub]');
   if (recSubBtn) { ui.recordSubTab = recSubBtn.dataset.recordSub; renderApp(); return; }
 
-  
   // Exercise Library handlers
   const libTabBtn = e.target.closest('[data-lib-tab]');
   if (libTabBtn) { ui.libTab = libTabBtn.dataset.libTab; renderApp(); return; }
@@ -401,7 +585,11 @@ appMain.addEventListener('click', (e) => {
   const libQuickAdd = e.target.closest('[data-lib-quick-add]');
   if (libQuickAdd) {
     const ex = getLibraryExerciseById(libQuickAdd.dataset.libQuickAdd);
-    if (ex) { addLibraryExerciseToDate(ex, ui.selectedDate); ui.workoutSubView = 'log'; renderApp(); }
+    if (ex) {
+      const r = addLibraryExerciseToDate(ex, ui.selectedDate);
+      if (r !== 'duplicate') ui.workoutSubView = 'log';
+      renderApp();
+    }
     return;
   }
 
@@ -463,7 +651,7 @@ appMain.addEventListener('click', (e) => {
   }
 
   const feedOpenBtn = e.target.closest('[data-feed-open]');
-  if (feedOpenBtn) { ui.selectedDate = feedOpenBtn.dataset.feedOpen; ui.selectedDayViewId = null; ui.exExpandContext = ''; ui.recordSubTab = 'workout'; renderApp(); return; }
+  if (feedOpenBtn) { ui.selectedDate = feedOpenBtn.dataset.feedOpen; ui.selectedDayViewId = null; ui.exExpandContext = ''; ui.recordSubTab = 'workout'; ui.workoutSubView = 'log'; renderApp(); return; }
 
   const quickCopyBtn = e.target.closest('#quickCopyLastWorkoutBtn');
   if (quickCopyBtn) {
@@ -691,7 +879,7 @@ appMain.addEventListener('change', (e) => {
   if (e.target.id === 'importJsonFile') { handleJsonImportFile(e.target.files[0], renderApp); e.target.value = ''; return; }
   if (e.target.id === 'deleteLogDateInput') { ui.deleteLogDate = e.target.value; return; }
   if (e.target.id === 'focusPartSelect') { st.settings.focusPart = e.target.value; saveState(); showToast('중점 부위가 변경되었습니다.'); return; }
-  
+  if (e.target.id === 'recordFeedMonthSel') { ui.recordFeedMonth = e.target.value; renderApp(); return; }
   if (e.target.id === 'libCategoryFilter') { ui.libCategory = e.target.value; renderApp(); return; }
   if (e.target.id === 'libEquipmentFilter') { ui.libEquipment = e.target.value; renderApp(); return; }
   if (e.target.id === 'libTypeFilter') { ui.libType = e.target.value; renderApp(); return; }
@@ -818,4 +1006,5 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 }
 
+startSupplementReminderPoller();
 renderApp();
