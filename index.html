@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>My Workout Helper</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --surface: #141821;
+      --surface-2: #1c2230;
+      --surface-3: #252d3f;
+      --border: #2a3346;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --purple: #a855f7;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --touch: 42px;
+      --nav-h: 64px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-h) + 96px);
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 13, 17, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .pill.primary { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(59, 130, 246, 0.35); }
+    .pill.success { background: var(--success-bg); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .pill.warn { background: var(--warn-bg); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .pill.danger { background: var(--danger-bg); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+
+    .main-content {
+      padding: 12px 12px 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .muted { color: var(--text-muted); font-size: 13px; }
+    .dim { color: var(--text-dim); font-size: 12px; }
+
+    /* Week strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .day-btn {
+      min-height: 54px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .day-btn .d-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .day-btn .d-num { font-size: 14px; font-weight: 700; }
+    .day-btn .d-dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+
+    .day-btn.today { border-color: var(--primary); }
+    .day-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .day-btn.active .d-label { color: rgba(255, 255, 255, 0.85); }
+    .day-btn.has-done .d-dot { background: var(--success); }
+    .day-btn.active.has-done .d-dot { background: #fff; }
+
+    /* Option bar */
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .switch-btn {
+      min-width: 52px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .switch-track {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+    }
+
+    .switch-btn.on .switch-track { background: var(--warn); border-color: var(--warn); }
+    .switch-btn.on .switch-thumb { transform: translateX(20px); }
+
+    /* Progress bar */
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .progress-fill.success { background: var(--success); }
+    .progress-fill.warn { background: var(--warn); }
+
+    /* Section divider */
+    .part-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 2px 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    /* Exercise card */
+    .ex-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .ex-card.all-done {
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    .ex-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ex-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 3px;
+    }
+
+    .ex-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .overload-banner {
+      margin-bottom: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overload-banner.achieved {
+      background: var(--success-bg);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .overload-banner.ready {
+      background: var(--warn-bg);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    /* Set rows */
+    .set-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      margin-bottom: 7px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .set-row:last-child { margin-bottom: 0; }
+
+    .set-row.done {
+      background: rgba(16, 185, 129, 0.11);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .set-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .set-num { font-weight: 700; color: var(--text-muted); }
+    .set-prev { font-size: 11px; color: var(--text-dim); }
+
+    .set-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .step-btn {
+      width: 40px;
+      min-width: 40px;
+      height: var(--touch);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-3);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .step-btn:active { background: var(--primary); }
+
+    .step-input-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2px;
+    }
+
+    .step-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 2px 0 0;
+      outline: none;
+      min-width: 0;
+    }
+
+    .step-unit {
+      font-size: 10px;
+      color: var(--text-dim);
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .done-btn {
+      width: 44px;
+      min-width: 44px;
+      height: var(--touch);
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-dim);
+      touch-action: manipulation;
+    }
+
+    .set-row.done .done-btn {
+      background: var(--success);
+      border-color: var(--success);
+      color: #06281c;
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: var(--touch);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      touch-action: manipulation;
+    }
+
+    .btn:active { opacity: 0.85; transform: scale(0.98); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.success { background: var(--success); border-color: var(--success); color: #052e1e; }
+    .btn.danger { background: var(--danger-bg); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn.sm { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+    .btn.block { width: 100%; }
+
+    /* Checkable list item */
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      text-align: left;
+    }
+
+    .check-item.checked {
+      background: var(--success-bg);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    /* Forms */
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+
+    .input, .select {
+      width: 100%;
+      min-height: var(--touch);
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input:focus, .select:focus { border-color: var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .flex-row { display: flex; align-items: center; gap: 8px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flex-wrap { flex-wrap: wrap; }
+
+    /* Diet presets */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .preset-btn {
+      min-height: 52px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .preset-btn:active { border-color: var(--primary); background: var(--surface-3); }
+    .preset-name { font-size: 13px; font-weight: 700; }
+    .preset-sub { font-size: 11px; color: var(--text-muted); }
+
+    .meal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      margin-bottom: 6px;
+    }
+
+    /* Timeline */
+    .timeline-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+    }
+
+    .timeline-row:last-child { border-bottom: none; }
+    .timeline-time { font-weight: 700; color: #93c5fd; min-width: 82px; font-size: 12px; }
+
+    /* History */
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    /* Template editor tabs */
+    .sub-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-tab {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--text-muted);
+    }
+
+    .sub-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .tpl-ex-row {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    /* Floating Rest Timer */
+    .timer-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(var(--nav-h) + 10px);
+      width: calc(100% - 20px);
+      max-width: 460px;
+      z-index: 40;
+      background: #172033;
+      border: 1px solid var(--primary);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .timer-bar.show { display: flex; }
+    .timer-time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: #93c5fd; }
+    .timer-label { font-size: 11px; color: var(--text-muted); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(14, 17, 24, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      height: var(--nav-h);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+
+    .bottom-nav-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 700;
+      min-height: 48px;
+    }
+
+    .nav-btn .nav-ico { font-size: 19px; line-height: 1.1; }
+    .nav-btn.active { color: var(--primary); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--primary);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-title">
+        <span>💪</span>
+        <span>Workout Helper</span>
+      </div>
+      <div class="header-meta">
+        <span id="wakeBadge" class="pill hidden">🔆 화면켜짐</span>
+        <span id="headerGoalBadge" class="pill primary">목표 73~75kg</span>
+      </div>
+    </header>
+
+    <main id="appMain" class="main-content"></main>
+  </div>
+
+  <!-- Floating Rest Timer -->
+  <div id="timerBar" class="timer-bar" role="status" aria-live="polite">
+    <div>
+      <div id="timerLabel" class="timer-label">휴식 타이머</div>
+      <div id="timerTime" class="timer-time">02:00</div>
+    </div>
+    <div class="flex-row">
+      <button type="button" class="btn sm" data-timer-adj="-15">-15s</button>
+      <button type="button" class="btn sm" data-timer-adj="15">+15s</button>
+      <button type="button" class="btn sm danger" id="timerSkipBtn">스킵</button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-tab="workout">
+        <span class="nav-ico">🏋️</span>
+        <span>운동</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="diet">
+        <span class="nav-ico">🥗</span>
+        <span>식단</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="records">
+        <span class="nav-ico">📊</span>
+        <span>기록</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-ico">⚙️</span>
+        <span>설정</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_V1 = 'myWorkoutHelperApp_v1';
+      const STORAGE_KEY_V1_BACKUP = 'myWorkoutHelperApp_v1_backup';
+      const STORAGE_KEY_V2 = 'myWorkoutHelperApp_v2';
+      const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
+
+      const DAY_NAMES_KR = ['일', '월', '화', '수', '목', '금', '토'];
+      const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+      const BODY_PARTS = [
+        { id: 'chest', label: '가슴', emoji: '💪' },
+        { id: 'back', label: '등', emoji: '🏋️' },
+        { id: 'lower', label: '하체', emoji: '🦵' },
+        { id: 'shoulders', label: '어깨', emoji: '🦾' },
+        { id: 'abs', label: '복근', emoji: '🔥' }
+      ];
+
+      const WARMUP_ITEMS = [
+        'World\'s Greatest Stretch (좌우 5회)',
+        '레그 스윙 & 고관절 모빌리티 (각 10회)',
+        '발목 & 어깨 동적 스트레칭 (1분)'
+      ];
+
+      const DEFAULT_MEAL_PRESETS = [
+        { name: '프로틴 쉐이크 (1스쿱)', kcal: 130, protein: 25 },
+        { name: '닭가슴살 도시락 + 현미밥', kcal: 520, protein: 42 },
+        { name: '돼지 안심/소 우둔 180g + 밥', kcal: 580, protein: 45 },
+        { name: '삶은 계란 3알', kcal: 230, protein: 19 },
+        { name: '그릭요거트 200g + 베리', kcal: 210, protein: 18 },
+        { name: '풋살 전후 바나나 + 이온음료', kcal: 300, protein: 2 },
+        { name: '편의점 닭가슴살 + 삼각김밥', kcal: 360, protein: 28 }
+      ];
+
+      function createDefaultTemplates() {
+        return {
+          chest: [
+            { id: 'ex_bench', name: '벤치프레스', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 60 },
+            { id: 'ex_inc_db', name: '인클라인 덤벨 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2, restSec: 120, isTimed: false, defaultWeight: 20 },
+            { id: 'ex_dips', name: '딥스 / 체스트 프레스', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 45 },
+            { id: 'ex_fly', name: '케이블 / 펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 40 },
+            { id: 'ex_pushdown', name: '케이블 푸시다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 30 }
+          ],
+          back: [
+            { id: 'ex_pulldown', name: '풀업 / 랫풀다운', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 60 },
+            { id: 'ex_bb_row', name: '바벨 / 티바 로우', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 55 },
+            { id: 'ex_cable_row', name: '시티드 케이블 로우', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 55 },
+            { id: 'ex_arm_pd', name: '암풀다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 30 },
+            { id: 'ex_curl', name: '덤벨 / 이지바 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, defaultWeight: 10 }
+          ],
+          lower: [
+            { id: 'ex_squat', name: '바벨 스쿼트', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 80 },
+            { id: 'ex_rdl', name: '루마니안 데드리프트', type: 'main', sets: 3, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 70 },
+            { id: 'ex_bss', name: '불가리안 스플릿 스쿼트', type: 'acc', sets: 3, repMin: 10, repMax: 10, increment: 2, restSec: 90, isTimed: false, defaultWeight: 12 },
+            { id: 'ex_kb_swing', name: '케틀벨 스윙 / 박스 점프', type: 'acc', sets: 3, repMin: 12, repMax: 12, increment: 2, restSec: 90, isTimed: false, defaultWeight: 16 },
+            { id: 'ex_plank', name: '플랭크', type: 'core', sets: 3, repMin: 45, repMax: 60, increment: 5, restSec: 60, isTimed: true, defaultWeight: 0 }
+          ],
+          shoulders: [
+            { id: 'ex_ohp', name: '오버헤드 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, defaultWeight: 37.5 },
+            { id: 'ex_lat_raise', name: '사이드 레터럴 레이즈', type: 'acc', sets: 4, repMin: 12, repMax: 15, increment: 1, restSec: 90, isTimed: false, defaultWeight: 6 },
+            { id: 'ex_facepull', name: '페이스풀', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, defaultWeight: 25 }
+          ],
+          abs: [
+            { id: 'ex_leg_raise', name: '행잉 레그레이즈', type: 'core', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, defaultWeight: 0 },
+            { id: 'ex_pallof', name: '팔로프 프레스', type: 'core', sets: 3, repMin: 12, repMax: 12, increment: 2.5, restSec: 60, isTimed: false, defaultWeight: 15 }
+          ]
+        };
+      }
+
+      function createDefaultWeekPlan() {
+        return {
+          days: {
+            1: [{ id: 'lower', kind: 'part', label: '하체', emoji: '🦵' }],
+            2: [{ id: 'back', kind: 'part', label: '등', emoji: '🏋️' }],
+            3: [],
+            4: [{ id: 'chest', kind: 'part', label: '가슴', emoji: '💪' }],
+            5: [
+              { id: 'shoulders', kind: 'part', label: '어깨', emoji: '🦾' },
+              { id: 'abs', kind: 'part', label: '복근', emoji: '🔥' }
+            ],
+            6: [],
+            0: [{ id: 'futsal', kind: 'activity', label: '풋살', emoji: '⚽' }]
+          },
+          lowerVol70: false
+        };
+      }
+
+      function createDefaultSettings() {
+        return {
+          height: 179,
+          currentWeight: 74.5,
+          targetWeightMin: 73,
+          targetWeightMax: 75,
+          targetSmm: 35,
+          targetBf: 15,
+          timeline: [
+            { id: 'tl_1', time: '18:00', text: '퇴근 (오후 3~4시 이후 카페인 금지)' },
+            { id: 'tl_2', time: '18:30~19:00', text: '저지방 고단백 저녁 (소화 편한 메뉴)' },
+            { id: 'tl_3', time: '20:00~21:00', text: '웨이트 트레이닝 (50~60분)' },
+            { id: 'tl_4', time: '21:00~21:20', text: '유산소 (인클라인 걷기 20분)' },
+            { id: 'tl_5', time: '21:30 / 23:30', text: '프로틴 쉐이크 섭취 후 7시간 이상 숙면' }
+          ]
+        };
+      }
+
+      function createInitialState() {
+        const mondayKey = getMondayKey(getTodayStr());
+        return {
+          version: 2,
+          templates: createDefaultTemplates(),
+          weeklyPlans: {
+            [mondayKey]: createDefaultWeekPlan()
+          },
+          dailyLogs: {},
+          settings: createDefaultSettings()
+        };
+      }
+
+      /* ============ Utilities ============ */
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDateLocal(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDateLocal(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function getTodayStr() {
+        return formatDateLocal(new Date());
+      }
+
+      function getDayOfWeekFromDateStr(dateStr) {
+        return parseDateLocal(dateStr).getDay();
+      }
+
+      function getMondayKey(dateStr) {
+        const d = parseDateLocal(dateStr);
+        const dow = d.getDay();
+        const diff = dow === 0 ? -6 : 1 - dow;
+        d.setDate(d.getDate() + diff);
+        return formatDateLocal(d);
+      }
+
+      function getWeekDatesFromMonday(mondayStr) {
+        const base = parseDateLocal(mondayStr);
+        const res = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(base);
+          d.setDate(base.getDate() + i);
+          res.push({
+            dateStr: formatDateLocal(d),
+            dow: d.getDay(),
+            dayNum: d.getDate()
+          });
+        }
+        return res;
+      }
+
+      function roundNum(n) {
+        return Math.round(n * 100) / 100;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function openModal(html) {
+        const backdrop = document.getElementById('modalBackdrop');
+        const box = document.getElementById('modalBox');
+        box.innerHTML = html;
+        backdrop.classList.add('show');
+      }
+
+      function closeModal() {
+        document.getElementById('modalBackdrop').classList.remove('show');
+      }
+
+      /* ============ Storage & Migration ============ */
+      function migrateV1ToV2(rawV1) {
+        // Backup original raw v1 string before any conversion
+        if (!localStorage.getItem(STORAGE_KEY_V1_BACKUP)) {
+          try {
+            localStorage.setItem(STORAGE_KEY_V1_BACKUP, rawV1);
+          } catch (e) {
+            console.warn('v1 backup failed:', e);
+          }
+        }
+
+        const fresh = createInitialState();
+        try {
+          const old = JSON.parse(rawV1);
+          if (!old || typeof old !== 'object') return fresh;
+
+          const nameToIdMap = {};
+          Object.values(fresh.templates).forEach(list => {
+            list.forEach(ex => {
+              nameToIdMap[ex.name] = ex.id;
+            });
+          });
+
+          // Migrate logs if present in common v1 shapes
+          const oldLogs = old.logs || old.dailyLogs || old.history || {};
+          if (oldLogs && typeof oldLogs === 'object') {
+            Object.keys(oldLogs).forEach(dateKey => {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+              const entry = oldLogs[dateKey];
+              if (!entry || typeof entry !== 'object') return;
+
+              const migratedLog = {
+                items: [],
+                exercises: {},
+                warmupChecks: [],
+                cardioDone: Boolean(entry.cardioDone),
+                meals: Array.isArray(entry.meals) ? entry.meals.map((m, idx) => ({
+                  id: m.id || `m_mig_${idx}`,
+                  name: String(m.name || '식사'),
+                  kcal: Number(m.kcal) || 0,
+                  protein: Number(m.protein) || 0,
+                  time: m.time || ''
+                })) : [],
+                water: Number(entry.water) || 0,
+                dietModeOverride: null
+              };
+
+              const exSource = entry.exercises || entry.sets || {};
+              if (exSource && typeof exSource === 'object') {
+                Object.keys(exSource).forEach(k => {
+                  const val = exSource[k];
+                  const setsArr = Array.isArray(val) ? val : (Array.isArray(val?.sets) ? val.sets : []);
+                  const completedSets = setsArr.map(s => ({
+                    weight: Number(s.weight) || 0,
+                    reps: Number(s.reps) || 0,
+                    done: Boolean(s.done)
+                  }));
+                  if (completedSets.length > 0) {
+                    const mappedId = nameToIdMap[k] || k;
+                    migratedLog.exercises[mappedId] = {
+                      name: val?.name || k,
+                      type: val?.type || 'acc',
+                      isTimed: Boolean(val?.isTimed),
+                      repMin: Number(val?.repMin) || 8,
+                      repMax: Number(val?.repMax) || 12,
+                      increment: Number(val?.increment) || 2.5,
+                      restSec: Number(val?.restSec) || 90,
+                      sets: completedSets
+                    };
+                  }
+                });
+              }
+
+              fresh.dailyLogs[dateKey] = migratedLog;
+            });
+          }
+
+          if (old.dietLogs && typeof old.dietLogs === 'object') {
+            Object.keys(old.dietLogs).forEach(dateKey => {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+              const dEntry = old.dietLogs[dateKey];
+              if (!fresh.dailyLogs[dateKey]) {
+                fresh.dailyLogs[dateKey] = {
+                  items: [],
+                  exercises: {},
+                  warmupChecks: [],
+                  cardioDone: false,
+                  meals: [],
+                  water: 0,
+                  dietModeOverride: null
+                };
+              }
+              if (Array.isArray(dEntry.meals)) {
+                fresh.dailyLogs[dateKey].meals = dEntry.meals.map((m, idx) => ({
+                  id: m.id || `m_mig_${idx}`,
+                  name: String(m.name || '식사'),
+                  kcal: Number(m.kcal) || 0,
+                  protein: Number(m.protein) || 0,
+                  time: m.time || ''
+                }));
+              }
+              if (typeof dEntry.water === 'number') {
+                fresh.dailyLogs[dateKey].water = dEntry.water;
+              }
+            });
+          }
+        } catch (err) {
+          console.warn('v1 parse/migration fallback:', err);
+        }
+        return fresh;
+      }
+
+      function loadState() {
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          try {
+            const parsed = JSON.parse(rawV2);
+            if (parsed && parsed.templates && parsed.weeklyPlans && parsed.dailyLogs && parsed.settings) {
+              return parsed;
+            }
+          } catch (e) {
+            console.warn('v2 parse error:', e);
+          }
+        }
+        const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+        if (rawV1) {
+          const migrated = migrateV1ToV2(rawV1);
+          saveState(migrated);
+          return migrated;
+        }
+        const initial = createInitialState();
+        saveState(initial);
+        return initial;
+      }
+
+      function saveState(st) {
+        try {
+          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(st));
+        } catch (e) {
+          showToast('저장 공간이 부족합니다. JSON 백업을 권장합니다.');
+        }
+      }
+
+      /* ============ App Runtime State ============ */
+      let state = loadState();
+      let activeTab = 'workout';
+      let selectedDate = getTodayStr(); // Always open on today
+      let selectedTplPart = 'chest';
+
+      // Timestamp-based Rest Timer
+      let timerEndAt = null;
+      let timerInterval = null;
+      let timerExerciseName = '';
+
+      // Wake Lock
+      let wakeLockSentinel = null;
+
+      /* ============ Pure Data Selectors (No Mutation!) ============ */
+      function getWeekPlanReadOnly(mondayKey) {
+        if (state.weeklyPlans[mondayKey]) {
+          return state.weeklyPlans[mondayKey];
+        }
+        // Fallback to most recent earlier plan or default without mutating state
+        const keys = Object.keys(state.weeklyPlans).sort();
+        const prev = keys.filter(k => k < mondayKey).pop();
+        if (prev) {
+          return {
+            days: state.weeklyPlans[prev].days,
+            lowerVol70: false // Always resets to false for new weeks
+          };
+        }
+        return createDefaultWeekPlan();
+      }
+
+      function ensureWeekPlanForWrite(mondayKey) {
+        if (!state.weeklyPlans[mondayKey]) {
+          const base = getWeekPlanReadOnly(mondayKey);
+          state.weeklyPlans[mondayKey] = {
+            days: JSON.parse(JSON.stringify(base.days)),
+            lowerVol70: false
+          };
+        }
+        return state.weeklyPlans[mondayKey];
+      }
+
+      function getPlannedItemsForDate(dateStr) {
+        const mondayKey = getMondayKey(dateStr);
+        const plan = getWeekPlanReadOnly(mondayKey);
+        const dow = getDayOfWeekFromDateStr(dateStr);
+        return Array.isArray(plan.days[dow]) ? plan.days[dow] : [];
+      }
+
+      function isLowerVol70ForDate(dateStr) {
+        const mondayKey = getMondayKey(dateStr);
+        const plan = getWeekPlanReadOnly(mondayKey);
+        return Boolean(plan.lowerVol70);
+      }
+
+      function getAutoDietMode(dateStr) {
+        const items = getPlannedItemsForDate(dateStr);
+        const hasFutsal = items.some(it => it.id === 'futsal' || it.kind === 'activity');
+        return hasFutsal ? 'futsal' : 'normal';
+      }
+
+      function getEffectiveDietMode(dateStr) {
+        const log = state.dailyLogs[dateStr];
+        if (log && log.dietModeOverride) return log.dietModeOverride;
+        return getAutoDietMode(dateStr);
+      }
+
+      function getDietTargets(mode) {
+        if (mode === 'futsal') {
+          return { kcal: 2500, protein: 150, carbs: 325, fat: 65, label: '풋살일' };
+        }
+        return { kcal: 2200, protein: 150, carbs: 250, fat: 65, label: '일반일' };
+      }
+
+      function getLastCompletedSession(exId, beforeDateStr) {
+        const dates = Object.keys(state.dailyLogs)
+          .filter(d => d < beforeDateStr)
+          .sort()
+          .reverse();
+
+        for (const d of dates) {
+          const exLog = state.dailyLogs[d]?.exercises?.[exId];
+          if (!exLog || !Array.isArray(exLog.sets)) continue;
+          const doneSets = exLog.sets.filter(s => s && s.done);
+          if (doneSets.length > 0) {
+            return { date: d, exLog, doneSets };
+          }
+        }
+        return null;
+      }
+
+      function isSessionOverloadAchieved(sets, targetSetCount, repMax) {
+        if (!Array.isArray(sets) || sets.length < targetSetCount) return false;
+        const targetSlice = sets.slice(0, targetSetCount);
+        return targetSlice.every(s => s && s.done && Number(s.reps) >= Number(repMax));
+      }
+
+      function getTargetSetCount(ex, partId, dateStr) {
+        let count = Number(ex.sets) || 3;
+        if (partId === 'lower' && isLowerVol70ForDate(dateStr)) {
+          count = Math.max(2, Math.round(count * 0.7));
+        }
+        return count;
+      }
+
+      function getDisplaySetsForExercise(ex, partId, dateStr) {
+        const targetCount = getTargetSetCount(ex, partId, dateStr);
+        const existing = state.dailyLogs[dateStr]?.exercises?.[ex.id]?.sets;
+        const prev = getLastCompletedSession(ex.id, dateStr);
+
+        let prevAchieved = false;
+        let defaultWeight = Number(ex.defaultWeight) || 0;
+        let defaultReps = Number(ex.repMin) || 8;
+
+        if (prev) {
+          const prevTargetCount = prev.exLog.sets.length;
+          const prevRepMax = Number(prev.exLog.repMax) || Number(ex.repMax);
+          prevAchieved = isSessionOverloadAchieved(prev.exLog.sets, prevTargetCount, prevRepMax);
+
+          const baseWeight = Number(prev.doneSets[0].weight) || 0;
+          const baseReps = Number(prev.doneSets[0].reps) || Number(ex.repMin);
+
+          if (prevAchieved) {
+            if (ex.isTimed) {
+              defaultWeight = 0;
+              defaultReps = baseReps + (Number(ex.increment) || 5);
+            } else {
+              defaultWeight = roundNum(baseWeight + (Number(ex.increment) || 2.5));
+              defaultReps = Number(ex.repMin);
+            }
+          } else {
+            defaultWeight = baseWeight;
+            defaultReps = baseReps;
+          }
+        }
+
+        const sets = [];
+        for (let i = 0; i < targetCount; i++) {
+          const prevSet = prev?.doneSets[i] || prev?.doneSets[prev.doneSets.length - 1] || null;
+          if (existing && existing[i]) {
+            sets.push({
+              weight: Number(existing[i].weight) || 0,
+              reps: Number(existing[i].reps) || 0,
+              done: Boolean(existing[i].done),
+              prevSet
+            });
+          } else {
+            const w = (!prevAchieved && prevSet) ? Number(prevSet.weight) : defaultWeight;
+            const r = (!prevAchieved && prevSet) ? Number(prevSet.reps) : defaultReps;
+            sets.push({
+              weight: w,
+              reps: r,
+              done: false,
+              prevSet
+            });
+          }
+        }
+
+        return { sets, targetCount, prevAchieved, prev };
+      }
+
+      function getTodayExerciseList(dateStr) {
+        const items = getPlannedItemsForDate(dateStr);
+        const list = [];
+        items.forEach(item => {
+          if (item.kind === 'part' && Array.isArray(state.templates[item.id])) {
+            state.templates[item.id].forEach(ex => {
+              list.push({ part: item, ex });
+            });
+          }
+        });
+        return list;
+      }
+
+      /* ============ Lazy Mutation Helpers ============ */
+      function ensureDailyLog(dateStr) {
+        if (!state.dailyLogs[dateStr]) {
+          const planned = getPlannedItemsForDate(dateStr);
+          state.dailyLogs[dateStr] = {
+            items: planned.map(it => ({
+              id: it.id,
+              kind: it.kind,
+              label: it.label,
+              emoji: it.emoji
+            })),
+            exercises: {},
+            warmupChecks: [],
+            cardioDone: false,
+            meals: [],
+            water: 0,
+            dietModeOverride: null
+          };
+        } else if (!state.dailyLogs[dateStr].items || state.dailyLogs[dateStr].items.length === 0) {
+          const planned = getPlannedItemsForDate(dateStr);
+          state.dailyLogs[dateStr].items = planned.map(it => ({
+            id: it.id,
+            kind: it.kind,
+            label: it.label,
+            emoji: it.emoji
+          }));
+        }
+        return state.dailyLogs[dateStr];
+      }
+
+      function ensureExerciseLog(dateStr, ex, partId) {
+        const log = ensureDailyLog(dateStr);
+        if (!log.exercises[ex.id]) {
+          const display = getDisplaySetsForExercise(ex, partId, dateStr);
+          log.exercises[ex.id] = {
+            name: ex.name,
+            type: ex.type,
+            isTimed: Boolean(ex.isTimed),
+            repMin: Number(ex.repMin),
+            repMax: Number(ex.repMax),
+            increment: Number(ex.increment),
+            restSec: Number(ex.restSec),
+            sets: display.sets.map(s => ({ weight: s.weight, reps: s.reps, done: s.done }))
+          };
+        } else {
+          // Keep snapshot name synced with current active session & adjust set length if needed
+          const targetCount = getTargetSetCount(ex, partId, dateStr);
+          const cur = log.exercises[ex.id];
+          cur.name = ex.name;
+          while (cur.sets.length < targetCount) {
+            const last = cur.sets[cur.sets.length - 1] || { weight: ex.defaultWeight || 0, reps: ex.repMin || 8 };
+            cur.sets.push({ weight: last.weight, reps: last.reps, done: false });
+          }
+        }
+        return log.exercises[ex.id];
+      }
+
+      /* ============ Wake Lock ============ */
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        if (activeTab !== 'workout') return;
+        try {
+          if (wakeLockSentinel) return;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          document.getElementById('wakeBadge').classList.remove('hidden');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            document.getElementById('wakeBadge').classList.add('hidden');
+          });
+        } catch (e) {
+          // Ignore silently if unsupported or blocked
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (wakeLockSentinel) {
+          try {
+            await wakeLockSentinel.release();
+          } catch (e) {}
+          wakeLockSentinel = null;
+          document.getElementById('wakeBadge').classList.add('hidden');
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (activeTab === 'workout') requestWakeLock();
+          if (timerEndAt) tickTimer();
+        }
+      });
+
+      /* ============ Rest Timer (Timestamp-based) ============ */
+      function playBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.value = 0.12;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          setTimeout(() => {
+            osc.stop();
+            ctx.close();
+          }, 220);
+        } catch (e) {}
+      }
+
+      function startRestTimer(seconds, label) {
+        const sec = Math.max(5, Number(seconds) || 90);
+        timerEndAt = Date.now() + sec * 1000;
+        timerExerciseName = label || '휴식 타이머';
+        document.getElementById('timerLabel').textContent = `${timerExerciseName} · 휴식`;
+        document.getElementById('timerBar').classList.add('show');
+        clearInterval(timerInterval);
+        tickTimer();
+        timerInterval = setInterval(tickTimer, 250);
+      }
+
+      function stopRestTimer() {
+        timerEndAt = null;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        document.getElementById('timerBar').classList.remove('show');
+      }
+
+      function adjustRestTimer(deltaSec) {
+        if (!timerEndAt) return;
+        timerEndAt = Math.max(Date.now() + 1000, timerEndAt + deltaSec * 1000);
+        tickTimer();
+      }
+
+      function tickTimer() {
+        if (!timerEndAt) return;
+        const remainMs = timerEndAt - Date.now();
+        if (remainMs <= 0) {
+          stopRestTimer();
+          playBeep();
+          if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+          showToast('휴식 끝! 다음 세트 시작하세요 💪');
+          return;
+        }
+        const totalSec = Math.ceil(remainMs / 1000);
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        document.getElementById('timerTime').textContent = `${mm}:${ss}`;
+      }
+
+      /* ============ Header Update ============ */
+      function updateHeader() {
+        const s = state.settings;
+        document.getElementById('headerGoalBadge').textContent =
+          `목표 ${s.targetWeightMin}~${s.targetWeightMax}kg`;
+      }
+
+      /* ============ Granular Workout DOM Updaters ============ */
+      function updateWorkoutProgressSummary() {
+        const list = getTodayExerciseList(selectedDate);
+        let totalSets = 0;
+        let doneSets = 0;
+        list.forEach(({ part, ex }) => {
+          const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
+          totalSets += disp.targetCount;
+          doneSets += disp.sets.filter(s => s.done).length;
+        });
+
+        const textEl = document.getElementById('workoutProgressText');
+        const fillEl = document.getElementById('workoutProgressFill');
+        if (textEl) textEl.textContent = `${doneSets} / ${totalSets} 세트`;
+        if (fillEl) {
+          const pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+          fillEl.style.width = `${pct}%`;
+          fillEl.classList.toggle('success', pct === 100 && totalSets > 0);
+        }
+
+        // Update week strip dot for selectedDate
+        const dayBtn = document.querySelector(`.day-btn[data-date="${selectedDate}"]`);
+        if (dayBtn) {
+          dayBtn.classList.toggle('has-done', doneSets > 0);
+        }
+      }
+
+      function updateExerciseCardStatus(exId, partId) {
+        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        if (!ex) return;
+        const card = document.querySelector(`.ex-card[data-ex-id="${exId}"]`);
+        if (!card) return;
+
+        const disp = getDisplaySetsForExercise(ex, partId, selectedDate);
+        const doneCount = disp.sets.filter(s => s.done).length;
+        const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
+        const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax);
+
+        card.classList.toggle('all-done', allDone);
+        const countEl = card.querySelector('[data-ex-count]');
+        if (countEl) {
+          countEl.textContent = `${doneCount}/${disp.targetCount}`;
+          countEl.className = `pill ${allDone ? 'success' : ''}`;
+        }
+
+        const bannerEl = card.querySelector('[data-overload-slot]');
+        if (bannerEl) {
+          if (achievedNow) {
+            const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
+            bannerEl.innerHTML = `<div class="overload-banner achieved">🔥 증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
+          } else if (disp.prevAchieved) {
+            const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
+            bannerEl.innerHTML = `<div class="overload-banner ready">⚡ 지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
+          } else {
+            bannerEl.innerHTML = '';
+          }
+        }
+      }
+
+      function mutateSetValue(exId, partId, setIdx, field, newVal) {
+        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        if (!ex) return;
+        const exLog = ensureExerciseLog(selectedDate, ex, partId);
+        const cleaned = Math.max(0, roundNum(Number(newVal) || 0));
+        exLog.sets[setIdx][field] = cleaned;
+        saveState(state);
+
+        // Granular DOM sync
+        const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
+        if (row) {
+          const inp = row.querySelector(`input[data-field="${field}"]`);
+          if (inp && document.activeElement !== inp) {
+            inp.value = cleaned;
+          }
+        }
+        updateExerciseCardStatus(exId, partId);
+      }
+
+      function stepSetValue(exId, partId, setIdx, field, dir) {
+        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        if (!ex) return;
+        const exLog = ensureExerciseLog(selectedDate, ex, partId);
+        const step = field === 'weight'
+          ? (Number(ex.increment) || 2.5)
+          : (ex.isTimed ? (Number(ex.increment) || 5) : 1);
+        const cur = Number(exLog.sets[setIdx][field]) || 0;
+        const next = Math.max(0, roundNum(cur + dir * step));
+        exLog.sets[setIdx][field] = next;
+        saveState(state);
+
+        const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
+        if (row) {
+          const inp = row.querySelector(`input[data-field="${field}"]`);
+          if (inp) inp.value = next;
+        }
+        updateExerciseCardStatus(exId, partId);
+      }
+
+      function toggleSetDone(exId, partId, setIdx) {
+        const ex = (state.templates[partId] || []).find(e => e.id === exId);
+        if (!ex) return;
+        const exLog = ensureExerciseLog(selectedDate, ex, partId);
+        const nextDone = !exLog.sets[setIdx].done;
+        exLog.sets[setIdx].done = nextDone;
+        saveState(state);
+
+        // Granular DOM update
+        const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
+        if (row) {
+          row.classList.toggle('done', nextDone);
+          const btn = row.querySelector('.done-btn');
+          if (btn) btn.textContent = nextDone ? '✓' : '○';
+        }
+        updateExerciseCardStatus(exId, partId);
+        updateWorkoutProgressSummary();
+
+        // Rest timer rule: Do NOT start on last set of last exercise
+        if (nextDone) {
+          const allList = getTodayExerciseList(selectedDate);
+          const lastEntry = allList[allList.length - 1];
+          const isLastExercise = lastEntry && lastEntry.ex.id === exId;
+          const targetCount = getTargetSetCount(ex, partId, selectedDate);
+          const isLastSet = setIdx === targetCount - 1;
+
+          if (isLastExercise && isLastSet) {
+            stopRestTimer();
+            showToast('마지막 세트 완료! 오늘 운동 수고하셨습니다 💪');
+          } else {
+            startRestTimer(ex.restSec, ex.name);
+          }
+        }
+      }
+
+      /* ============ Render: Workout Tab ============ */
+      function renderWorkoutTab() {
+        const todayStr = getTodayStr();
+        const mondayKey = getMondayKey(selectedDate);
+        const weekDates = getWeekDatesFromMonday(mondayKey);
+        const plannedItems = getPlannedItemsForDate(selectedDate);
+        const lower70 = isLowerVol70ForDate(selectedDate);
+        const log = state.dailyLogs[selectedDate] || null;
+        const dow = getDayOfWeekFromDateStr(selectedDate);
+
+        // Calculate progress (read-only)
+        const allExercises = getTodayExerciseList(selectedDate);
+        let totalSets = 0;
+        let doneSets = 0;
+        allExercises.forEach(({ part, ex }) => {
+          const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
+          totalSets += disp.targetCount;
+          doneSets += disp.sets.filter(s => s.done).length;
+        });
+        const pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+
+        let html = `
+          <div class="week-strip">
+            ${weekDates.map(wd => {
+              const isSelected = wd.dateStr === selectedDate;
+              const isToday = wd.dateStr === todayStr;
+              const dLog = state.dailyLogs[wd.dateStr];
+              const hasDone = dLog && Object.values(dLog.exercises || {}).some(e => (e.sets || []).some(s => s.done));
+              return `
+                <button type="button" class="day-btn ${isSelected ? 'active' : ''} ${isToday ? 'today' : ''} ${hasDone ? 'has-done' : ''}" data-date="${wd.dateStr}">
+                  <span class="d-label">${DAY_NAMES_KR[wd.dow]}</span>
+                  <span class="d-num">${wd.dayNum}</span>
+                  <span class="d-dot"></span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="option-row">
+            <div>
+              <div style="font-size:13px;font-weight:700;">이번 주 하체 볼륨 70%</div>
+              <div class="dim">평일 풋살·피로 주간용 (다음 주 자동 해제)</div>
+            </div>
+            <button type="button" class="switch-btn ${lower70 ? 'on' : ''}" id="toggleLower70Btn" aria-pressed="${lower70}">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </button>
+          </div>
+        `;
+
+        if (plannedItems.length === 0) {
+          html += `
+            <div class="card" style="text-align:center; padding: 28px 16px;">
+              <div style="font-size:34px; margin-bottom:8px;">🧘</div>
+              <h3 style="margin:0 0 6px; font-size:16px;">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]}) · 휴식일</h3>
+              <p class="muted" style="margin:0 0 14px;">만 보 걷기 + 폼롤러·정적 스트레칭 10분으로 회복하세요.</p>
+              <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn" style="justify-content:center;">
+                <span>${log?.cardioDone ? '✅ 오늘 회복/스트레칭 완료' : '○ 회복·스트레칭 완료 체크'}</span>
+              </button>
+            </div>
+          `;
+          return html;
+        }
+
+        // Day Header & Progress
+        const planTitle = plannedItems.map(it => `${it.emoji} ${it.label}`).join(' + ');
+        html += `
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]})</div>
+                <div style="font-size:16px;font-weight:800;margin-top:2px;">${escapeHtml(planTitle)}</div>
+              </div>
+              ${totalSets > 0 ? `<span id="workoutProgressText" class="pill ${pct === 100 ? 'success' : 'primary'}">${doneSets} / ${totalSets} 세트</span>` : ''}
+            </div>
+            ${totalSets > 0 ? `
+              <div class="progress-wrap">
+                <div id="workoutProgressFill" class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        // Non-weight activities (e.g. Sunday Futsal)
+        const activities = plannedItems.filter(it => it.kind === 'activity');
+        activities.forEach(act => {
+          html += `
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">${escapeHtml(act.emoji)} ${escapeHtml(act.label)}</h3>
+                <span class="pill warn">+300 kcal 탄수/전해질</span>
+              </div>
+              <p class="muted" style="margin:0 0 12px;">경기 전후 빠른 탄수화물과 수분(전해질)을 충분히 보충하고, 경기 후 폼롤러·하체 스트레칭을 진행하세요.</p>
+              <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn">
+                <span>${log?.cardioDone ? '✅ 오늘 풋살 활동 완료' : '○ 오늘 풋살 활동 완료 체크'}</span>
+              </button>
+            </div>
+          `;
+        });
+
+        // Weight parts
+        const parts = plannedItems.filter(it => it.kind === 'part');
+        if (parts.length > 0) {
+          // 5-min dynamic warm-up
+          const checks = log?.warmupChecks || [];
+          html += `
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">🔥 5분 동적 워밍업</h3>
+                <span class="dim">${checks.length}/${WARMUP_ITEMS.length}</span>
+              </div>
+              ${WARMUP_ITEMS.map((w, idx) => {
+                const isChk = checks.includes(idx);
+                return `
+                  <button type="button" class="check-item ${isChk ? 'checked' : ''}" data-warmup-idx="${idx}">
+                    <span style="font-size:13px;">${escapeHtml(w)}</span>
+                    <span>${isChk ? '✓' : '○'}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+          parts.forEach(part => {
+            const exList = state.templates[part.id] || [];
+            html += `<div class="part-banner"><span>${escapeHtml(part.emoji)} ${escapeHtml(part.label)} (${exList.length}종목)</span></div>`;
+
+            exList.forEach(ex => {
+              const disp = getDisplaySetsForExercise(ex, part.id, selectedDate);
+              const doneCount = disp.sets.filter(s => s.done).length;
+              const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
+              const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax);
+              const typeBadge = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
+              const repRangeText = ex.isTimed
+                ? `${ex.repMin}~${ex.repMax}초`
+                : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
+              const unitText = ex.isTimed ? `+${ex.increment}초` : `+${ex.increment}kg`;
+
+              let bannerHtml = '';
+              if (achievedNow) {
+                bannerHtml = `<div class="overload-banner achieved">🔥 증량 달성! 다음 세션 ${escapeHtml(unitText)} 자동 적용</div>`;
+              } else if (disp.prevAchieved) {
+                bannerHtml = `<div class="overload-banner ready">⚡ 지난 세션 달성! 오늘 ${escapeHtml(unitText)} 증량 도전</div>`;
+              }
+
+              html += `
+                <div class="ex-card ${allDone ? 'all-done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}">
+                  <div class="ex-top">
+                    <div>
+                      <div class="ex-name">${escapeHtml(ex.name)}</div>
+                      <div class="ex-meta">
+                        <span>${typeBadge}</span>
+                        <span>· 목표 ${disp.targetCount}세트 × ${repRangeText}</span>
+                        <span>· 휴식 ${ex.restSec}초</span>
+                      </div>
+                    </div>
+                    <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
+                  </div>
+                  <div data-overload-slot>${bannerHtml}</div>
+                  <div>
+                    ${disp.sets.map((s, idx) => {
+                      const prevLabel = s.prevSet
+                        ? (ex.isTimed ? `지난번 ${s.prevSet.reps}초` : `지난번 ${s.prevSet.weight}kg×${s.prevSet.reps}`)
+                        : '첫 기록';
+                      return `
+                        <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
+                          <div class="set-row-top">
+                            <span class="set-num">${idx + 1}세트</span>
+                            <span class="set-prev">${escapeHtml(prevLabel)}</span>
+                          </div>
+                          <div class="set-controls">
+                            ${!ex.isTimed ? `
+                              <div class="stepper">
+                                <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1" aria-label="무게 감소">−</button>
+                                <div class="step-input-wrap">
+                                  <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" aria-label="무게" />
+                                  <span class="step-unit">kg</span>
+                                </div>
+                                <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1" aria-label="무게 증가">+</button>
+                              </div>
+                            ` : ''}
+                            <div class="stepper">
+                              <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1" aria-label="횟수 감소">−</button>
+                              <div class="step-input-wrap">
+                                <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" aria-label="${ex.isTimed ? '초' : '횟수'}" />
+                                <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
+                              </div>
+                              <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1" aria-label="횟수 증가">+</button>
+                            </div>
+                            <button type="button" class="done-btn" data-done-btn aria-label="세트 완료">${s.done ? '✓' : '○'}</button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            });
+          });
+
+          const isLowerDay = parts.some(p => p.id === 'lower');
+          const cardioDesc = isLowerDay ? '가벼운 실내 자전거 10~15분 (쿨다운)' : '인클라인 걷기 20분 (심박 120~130)';
+          html += `
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">🏃 마무리 유산소</h3>
+              </div>
+              <button type="button" class="check-item ${log?.cardioDone ? 'checked' : ''}" id="toggleCardioBtn">
+                <span style="font-size:13px;">${escapeHtml(cardioDesc)}</span>
+                <span>${log?.cardioDone ? '✓' : '○'}</span>
+              </button>
+            </div>
+          `;
+        }
+
+        return html;
+      }
+
+      /* ============ Render: Diet Tab ============ */
+      function renderDietTab() {
+        const autoMode = getAutoDietMode(selectedDate);
+        const effMode = getEffectiveDietMode(selectedDate);
+        const isOverridden = Boolean(state.dailyLogs[selectedDate]?.dietModeOverride);
+        const targets = getDietTargets(effMode);
+        const log = state.dailyLogs[selectedDate] || { meals: [], water: 0 };
+
+        const totalKcal = (log.meals || []).reduce((sum, m) => sum + (Number(m.kcal) || 0), 0);
+        const totalProt = (log.meals || []).reduce((sum, m) => sum + (Number(m.protein) || 0), 0);
+        const remainKcal = targets.kcal - totalKcal;
+        const remainProt = targets.protein - totalProt;
+        const kcalPct = Math.min(100, Math.round((totalKcal / targets.kcal) * 100));
+        const protPct = Math.min(100, Math.round((totalProt / targets.protein) * 100));
+        const water = Number(log.water) || 0;
+        const waterPct = Math.min(100, Math.round((water / 2500) * 100));
+        const dow = getDayOfWeekFromDateStr(selectedDate);
+
+        return `
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <div>
+                <div class="dim">${escapeHtml(selectedDate)} (${DAY_NAMES_KR[dow]}) 식단</div>
+                <div style="font-size:15px;font-weight:800;margin-top:2px;">
+                  ${targets.label} 목표 · ${targets.kcal.toLocaleString()} kcal
+                </div>
+              </div>
+              <span class="pill ${isOverridden ? 'warn' : 'primary'}">${isOverridden ? '오늘만 수동' : '계획 자동'}</span>
+            </div>
+            <div class="flex-row" style="margin-bottom:12px;">
+              <button type="button" class="btn sm ${effMode === 'normal' ? 'primary' : ''}" data-diet-override="normal" style="flex:1;">일반일 (2,200)</button>
+              <button type="button" class="btn sm ${effMode === 'futsal' ? 'primary' : ''}" data-diet-override="futsal" style="flex:1;">풋살일 (2,500)</button>
+              ${isOverridden ? `<button type="button" class="btn sm" data-diet-override="auto">자동</button>` : ''}
+            </div>
+
+            <div style="margin-bottom:10px;">
+              <div class="flex-between" style="font-size:13px;">
+                <span>🔥 칼로리 <strong>${totalKcal.toLocaleString()}</strong> / ${targets.kcal.toLocaleString()} kcal</span>
+                <span class="${remainKcal < 0 ? 'dim' : 'muted'}">${remainKcal >= 0 ? `남음 ${remainKcal}` : `초과 ${Math.abs(remainKcal)}`}</span>
+              </div>
+              <div class="progress-wrap"><div class="progress-fill ${remainKcal < 0 ? 'warn' : ''}" style="width:${kcalPct}%"></div></div>
+            </div>
+
+            <div>
+              <div class="flex-between" style="font-size:13px;">
+                <span>🥩 단백질 <strong>${totalProt}g</strong> / ${targets.protein}g</span>
+                <span class="muted">${remainProt > 0 ? `남음 ${remainProt}g` : '목표 달성!'}</span>
+              </div>
+              <div class="progress-wrap"><div class="progress-fill success" style="width:${protPct}%"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">💧 수분 섭취</h3>
+              <span class="pill primary">${(water / 1000).toFixed(2)}L / 2.5~3L</span>
+            </div>
+            <div class="progress-wrap" style="margin-bottom:10px;">
+              <div class="progress-fill" style="width:${waterPct}%"></div>
+            </div>
+            <div class="grid-3">
+              <button type="button" class="btn sm" data-water-delta="250">+250ml</button>
+              <button type="button" class="btn sm primary" data-water-delta="500">+500ml</button>
+              <button type="button" class="btn sm" data-water-delta="-250">-250ml</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⚡ 퀵 식단 추가</h3>
+              <span class="dim">탭해서 바로 기록</span>
+            </div>
+            <div class="preset-grid">
+              ${DEFAULT_MEAL_PRESETS.map((p, idx) => `
+                <button type="button" class="preset-btn" data-preset-idx="${idx}">
+                  <span class="preset-name">${escapeHtml(p.name)}</span>
+                  <span class="preset-sub">${p.kcal}kcal · 단 ${p.protein}g</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">✏️ 식단 직접 입력</h3>
+            </div>
+            <form id="customMealForm">
+              <div class="field">
+                <label for="mealNameInput">메뉴명</label>
+                <input id="mealNameInput" class="input" type="text" placeholder="예: 소고기 우둔살 덮밥" required />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="mealKcalInput">칼로리 (kcal)</label>
+                  <input id="mealKcalInput" class="input" type="text" inputmode="numeric" placeholder="550" required />
+                </div>
+                <div class="field">
+                  <label for="mealProtInput">단백질 (g)</label>
+                  <input id="mealProtInput" class="input" type="text" inputmode="numeric" placeholder="40" required />
+                </div>
+              </div>
+              <button type="submit" class="btn primary block">식단 추가</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🍽️ 오늘 먹은 기록 (${(log.meals || []).length})</h3>
+            </div>
+            ${(log.meals && log.meals.length > 0) ? log.meals.map(m => `
+              <div class="meal-item">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">${escapeHtml(m.name)}</div>
+                  <div class="dim">${m.kcal} kcal · 단백질 ${m.protein}g ${m.time ? `· ${escapeHtml(m.time)}` : ''}</div>
+                </div>
+                <button type="button" class="btn sm danger" data-del-meal="${escapeHtml(m.id)}">삭제</button>
+              </div>
+            `).join('') : `<p class="muted" style="margin:4px 0;">아직 기록된 식단이 없습니다.</p>`}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⏰ 평일 타임라인 가이드</h3>
+              <span class="dim">설정에서 수정</span>
+            </div>
+            ${(state.settings.timeline || []).map(tl => `
+              <div class="timeline-row">
+                <span class="timeline-time">${escapeHtml(tl.time)}</span>
+                <span>${escapeHtml(tl.text)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      /* ============ Render: Records & Backup Tab ============ */
+      function renderRecordsTab() {
+        const s = state.settings;
+        const mondayKey = getMondayKey(getTodayStr());
+        const weekDates = getWeekDatesFromMonday(mondayKey);
+
+        const historyDates = Object.keys(state.dailyLogs)
+          .filter(d => {
+            const l = state.dailyLogs[d];
+            const hasSets = Object.values(l.exercises || {}).some(e => (e.sets || []).some(st => st.done));
+            return hasSets || l.cardioDone || (l.meals && l.meals.length > 0);
+          })
+          .sort()
+          .reverse();
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🎯 목표 체성분 프로필</h3>
+              <span class="dim">설정 연동</span>
+            </div>
+            <div class="grid-3" style="text-align:center;">
+              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
+                <div class="dim">현재</div>
+                <div style="font-size:15px;font-weight:800;margin-top:2px;">${s.currentWeight}kg</div>
+                <div class="dim">${s.height}cm</div>
+              </div>
+              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
+                <div class="dim">목표 체중</div>
+                <div style="font-size:15px;font-weight:800;margin-top:2px;">${s.targetWeightMin}~${s.targetWeightMax}kg</div>
+                <div class="dim">유지·리컴프</div>
+              </div>
+              <div style="background:var(--surface-2);padding:10px;border-radius:10px;">
+                <div class="dim">목표 체성분</div>
+                <div style="font-size:15px;font-weight:800;margin-top:2px;">근 ${s.targetSmm}kg+</div>
+                <div class="dim">체지방 ~${s.targetBf}%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📅 이번 주 운동 완료 현황</h3>
+            </div>
+            <div class="week-strip" style="margin-bottom:0;">
+              ${weekDates.map(wd => {
+                const l = state.dailyLogs[wd.dateStr];
+                const doneSets = l ? Object.values(l.exercises || {}).reduce((acc, e) => acc + (e.sets || []).filter(st => st.done).length, 0) : 0;
+                const completed = doneSets > 0 || Boolean(l?.cardioDone);
+                return `
+                  <div class="day-btn ${completed ? 'has-done' : ''}" style="cursor:default; ${completed ? 'border-color:var(--success);background:var(--success-bg);' : ''}">
+                    <span class="d-label">${DAY_NAMES_KR[wd.dow]}</span>
+                    <span class="d-num">${completed ? '✓' : wd.dayNum}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">💾 백업 · 복원 · 내보내기</h3>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button type="button" class="btn primary" id="exportJsonBtn">JSON 전체 백업</button>
+              <button type="button" class="btn" id="importJsonBtn">JSON 복원</button>
+            </div>
+            <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
+            <div class="grid-2">
+              <button type="button" class="btn" id="exportCsvBtn">CSV 요약 내보내기</button>
+              <button type="button" class="btn danger" id="resetTodayBtn">오늘 기록 초기화</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📜 날짜별 히스토리 (${historyDates.length})</h3>
+            </div>
+            ${historyDates.length === 0 ? `<p class="muted" style="margin:4px 0;">아직 완료된 운동·식단 기록이 없습니다.</p>` : historyDates.map(d => {
+              const l = state.dailyLogs[d];
+              const actualDow = DAY_NAMES_KR[getDayOfWeekFromDateStr(d)];
+              const itemLabels = (l.items || []).map(it => `${it.emoji || ''} ${it.label || ''}`).join(' + ') || '자유 기록';
+              let vol = 0;
+              let doneSets = 0;
+              const achievedList = [];
+
+              Object.values(l.exercises || {}).forEach(ex => {
+                const sets = ex.sets || [];
+                const dSets = sets.filter(st => st.done);
+                doneSets += dSets.length;
+                if (!ex.isTimed) {
+                  dSets.forEach(st => { vol += (Number(st.weight) || 0) * (Number(st.reps) || 0); });
+                }
+                if (isSessionOverloadAchieved(sets, sets.length, ex.repMax)) {
+                  achievedList.push(ex.name);
+                }
+              });
+
+              const kcal = (l.meals || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+              const prot = (l.meals || []).reduce((a, m) => a + (Number(m.protein) || 0), 0);
+
+              return `
+                <div class="history-item">
+                  <div class="flex-between" style="margin-bottom:4px;">
+                    <strong>${escapeHtml(d)} (${actualDow})</strong>
+                    <span class="pill">${escapeHtml(itemLabels)}</span>
+                  </div>
+                  <div class="muted">
+                    ${doneSets > 0 ? `완료 ${doneSets}세트 · 총 볼륨 ${Math.round(vol).toLocaleString()}kg` : (l.cardioDone ? '유산소/활동 완료' : '운동 미기록')}
+                  </div>
+                  ${kcal > 0 ? `<div class="dim" style="margin-top:2px;">식단 ${kcal.toLocaleString()}kcal · 단백질 ${prot}g · 수분 ${((l.water || 0) / 1000).toFixed(1)}L</div>` : ''}
+                  ${achievedList.length > 0 ? `<div style="margin-top:5px;font-size:12px;color:#6ee7b7;font-weight:700;">🔥 증량 달성: ${escapeHtml(achievedList.join(', '))}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      /* ============ Render: Settings & Template Tab ============ */
+      function renderSettingsTab() {
+        const s = state.settings;
+        const tplList = state.templates[selectedTplPart] || [];
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🧩 부위별 종목 템플릿 편집</h3>
+              <button type="button" class="btn sm primary" id="addTplExBtn">+ 종목 추가</button>
+            </div>
+            <div class="sub-tabs">
+              ${BODY_PARTS.map(p => `
+                <button type="button" class="sub-tab ${selectedTplPart === p.id ? 'active' : ''}" data-tpl-part="${p.id}">
+                  ${p.emoji} ${p.label}
+                </button>
+              `).join('')}
+            </div>
+            <div>
+              ${tplList.length === 0 ? `<p class="muted">등록된 종목이 없습니다.</p>` : tplList.map((ex, idx) => {
+                const typeText = ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조');
+                const rangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초 (+${ex.increment}초)` : `${ex.repMin}~${ex.repMax}회 (+${ex.increment}kg)`;
+                return `
+                  <div class="tpl-ex-row">
+                    <div class="flex-between" style="margin-bottom:6px;">
+                      <div>
+                        <div style="font-weight:700;font-size:14px;">${escapeHtml(ex.name)}</div>
+                        <div class="dim">${typeText} · ${ex.sets}세트 · ${rangeText} · 휴식 ${ex.restSec}초</div>
+                      </div>
+                    </div>
+                    <div class="flex-row flex-wrap">
+                      <button type="button" class="btn sm" data-tpl-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled style="opacity:0.4;"' : ''}>▲</button>
+                      <button type="button" class="btn sm" data-tpl-move="${idx}" data-dir="1" ${idx === tplList.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>▼</button>
+                      <button type="button" class="btn sm" data-tpl-edit="${idx}" style="flex:1;">수정</button>
+                      <button type="button" class="btn sm danger" data-tpl-del="${idx}">삭제</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">👤 신체 및 목표 설정</h3>
+            </div>
+            <form id="profileSettingsForm">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="setHeight">키 (cm)</label>
+                  <input id="setHeight" class="input" type="text" inputmode="decimal" value="${s.height}" />
+                </div>
+                <div class="field">
+                  <label for="setCurWeight">현재 체중 (kg)</label>
+                  <input id="setCurWeight" class="input" type="text" inputmode="decimal" value="${s.currentWeight}" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="setMinWeight">목표 체중 최소 (kg)</label>
+                  <input id="setMinWeight" class="input" type="text" inputmode="decimal" value="${s.targetWeightMin}" />
+                </div>
+                <div class="field">
+                  <label for="setMaxWeight">목표 체중 최대 (kg)</label>
+                  <input id="setMaxWeight" class="input" type="text" inputmode="decimal" value="${s.targetWeightMax}" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="setSmm">목표 골격근량 (kg)</label>
+                  <input id="setSmm" class="input" type="text" inputmode="decimal" value="${s.targetSmm}" />
+                </div>
+                <div class="field">
+                  <label for="setBf">목표 체지방률 (%)</label>
+                  <input id="setBf" class="input" type="text" inputmode="decimal" value="${s.targetBf}" />
+                </div>
+              </div>
+              <button type="submit" class="btn primary block">신체·목표 저장</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⏰ 평일 타임라인 편집</h3>
+              <button type="button" class="btn sm primary" id="addTimelineBtn">+ 항목 추가</button>
+            </div>
+            ${(s.timeline || []).map((tl, idx) => `
+              <div class="tpl-ex-row">
+                <div class="flex-between" style="margin-bottom:6px;">
+                  <div>
+                    <span class="pill primary" style="margin-bottom:4px;">${escapeHtml(tl.time)}</span>
+                    <div style="font-size:13px;">${escapeHtml(tl.text)}</div>
+                  </div>
+                </div>
+                <div class="flex-row">
+                  <button type="button" class="btn sm" data-tl-edit="${idx}" style="flex:1;">수정</button>
+                  <button type="button" class="btn sm danger" data-tl-del="${idx}">삭제</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      /* ============ Template & Timeline Modals ============ */
+      function openExerciseModal(editIdx) {
+        const list = state.templates[selectedTplPart] || [];
+        const isEdit = editIdx !== null && editIdx !== undefined;
+        const ex = isEdit ? list[editIdx] : {
+          id: `ex_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          name: '',
+          type: 'acc',
+          sets: 3,
+          repMin: 10,
+          repMax: 12,
+          increment: 2.5,
+          restSec: 90,
+          isTimed: false,
+          defaultWeight: 20
+        };
+
+        openModal(`
+          <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '종목 수정' : '새 종목 추가'}</h3>
+          <form id="tplExModalForm">
+            <div class="field">
+              <label>종목 이름 (수정해도 과거 기록 연결 유지)</label>
+              <input id="mExName" class="input" type="text" value="${escapeHtml(ex.name)}" required />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>유형</label>
+                <select id="mExType" class="select">
+                  <option value="main" ${ex.type === 'main' ? 'selected' : ''}>메인</option>
+                  <option value="acc" ${ex.type === 'acc' ? 'selected' : ''}>보조</option>
+                  <option value="core" ${ex.type === 'core' ? 'selected' : ''}>코어</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>기록 방식</label>
+                <select id="mExTimed" class="select">
+                  <option value="false" ${!ex.isTimed ? 'selected' : ''}>무게 × 횟수</option>
+                  <option value="true" ${ex.isTimed ? 'selected' : ''}>시간형 (초)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label>세트 수</label>
+                <input id="mExSets" class="input" type="text" inputmode="numeric" value="${ex.sets}" required />
+              </div>
+              <div class="field">
+                <label>최소(회/초)</label>
+                <input id="mExMin" class="input" type="text" inputmode="numeric" value="${ex.repMin}" required />
+              </div>
+              <div class="field">
+                <label>최대(회/초)</label>
+                <input id="mExMax" class="input" type="text" inputmode="numeric" value="${ex.repMax}" required />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>증량 단위 (kg 또는 초)</label>
+                <input id="mExInc" class="input" type="text" inputmode="decimal" value="${ex.increment}" required />
+              </div>
+              <div class="field">
+                <label>휴식 시간 (초)</label>
+                <input id="mExRest" class="input" type="text" inputmode="numeric" value="${ex.restSec}" required />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="submit" class="btn primary">저장</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('modalCancelBtn').onclick = closeModal;
+        document.getElementById('tplExModalForm').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('mExName').value.trim();
+          if (!name) return;
+          const updated = {
+            id: ex.id, // Preserve immutable ID
+            name,
+            type: document.getElementById('mExType').value,
+            isTimed: document.getElementById('mExTimed').value === 'true',
+            sets: Math.max(1, parseInt(document.getElementById('mExSets').value, 10) || 3),
+            repMin: Math.max(1, parseInt(document.getElementById('mExMin').value, 10) || 8),
+            repMax: Math.max(1, parseInt(document.getElementById('mExMax').value, 10) || 12),
+            increment: Math.max(0.5, parseFloat(document.getElementById('mExInc').value) || 2.5),
+            restSec: Math.max(15, parseInt(document.getElementById('mExRest').value, 10) || 90),
+            defaultWeight: ex.defaultWeight || 20
+          };
+          if (updated.repMax < updated.repMin) updated.repMax = updated.repMin;
+
+          if (isEdit) {
+            state.templates[selectedTplPart][editIdx] = updated;
+          } else {
+            state.templates[selectedTplPart].push(updated);
+          }
+          saveState(state);
+          closeModal();
+          renderApp();
+          showToast(isEdit ? '종목이 수정되었습니다.' : '새 종목이 추가되었습니다.');
+        };
+      }
+
+      function openTimelineModal(editIdx) {
+        const isEdit = editIdx !== null && editIdx !== undefined;
+        const item = isEdit ? state.settings.timeline[editIdx] : { id: `tl_${Date.now()}`, time: '', text: '' };
+
+        openModal(`
+          <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '타임라인 수정' : '타임라인 항목 추가'}</h3>
+          <form id="tlModalForm">
+            <div class="field">
+              <label>시각 (예: 20:00~21:00)</label>
+              <input id="mTlTime" class="input" type="text" value="${escapeHtml(item.time)}" required />
+            </div>
+            <div class="field">
+              <label>내용</label>
+              <input id="mTlText" class="input" type="text" value="${escapeHtml(item.text)}" required />
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="submit" class="btn primary">저장</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('modalCancelBtn').onclick = closeModal;
+        document.getElementById('tlModalForm').onsubmit = (e) => {
+          e.preventDefault();
+          const time = document.getElementById('mTlTime').value.trim();
+          const text = document.getElementById('mTlText').value.trim();
+          if (!time || !text) return;
+          if (isEdit) {
+            state.settings.timeline[editIdx] = { id: item.id, time, text };
+          } else {
+            state.settings.timeline.push({ id: item.id, time, text });
+          }
+          saveState(state);
+          closeModal();
+          renderApp();
+          showToast('타임라인이 저장되었습니다.');
+        };
+      }
+
+      /* ============ Export / Import ============ */
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportJson() {
+        const filename = `workout_backup_${getTodayStr()}.json`;
+        downloadFile(JSON.stringify(state, null, 2), filename, 'application/json');
+        showToast('JSON 전체 백업 파일이 저장되었습니다.');
+      }
+
+      function exportCsv() {
+        const rows = [['날짜', '요일', '항목', '종목', '완료세트', '최고무게(kg)', '총볼륨(kg)', '칼로리', '단백질(g)', '수분(ml)']];
+        const dates = Object.keys(state.dailyLogs).sort().reverse();
+        dates.forEach(d => {
+          const l = state.dailyLogs[d];
+          const dow = DAY_NAMES_KR[getDayOfWeekFromDateStr(d)];
+          const itemsStr = (l.items || []).map(i => i.label).join('+');
+          const kcal = (l.meals || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+          const prot = (l.meals || []).reduce((a, m) => a + (Number(m.protein) || 0), 0);
+          const water = Number(l.water) || 0;
+          const exList = Object.values(l.exercises || {});
+
+          if (exList.length === 0) {
+            rows.push([d, dow, itemsStr || '기록', '-', 0, 0, 0, kcal, prot, water]);
+          } else {
+            exList.forEach(ex => {
+              const done = (ex.sets || []).filter(s => s.done);
+              if (done.length === 0) return;
+              const maxW = ex.isTimed ? 0 : Math.max(...done.map(s => Number(s.weight) || 0));
+              const vol = ex.isTimed ? 0 : done.reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+              rows.push([d, dow, itemsStr, ex.name, done.length, maxW, Math.round(vol), kcal, prot, water]);
+            });
+          }
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        downloadFile(csv, `workout_summary_${getTodayStr()}.csv`, 'text/csv;charset=utf-8;');
+        showToast('CSV 요약 파일이 저장되었습니다.');
+      }
+
+      function handleJsonImportFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !parsed.templates || !parsed.weeklyPlans || !parsed.dailyLogs || !parsed.settings) {
+              showToast('올바른 백업 JSON 파일이 아닙니다.');
+              return;
+            }
+            const logCount = Object.keys(parsed.dailyLogs).length;
+            openModal(`
+              <h3 style="margin:0 0 8px;font-size:16px;">JSON 데이터 복원 확인</h3>
+              <p class="muted" style="margin:0 0 10px;">
+                복원 전 현재 데이터는 브라우저에 자동 백업(<code>${STORAGE_KEY_PRE_IMPORT}</code>)됩니다.<br/>
+                가져올 날짜별 기록: <strong>${logCount}일</strong>
+              </p>
+              <div class="grid-2" style="margin-top:14px;">
+                <button type="button" class="btn" id="modalCancelBtn">취소</button>
+                <button type="button" class="btn primary" id="confirmImportBtn">복원 실행</button>
+              </div>
+            `);
+            document.getElementById('modalCancelBtn').onclick = closeModal;
+            document.getElementById('confirmImportBtn').onclick = () => {
+              try {
+                localStorage.setItem(STORAGE_KEY_PRE_IMPORT, JSON.stringify(state));
+              } catch (e) {}
+              state = parsed;
+              saveState(state);
+              closeModal();
+              renderApp();
+              showToast('데이터가 안전하게 복원되었습니다.');
+            };
+          } catch (err) {
+            showToast('JSON 파일을 읽는 중 오류가 발생했습니다.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ============ Main Render & Event Binding ============ */
+      function renderApp() {
+        updateHeader();
+        const main = document.getElementById('appMain');
+        if (activeTab === 'workout') {
+          main.innerHTML = renderWorkoutTab();
+          requestWakeLock();
+        } else {
+          releaseWakeLock();
+          if (activeTab === 'diet') main.innerHTML = renderDietTab();
+          else if (activeTab === 'records') main.innerHTML = renderRecordsTab();
+          else if (activeTab === 'settings') main.innerHTML = renderSettingsTab();
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === activeTab);
+        });
+      }
+
+      /* ============ Delegated Event Listeners ============ */
+      const appMain = document.getElementById('appMain');
+
+      // Long-press stepper support
+      let holdTimer = null;
+      let holdInterval = null;
+      function clearHold() {
+        clearTimeout(holdTimer);
+        clearInterval(holdInterval);
+        holdTimer = null;
+        holdInterval = null;
+      }
+
+      appMain.addEventListener('pointerdown', (e) => {
+        const stepBtn = e.target.closest('[data-step-btn]');
+        if (!stepBtn) return;
+        e.preventDefault();
+        const row = stepBtn.closest('.set-row');
+        if (!row) return;
+        const exId = row.dataset.exId;
+        const partId = row.dataset.partId;
+        const setIdx = Number(row.dataset.setIdx);
+        const field = stepBtn.dataset.field;
+        const dir = Number(stepBtn.dataset.dir);
+
+        stepSetValue(exId, partId, setIdx, field, dir);
+        clearHold();
+        holdTimer = setTimeout(() => {
+          holdInterval = setInterval(() => {
+            stepSetValue(exId, partId, setIdx, field, dir);
+          }, 95);
+        }, 380);
+      });
+
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
+        window.addEventListener(evt, clearHold);
+      });
+
+      // Input direct edits (granular, no re-render)
+      appMain.addEventListener('input', (e) => {
+        const inp = e.target.closest('.step-input');
+        if (!inp) return;
+        const row = inp.closest('.set-row');
+        if (!row) return;
+        const val = parseFloat(inp.value);
+        if (!isNaN(val)) {
+          mutateSetValue(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx), inp.dataset.field, val);
+        }
+      });
+
+      // Click delegation
+      appMain.addEventListener('click', (e) => {
+        // Day switch
+        const dayBtn = e.target.closest('.day-btn[data-date]');
+        if (dayBtn) {
+          selectedDate = dayBtn.dataset.date;
+          renderApp();
+          return;
+        }
+
+        // Lower 70% toggle (per-week plan)
+        if (e.target.closest('#toggleLower70Btn')) {
+          const mondayKey = getMondayKey(selectedDate);
+          const plan = ensureWeekPlanForWrite(mondayKey);
+          plan.lowerVol70 = !plan.lowerVol70;
+          saveState(state);
+          renderApp();
+          showToast(plan.lowerVol70 ? '이번 주 하체 볼륨 70% 적용됨' : '하체 볼륨 100% 복원됨');
+          return;
+        }
+
+        // Done toggle (granular, no re-render)
+        const doneBtn = e.target.closest('[data-done-btn]');
+        if (doneBtn) {
+          const row = doneBtn.closest('.set-row');
+          if (row) {
+            toggleSetDone(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx));
+          }
+          return;
+        }
+
+        // Warmup check
+        const warmupBtn = e.target.closest('[data-warmup-idx]');
+        if (warmupBtn) {
+          const idx = Number(warmupBtn.dataset.warmupIdx);
+          const log = ensureDailyLog(selectedDate);
+          const pos = log.warmupChecks.indexOf(idx);
+          if (pos >= 0) log.warmupChecks.splice(pos, 1);
+          else log.warmupChecks.push(idx);
+          saveState(state);
+          renderApp();
+          return;
+        }
+
+        // Cardio / Rest check
+        if (e.target.closest('#toggleCardioBtn')) {
+          const log = ensureDailyLog(selectedDate);
+          log.cardioDone = !log.cardioDone;
+          saveState(state);
+          renderApp();
+          return;
+        }
+
+        // Diet mode override (today only)
+        const dietOvBtn = e.target.closest('[data-diet-override]');
+        if (dietOvBtn) {
+          const mode = dietOvBtn.dataset.dietOverride;
+          const log = ensureDailyLog(selectedDate);
+          log.dietModeOverride = mode === 'auto' ? null : mode;
+          saveState(state);
+          renderApp();
+          return;
+        }
+
+        // Water delta
+        const waterBtn = e.target.closest('[data-water-delta]');
+        if (waterBtn) {
+          const delta = Number(waterBtn.dataset.waterDelta);
+          const log = ensureDailyLog(selectedDate);
+          log.water = Math.max(0, (Number(log.water) || 0) + delta);
+          saveState(state);
+          renderApp();
+          return;
+        }
+
+        // Diet preset add
+        const presetBtn = e.target.closest('[data-preset-idx]');
+        if (presetBtn) {
+          const p = DEFAULT_MEAL_PRESETS[Number(presetBtn.dataset.presetIdx)];
+          if (!p) return;
+          const log = ensureDailyLog(selectedDate);
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          log.meals.push({ id: `m_${Date.now()}`, name: p.name, kcal: p.kcal, protein: p.protein, time: timeStr });
+          saveState(state);
+          renderApp();
+          showToast(`${p.name} 추가됨`);
+          return;
+        }
+
+        // Delete meal
+        const delMealBtn = e.target.closest('[data-del-meal]');
+        if (delMealBtn) {
+          const id = delMealBtn.dataset.delMeal;
+          const log = state.dailyLogs[selectedDate];
+          if (log) {
+            log.meals = log.meals.filter(m => m.id !== id);
+            saveState(state);
+            renderApp();
+          }
+          return;
+        }
+
+        // Export / Import / Reset
+        if (e.target.closest('#exportJsonBtn')) { exportJson(); return; }
+        if (e.target.closest('#exportCsvBtn')) { exportCsv(); return; }
+        if (e.target.closest('#importJsonBtn')) {
+          document.getElementById('importJsonFile').click();
+          return;
+        }
+        if (e.target.closest('#resetTodayBtn')) {
+          openModal(`
+            <h3 style="margin:0 0 8px;font-size:16px;">오늘 기록 초기화</h3>
+            <p class="muted" style="margin:0 0 14px;">${escapeHtml(selectedDate)}의 운동·식단·수분 기록을 삭제할까요?</p>
+            <div class="grid-2">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="button" class="btn danger" id="confirmResetTodayBtn">초기화</button>
+            </div>
+          `);
+          document.getElementById('modalCancelBtn').onclick = closeModal;
+          document.getElementById('confirmResetTodayBtn').onclick = () => {
+            delete state.dailyLogs[selectedDate];
+            saveState(state);
+            closeModal();
+            renderApp();
+            showToast('오늘 기록이 초기화되었습니다.');
+          };
+          return;
+        }
+
+        // Template editor controls
+        const tplTab = e.target.closest('[data-tpl-part]');
+        if (tplTab) {
+          selectedTplPart = tplTab.dataset.tplPart;
+          renderApp();
+          return;
+        }
+        if (e.target.closest('#addTplExBtn')) {
+          openExerciseModal(null);
+          return;
+        }
+        const tplEdit = e.target.closest('[data-tpl-edit]');
+        if (tplEdit) {
+          openExerciseModal(Number(tplEdit.dataset.tplEdit));
+          return;
+        }
+        const tplDel = e.target.closest('[data-tpl-del]');
+        if (tplDel) {
+          const idx = Number(tplDel.dataset.tplDel);
+          const target = state.templates[selectedTplPart][idx];
+          if (!target) return;
+          openModal(`
+            <h3 style="margin:0 0 8px;font-size:16px;">종목 삭제</h3>
+            <p class="muted" style="margin:0 0 14px;"><strong>${escapeHtml(target.name)}</strong>을(를) 템플릿에서 삭제할까요? 과거 기록은 그대로 유지됩니다.</p>
+            <div class="grid-2">
+              <button type="button" class="btn" id="modalCancelBtn">취소</button>
+              <button type="button" class="btn danger" id="confirmDelExBtn">삭제</button>
+            </div>
+          `);
+          document.getElementById('modalCancelBtn').onclick = closeModal;
+          document.getElementById('confirmDelExBtn').onclick = () => {
+            state.templates[selectedTplPart].splice(idx, 1);
+            saveState(state);
+            closeModal();
+            renderApp();
+            showToast('종목이 삭제되었습니다.');
+          };
+          return;
+        }
+        const tplMove = e.target.closest('[data-tpl-move]');
+        if (tplMove) {
+          const idx = Number(tplMove.dataset.tplMove);
+          const dir = Number(tplMove.dataset.dir);
+          const arr = state.templates[selectedTplPart];
+          const nextIdx = idx + dir;
+          if (nextIdx >= 0 && nextIdx < arr.length) {
+            const tmp = arr[idx];
+            arr[idx] = arr[nextIdx];
+            arr[nextIdx] = tmp;
+            saveState(state);
+            renderApp();
+          }
+          return;
+        }
+
+        // Timeline editor controls
+        if (e.target.closest('#addTimelineBtn')) {
+          openTimelineModal(null);
+          return;
+        }
+        const tlEdit = e.target.closest('[data-tl-edit]');
+        if (tlEdit) {
+          openTimelineModal(Number(tlEdit.dataset.tlEdit));
+          return;
+        }
+        const tlDel = e.target.closest('[data-tl-del]');
+        if (tlDel) {
+          state.settings.timeline.splice(Number(tlDel.dataset.tlDel), 1);
+          saveState(state);
+          renderApp();
+          showToast('타임라인 항목 삭제됨');
+          return;
+        }
+      });
+
+      // Form submissions
+      appMain.addEventListener('submit', (e) => {
+        if (e.target.id === 'customMealForm') {
+          e.preventDefault();
+          const name = document.getElementById('mealNameInput').value.trim();
+          const kcal = parseInt(document.getElementById('mealKcalInput').value, 10) || 0;
+          const protein = parseInt(document.getElementById('mealProtInput').value, 10) || 0;
+          if (!name) return;
+          const log = ensureDailyLog(selectedDate);
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          log.meals.push({ id: `m_${Date.now()}`, name, kcal, protein, time: timeStr });
+          saveState(state);
+          renderApp();
+          showToast('식단이 추가되었습니다.');
+          return;
+        }
+
+        if (e.target.id === 'profileSettingsForm') {
+          e.preventDefault();
+          state.settings.height = parseFloat(document.getElementById('setHeight').value) || 179;
+          state.settings.currentWeight = parseFloat(document.getElementById('setCurWeight').value) || 74.5;
+          state.settings.targetWeightMin = parseFloat(document.getElementById('setMinWeight').value) || 73;
+          state.settings.targetWeightMax = parseFloat(document.getElementById('setMaxWeight').value) || 75;
+          state.settings.targetSmm = parseFloat(document.getElementById('setSmm').value) || 35;
+          state.settings.targetBf = parseFloat(document.getElementById('setBf').value) || 15;
+          saveState(state);
+          renderApp();
+          showToast('신체 및 목표 설정이 저장되었습니다.');
+        }
+      });
+
+      // File input change for JSON import
+      appMain.addEventListener('change', (e) => {
+        if (e.target.id === 'importJsonFile') {
+          handleJsonImportFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // Bottom Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      });
+
+      // Timer buttons
+      document.querySelectorAll('[data-timer-adj]').forEach(btn => {
+        btn.addEventListener('click', () => adjustRestTimer(Number(btn.dataset.timerAdj)));
+      });
+      document.getElementById('timerSkipBtn').addEventListener('click', stopRestTimer);
+
+      // Modal backdrop click close
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+
+      /* ============ Startup ============ */
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
