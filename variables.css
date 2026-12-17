@@ -1,0 +1,41 @@
+:root {
+  --bg: #0b0d11;
+  --surface: #141821;
+  --surface-2: #1c2230;
+  --surface-3: #252d3f;
+  --border: #2a3346;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --success: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --purple: #8b5cf6;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --space-card: 14px;
+  --space-gap: 10px;
+  --touch: 40px;
+  --nav-h: 58px;
+
+  --fs-title: 17px;
+  --fs-card-title: 14.5px;
+  --fs-kpi: 20px;
+  --fs-body: 14px;
+  --fs-sub: 12px;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  overflow-x: hidden;
+}

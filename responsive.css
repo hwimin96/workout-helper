@@ -1,0 +1,17 @@
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 720px;
+  }
+  .bottom-nav-inner {
+    max-width: 720px;
+  }
+  .timer-bar {
+    max-width: 680px;
+  }
+  .dash-grid-2 {
+    gap: 12px;
+  }
+  .record-tab-btn {
+    font-size: 13.5px;
+  }
+}

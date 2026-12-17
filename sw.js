@@ -1,8 +1,10 @@
-const CACHE_NAME = 'workout-helper-v13';
+const CACHE_NAME = 'workout-helper-v14';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
   './css/reset.css',
   './css/variables.css',
   './css/layout.css',
