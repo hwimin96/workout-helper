@@ -1,0 +1,99 @@
+import { getState, saveState } from '../storage.js';
+import { escapeHtml, getTodayStr, toOptNum, openModal, closeModal, showToast } from '../utils.js';
+
+export function renderInbodyView() {
+  const st = getState();
+  const list = [...(st.inbodyLogs || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  return `
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">인바디 기록 (${list.length})</h3>
+        <button type="button" class="btn xs primary" id="openAddInbodyBtn">+ 인바디 추가</button>
+      </div>
+      ${list.length === 0 ? `<p class="muted" style="margin:4px 0;">저장된 인바디 기록이 없습니다. 측정 결과를 추가해 체성분 변화를 추적해 보세요.</p>` : list.map(ib => `
+        <div class="inbody-card">
+          <div class="flex-between">
+            <strong>${escapeHtml(ib.date)}</strong>
+            <div class="flex-row" style="gap:4px;">
+              <button type="button" class="btn xs" data-edit-inbody="${escapeHtml(ib.id)}">수정</button>
+              <button type="button" class="btn xs danger" data-del-inbody="${escapeHtml(ib.id)}">삭제</button>
+            </div>
+          </div>
+          <div class="inbody-grid">
+            <div class="inbody-cell"><div class="dim">체중</div><strong>${ib.weight ?? '-'}kg</strong></div>
+            <div class="inbody-cell"><div class="dim">골격근량</div><strong>${ib.smm ?? '-'}kg</strong></div>
+            <div class="inbody-cell"><div class="dim">체지방률</div><strong>${ib.bodyFatPct ?? '-'}%</strong></div>
+            <div class="inbody-cell"><div class="dim">체지방량</div><strong>${ib.bodyFatMass ?? '-'}kg</strong></div>
+            <div class="inbody-cell"><div class="dim">BMI / 내장</div><strong>${ib.bmi ?? '-'} / ${ib.visceralFat ?? '-'}</strong></div>
+            <div class="inbody-cell"><div class="dim">기초대사량</div><strong>${ib.bmr ?? '-'}kcal</strong></div>
+          </div>
+          ${ib.memo ? `<div class="dim" style="margin-top:6px;">메모: ${escapeHtml(ib.memo)}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+export function openInbodyModal(editId, onSaved) {
+  const st = getState();
+  const existing = editId ? (st.inbodyLogs || []).find(x => x.id === editId) : null;
+  const ib = existing || {
+    id: `ib_${Date.now()}`, date: getTodayStr(),
+    weight: '', smm: '', bodyFatMass: '', bodyFatPct: '', bmi: '', visceralFat: '', bmr: '', memo: ''
+  };
+
+  openModal(`
+    <h3 style="margin:0 0 12px;font-size:16px;">${existing ? '인바디 기록 수정' : '인바디 기록 추가'}</h3>
+    <form id="inbodyModalForm">
+      <div class="grid-2">
+        <div class="field"><label>측정일</label><input id="ibDate" class="input" type="date" value="${escapeHtml(ib.date)}" required /></div>
+        <div class="field"><label>체중 (kg)</label><input id="ibWeight" class="input" type="text" inputmode="decimal" value="${ib.weight ?? ''}" placeholder="74.5" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>골격근량 (kg)</label><input id="ibSmm" class="input" type="text" inputmode="decimal" value="${ib.smm ?? ''}" placeholder="35.0" /></div>
+        <div class="field"><label>체지방량 (kg)</label><input id="ibBfm" class="input" type="text" inputmode="decimal" value="${ib.bodyFatMass ?? ''}" placeholder="11.5" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>체지방률 (%)</label><input id="ibBfp" class="input" type="text" inputmode="decimal" value="${ib.bodyFatPct ?? ''}" placeholder="15.4" /></div>
+        <div class="field"><label>BMI</label><input id="ibBmi" class="input" type="text" inputmode="decimal" value="${ib.bmi ?? ''}" placeholder="23.2" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>내장지방 레벨</label><input id="ibVis" class="input" type="text" inputmode="numeric" value="${ib.visceralFat ?? ''}" placeholder="5" /></div>
+        <div class="field"><label>기초대사량 (kcal)</label><input id="ibBmr" class="input" type="text" inputmode="numeric" value="${ib.bmr ?? ''}" placeholder="1720" /></div>
+      </div>
+      <div class="field"><label>메모</label><input id="ibMemo" class="input" type="text" value="${escapeHtml(ib.memo || '')}" placeholder="공복 측정, 헬스장 기기 등" /></div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button type="button" class="btn" id="modalCancelBtn">취소</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  `);
+
+  document.getElementById('modalCancelBtn').onclick = closeModal;
+  document.getElementById('inbodyModalForm').onsubmit = (e) => {
+    e.preventDefault();
+    const record = {
+      id: ib.id,
+      date: document.getElementById('ibDate').value,
+      weight: toOptNum(document.getElementById('ibWeight').value),
+      smm: toOptNum(document.getElementById('ibSmm').value),
+      bodyFatMass: toOptNum(document.getElementById('ibBfm').value),
+      bodyFatPct: toOptNum(document.getElementById('ibBfp').value),
+      bmi: toOptNum(document.getElementById('ibBmi').value),
+      visceralFat: toOptNum(document.getElementById('ibVis').value),
+      bmr: toOptNum(document.getElementById('ibBmr').value),
+      memo: document.getElementById('ibMemo').value.trim()
+    };
+    if (existing) {
+      const idx = st.inbodyLogs.findIndex(x => x.id === existing.id);
+      if (idx >= 0) st.inbodyLogs[idx] = record;
+    } else {
+      st.inbodyLogs.push(record);
+    }
+    saveState(st);
+    closeModal();
+    showToast('인바디 기록이 저장되었습니다.');
+    if (onSaved) onSaved();
+  };
+}

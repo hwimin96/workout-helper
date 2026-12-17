@@ -1,7 +1,7 @@
 {
   "name": "나의 운동 헬퍼",
   "short_name": "운동헬퍼",
-  "description": "웨이트·구기·식단·체중 관리 개인 트래커",
+  "description": "운동·식단·수면·인바디 통합 개인 헬스 관리 웹앱",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b0d11",

@@ -1,0 +1,17 @@
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 720px;
+  }
+  .bottom-nav-inner {
+    max-width: 720px;
+  }
+  .timer-bar {
+    max-width: 680px;
+  }
+  .hero-macros-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .tile-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -1,10 +1,37 @@
-const CACHE_NAME = 'workout-helper-v8';
+const CACHE_NAME = 'workout-helper-v9';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './css/reset.css',
+  './css/variables.css',
+  './css/layout.css',
+  './css/components.css',
+  './css/dashboard.css',
+  './css/records.css',
+  './css/workout.css',
+  './css/body.css',
+  './css/nutrition.css',
+  './css/responsive.css',
+  './js/app.js',
+  './js/state.js',
+  './js/storage.js',
+  './js/migration.js',
+  './js/utils.js',
+  './js/dashboard/dashboard.js',
+  './js/dashboard/analytics.js',
+  './js/workout/workout.js',
+  './js/workout/exercise-history.js',
+  './js/workout/progressive-overload.js',
+  './js/workout/volume-analysis.js',
+  './js/body/body-records.js',
+  './js/body/inbody.js',
+  './js/body/body-analysis.js',
+  './js/nutrition/nutrition.js',
+  './js/nutrition/nutrition-analysis.js',
+  './js/records/records.js',
+  './js/plan/plan.js',
+  './js/settings/settings.js'
 ];
 
 self.addEventListener('install', (event) => {
