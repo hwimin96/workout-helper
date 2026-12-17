@@ -105,7 +105,7 @@ export function renderRecordWorkoutView() {
     <div class="segment-bar cols-4">
       <button type="button" class="segment-btn ${ui.workoutSubView === 'log' ? 'active' : ''}" data-workout-sub="log">오늘</button>
       <button type="button" class="segment-btn ${ui.workoutSubView === 'library' ? 'active' : ''}" data-workout-sub="library">라이브러리</button>
-      <button type="button" class="segment-btn ${ui.workoutSubView === 'routines' ? 'active' : ''}" data-workout-sub="routines">루틴</button>
+      <button type="button" class="segment-btn ${ui.workoutSubView === 'routines' ? 'active' : ''}" data-workout-sub="routines">프리셋</button>
       <button type="button" class="segment-btn ${ui.workoutSubView === 'analysis' ? 'active' : ''}" data-workout-sub="analysis">분석</button>
     </div>
   `;
@@ -201,7 +201,11 @@ function renderWorkoutLogView() {
         <div class="dim" style="margin-bottom:4px;">${dObj.getMonth() + 1}월 ${dObj.getDate()}일 (${DAY_NAMES_KR[dObj.getDay()]}) · 휴식일</div>
         <div style="font-size:18px;font-weight:800;margin-bottom:4px;">오늘 할 운동을 골라주세요</div>
         <div class="muted" style="margin-bottom:14px;">부위나 활동을 추가하면 바로 기록을 시작할 수 있어요</div>
-        <button type="button" class="btn primary block" id="addTodayActivityBtn">+ 운동 · 활동 추가</button>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button type="button" class="btn primary" data-workout-sub="library">+ 운동 추가</button>
+          <button type="button" class="btn" data-workout-sub="routines">📋 프리셋 추가</button>
+        </div>
+        <button type="button" class="btn xs block" id="addTodayActivityBtn">+ 구기 · 부위 직접 추가</button>
       </div>
       ${lastW ? `
         <button type="button" class="quick-fill-row" id="quickCopyLastWorkoutBtn" data-parts="${escapeHtml(lastW.partIds.join(','))}">
@@ -256,7 +260,7 @@ function renderWorkoutLogView() {
     <div class="card">
       <div class="flex-between" style="margin-bottom:8px;">
         ${totalSets > 0 ? `<span id="workoutProgressText" class="pill ${pct === 100 ? 'success' : 'primary'}">${doneSets} / ${totalSets} 세트</span>` : `<span class="dim">활동 기록</span>`}
-        <div class="flex-row" style="gap:4px;"><button type="button" class="btn xs primary" data-workout-sub="library">+ 라이브러리</button><button type="button" class="btn xs" id="addTodayActivityBtn">+ 부위·활동</button></div>
+        <div class="flex-row" style="gap:4px;"><button type="button" class="btn xs primary" data-workout-sub="library">+ 운동 추가</button><button type="button" class="btn xs" data-workout-sub="routines">📋 프리셋</button><button type="button" class="btn xs" id="addTodayActivityBtn">+ 활동</button></div>
       </div>
       ${totalSets > 0 ? `<div class="progress-wrap" style="margin-top:0;margin-bottom:${viewTabs.length > 1 ? '10px' : '0'};"><div id="workoutProgressFill" class="progress-fill ${pct === 100 ? 'success' : ''}" style="width:${pct}%"></div></div>` : ''}
       ${viewTabs.length > 1 ? `

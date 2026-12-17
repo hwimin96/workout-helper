@@ -226,6 +226,8 @@ export const ui = {
   libType: 'all',
   libShowInactive: false,
   libSelectedIds: new Set(),
+  libOpenGroups: new Set(['chest']),
+  recordAllSubTab: 'workout',
   recordFeedMonth: 'all',
   recordFeedSearch: '',
   supSubTab: 'today',

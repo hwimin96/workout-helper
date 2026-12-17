@@ -162,3 +162,39 @@
 .ex-card.drag-over-bottom {
   box-shadow: 0 3px 0 0 var(--primary);
 }
+
+/* Collapsible category groups in Exercise Library */
+.lib-cat-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.lib-cat-header {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-align: left;
+  background: var(--surface);
+}
+
+.lib-cat-header:active {
+  background: var(--surface-2);
+}
+
+.lib-cat-body {
+  padding: 6px 10px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.lib-cat-group.collapsed .lib-cat-body {
+  display: none;
+}

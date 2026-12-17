@@ -1,6 +1,6 @@
 import { getState } from '../storage.js';
 import { ui } from '../state.js';
-import { getTodayStr, getDayOfWeekFromDateStr, getMondayKey, addDays, escapeHtml, roundNum } from '../utils.js';
+import { getTodayStr, getDayOfWeekFromDateStr, getMondayKey, addDays, escapeHtml } from '../utils.js';
 import { getEffectiveNutrition } from '../nutrition/nutrition-analysis.js';
 import { getTodayExerciseList } from '../workout/workout.js';
 import { getTargetSetCount } from '../workout/progressive-overload.js';
@@ -9,15 +9,20 @@ import { getWeightSummary, getLatestMetricValue, renderMetricSvgChart } from '..
 import { getThisWeekCompletionRatio } from '../plan/plan.js';
 import { getDaySummaryStats, generateTodayRecommendations } from './analytics.js';
 import { renderReportsView } from '../reports/reports.js';
+import { buildWeeklyReport } from '../reports/report-analytics.js';
+import { renderSleepTab } from '../sleep/sleep.js';
 import { formatMinutesToShortH } from '../sleep/sleep-analytics.js';
+import { getDaySupplementCompletion } from '../supplements/supplement-analytics.js';
 
 export function renderHomeTab() {
   const topSeg = `
-    <div class="segment-bar no-print">
+    <div class="segment-bar cols-3 no-print">
       <button type="button" class="segment-btn ${ui.homeSubView === 'dashboard' ? 'active' : ''}" data-home-sub="dashboard">대시보드</button>
+      <button type="button" class="segment-btn ${ui.homeSubView === 'sleep' ? 'active' : ''}" data-home-sub="sleep">🌙 수면</button>
       <button type="button" class="segment-btn ${ui.homeSubView === 'reports' ? 'active' : ''}" data-home-sub="reports">성장 리포트</button>
     </div>
   `;
+  if (ui.homeSubView === 'sleep') return topSeg + renderSleepTab();
   if (ui.homeSubView === 'reports') return topSeg + renderReportsView();
   return topSeg + renderDashboardContent();
 }
@@ -27,7 +32,8 @@ function renderDashboardContent() {
   const s = st.settings;
   const todayStr = getTodayStr();
   const todayDow = getDayOfWeekFromDateStr(todayStr);
-  const nextMondayKey = addDays(getMondayKey(todayStr), 7);
+  const thisMondayKey = getMondayKey(todayStr);
+  const nextMondayKey = addDays(thisMondayKey, 7);
   const showNextWeekBanner = (todayDow === 5 || todayDow === 6 || todayDow === 0) && !st.weeklyPlans[nextMondayKey];
 
   const stats = getDaySummaryStats(ui.selectedDate);
@@ -48,10 +54,12 @@ function renderDashboardContent() {
   const latestBf = getLatestMetricValue('bodyFatPct');
   const latestWaist = getLatestMetricValue('waist');
 
+  const supData = getDaySupplementCompletion(ui.selectedDate);
   const vol = getWeeklyMuscleVolume();
   const weekRatio = getThisWeekCompletionRatio();
   const planRate = weekRatio.plannedCount > 0 ? Math.round((weekRatio.completedCount / weekRatio.plannedCount) * 100) : 0;
   const recs = generateTodayRecommendations(ui.selectedDate);
+  const wkRep = buildWeeklyReport(thisMondayKey);
 
   const circ = 2 * Math.PI * 26;
   const dashOffset = circ * (1 - kcalPct / 100);
@@ -103,7 +111,7 @@ function renderDashboardContent() {
       </div>
 
       <div class="hero-goal-row">
-        <span>수면 ${stats.sleepDone ? formatMinutesToShortH(stats.sleepDurationMin) : '미기록'} · 계획 ${stats.effItems.length > 0 ? escapeHtml(stats.effItems.map(i => i.label).join('·')) : '휴식'}</span>
+        <span>수면 ${stats.sleepDone ? formatMinutesToShortH(stats.sleepDurationMin) : '미기록'} · 영양제 ${supData.rate !== null ? `${supData.rate}%` : '-'}</span>
         <span class="pill primary">주간 ${weekRatio.completedCount}/${weekRatio.plannedCount} (${planRate}%)</span>
       </div>
     </div>
@@ -119,10 +127,10 @@ function renderDashboardContent() {
         <div><div class="tile-title">운동</div><div class="tile-sub">${escapeHtml(stats.workoutText)}</div></div>
       </button>
       <button type="button" class="record-tile ${stats.dietDone ? 'done' : ''}" data-open-record="diet">
-        <div class="tile-top"><span class="tile-icon">🥗</span><span class="pill ${stats.dietDone ? 'success' : ''}">${stats.dietDone ? `${stats.meals.length}건` : '+ 기록'}</span></div>
-        <div><div class="tile-title">식단</div><div class="tile-sub">${escapeHtml(stats.dietText)}</div></div>
+        <div class="tile-top"><span class="tile-icon">🥗</span><span class="pill ${stats.dietDone ? 'success' : ''}">${supData.totalCount > 0 ? `💊${supData.takenCount}/${supData.totalCount}` : (stats.dietDone ? `${stats.meals.length}건` : '+ 기록')}</span></div>
+        <div><div class="tile-title">식단 · 영양제</div><div class="tile-sub">${escapeHtml(stats.dietText)}</div></div>
       </button>
-      <button type="button" class="record-tile ${stats.sleepDone ? 'done' : ''}" data-open-sleep-tab="1">
+      <button type="button" class="record-tile ${stats.sleepDone ? 'done' : ''}" data-open-home-sleep="1">
         <div class="tile-top"><span class="tile-icon">🌙</span><span class="pill ${stats.sleepDone ? 'success' : ''}">${stats.sleepDone ? '완료' : '기록'}</span></div>
         <div><div class="tile-title">수면</div><div class="tile-sub">${escapeHtml(stats.sleepText)}</div></div>
       </button>
@@ -132,12 +140,15 @@ function renderDashboardContent() {
       </button>
     </div>
 
+    <!-- 9: 최근 주간 성장 리포트 요약 카드 -->
     <button type="button" class="quick-fill-row" data-home-sub="reports" style="margin-bottom:12px;">
       <div>
-        <div style="font-size:14px;font-weight:800;color:#93c5fd;">📈 주간 · 월간 성장 리포트</div>
-        <div class="dim">운동·식단·영양제·신체·수면 통합 분석 및 과거 리포트 조회</div>
+        <div style="font-size:14px;font-weight:800;color:#93c5fd;">📈 이번 주 성장 리포트 요약</div>
+        <div class="dim">
+          운동 ${wkRep.cur.workout.days}회(${wkRep.cur.workout.totalSets}세트) · 평균 수면 ${formatMinutesToShortH(wkRep.cur.sleep.avgDurationMin)} · 영양제 ${wkRep.cur.supplements.rate !== null ? `${wkRep.cur.supplements.rate}%` : '-'}
+        </div>
       </div>
-      <span class="pill primary">보기 →</span>
+      <span class="pill primary">상세 →</span>
     </button>
 
     <!-- 1-5: 오늘의 추천 -->

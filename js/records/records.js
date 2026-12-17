@@ -1,10 +1,16 @@
 import { getState, getCardioState } from '../storage.js';
 import { ui } from '../state.js';
-import { getTodayStr, getMondayKey, getWeekDatesFromMonday, addDays, parseDateLocal, DAY_NAMES_KR, escapeHtml } from '../utils.js';
+import {
+  getTodayStr, getMondayKey, getWeekDatesFromMonday, addDays,
+  parseDateLocal, DAY_NAMES_KR, getDayOfWeekFromDateStr, escapeHtml, openModal, closeModal
+} from '../utils.js';
 import { getDaySummaryStats } from '../dashboard/analytics.js';
 import { renderRecordWorkoutView } from '../workout/workout.js';
 import { renderRecordDietView } from '../nutrition/nutrition.js';
 import { renderBodyTabView } from '../body/body-records.js';
+import {
+  getAllSleepLogsSorted, getSleepTargetMinutes, formatMinutesToHM
+} from '../sleep/sleep-analytics.js';
 
 export function hasActualWorkoutRecord(dateStr) {
   const st = getState();
@@ -44,6 +50,7 @@ export function renderRecordTab() {
     <div class="sub-tabs">
       <button type="button" class="sub-tab ${ui.recordSubTab === 'all' ? 'active' : ''}" data-record-sub="all">전체</button>
       <button type="button" class="sub-tab ${ui.recordSubTab === 'workout' ? 'active' : ''}" data-record-sub="workout">🏋️ 운동</button>
+      <button type="button" class="sub-tab ${ui.recordSubTab === 'sleep' ? 'active' : ''}" data-record-sub="sleep">🌙 수면</button>
       <button type="button" class="sub-tab ${ui.recordSubTab === 'diet' ? 'active' : ''}" data-record-sub="diet">🥗 식단</button>
       <button type="button" class="sub-tab ${ui.recordSubTab === 'body' ? 'active' : ''}" data-record-sub="body">⚖️ 신체</button>
     </div>
@@ -51,22 +58,35 @@ export function renderRecordTab() {
 
   if (ui.recordSubTab === 'all') return topControls + renderRecordAllView();
   if (ui.recordSubTab === 'workout') return topControls + renderRecordWorkoutView();
+  if (ui.recordSubTab === 'sleep') return topControls + renderRecordSleepHistoryView();
   if (ui.recordSubTab === 'diet') return topControls + renderRecordDietView();
-    return topControls + renderBodyTabView();
+  return topControls + renderBodyTabView();
 }
 
 function renderRecordAllView() {
+  const seg = `
+    <div class="segment-bar">
+      <button type="button" class="segment-btn ${ui.recordAllSubTab === 'workout' ? 'active' : ''}" data-record-all-sub="workout">🏋️ 운동 기록</button>
+      <button type="button" class="segment-btn ${ui.recordAllSubTab === 'sleep' ? 'active' : ''}" data-record-all-sub="sleep">🌙 수면 기록</button>
+    </div>
+  `;
+  if (ui.recordAllSubTab === 'sleep') {
+    return seg + renderRecordSleepHistoryView();
+  }
+  return seg + renderRecordWorkoutHistoryView();
+}
+
+function renderRecordWorkoutHistoryView() {
   const st = getState();
   const todayStr = getTodayStr();
   const currentMonth = todayStr.slice(0, 7);
 
-  // Gather ONLY dates that actually have workout records, sorted descending
+  // ONLY dates that actually have workout records, sorted newest first
   const allWorkoutDates = Object.keys(st.dailyLogs || {})
     .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && hasActualWorkoutRecord(d))
     .sort()
     .reverse();
 
-  // Build month options (always include current month + all months with workout records)
   const monthSet = new Set([currentMonth]);
   allWorkoutDates.forEach(d => monthSet.add(d.slice(0, 7)));
   const monthOptions = Array.from(monthSet).sort().reverse();
@@ -157,45 +177,98 @@ function renderRecordAllView() {
   return filterBar + cards.join('');
 }
 
-function renderRecordSleepView() {
-  const st = getState();
-  const log = st.dailyLogs[ui.selectedDate] || null;
-  const sleep = log?.sleep || { hours: 7.5, quality: 'good', memo: '' };
-  const hasSaved = Boolean(log?.sleep && Number(log.sleep.hours) > 0);
+// 6-2: Sleep Records inside Record Tab (shares exact same state.sleepLogs as Home Sleep Dashboard)
+function renderRecordSleepHistoryView() {
   const todayStr = getTodayStr();
-  let sumH = 0, cntH = 0;
-  for (let i = 0; i < 7; i++) {
-    const s = st.dailyLogs[addDays(todayStr, -i)]?.sleep;
-    if (s && Number(s.hours) > 0) { sumH += Number(s.hours); cntH += 1; }
+  const targetMin = getSleepTargetMinutes();
+  const all = getAllSleepLogsSorted(); // Already sorted newest first, actual records only
+
+  let filtered = all;
+  if (ui.sleepListFilter === 'week') {
+    const cutoff = addDays(todayStr, -6);
+    filtered = all.filter(s => s.wakeDate >= cutoff);
+  } else if (ui.sleepListFilter === 'month') {
+    const cutoff = addDays(todayStr, -29);
+    filtered = all.filter(s => s.wakeDate >= cutoff);
   }
-  const avgLine = cntH > 0 ? `최근 7일 평균 ${(sumH / cntH).toFixed(1)}시간 (${cntH}일)` : '최근 7일 기록 없음';
 
   return `
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">수면 기록</h3>
-        <span class="pill ${hasSaved ? 'success' : ''}">${hasSaved ? `${sleep.hours}시간 저장됨` : '미기록'}</span>
+        <div>
+          <h3 class="card-title">수면 기록 목록 (${filtered.length}일)</h3>
+          <div class="dim">실제 수면 기록이 있는 날만 표시</div>
+        </div>
+        <div class="flex-row" style="gap:4px;">
+          <button type="button" class="btn xs" data-open-home-sleep="1">대시보드</button>
+          <button type="button" class="btn xs primary" id="openAddSleepBtn">+ 수면 기록</button>
+        </div>
       </div>
-      <div class="dim" style="margin-bottom:10px;">${avgLine} · 목표 7시간 이상</div>
-      <form id="sleepLogForm">
-        <div class="field">
-          <label>수면 시간 (시간)</label>
-          <div class="stepper">
-            <button type="button" class="step-btn" data-sleep-adj="-0.5">−</button>
-            <div class="step-input-wrap"><input type="text" inputmode="decimal" id="sleepHoursInput" class="step-input" value="${sleep.hours}" /><span class="step-unit">시간</span></div>
-            <button type="button" class="step-btn" data-sleep-adj="0.5">+</button>
-          </div>
+      <div class="segment-bar cols-3" style="margin-bottom:0;">
+        ${[['all', '전체'], ['week', '최근 7일'], ['month', '최근 30일']].map(([k, lbl]) => `
+          <button type="button" class="segment-btn ${ui.sleepListFilter === k ? 'active' : ''}" data-sleep-filter="${k}">${lbl}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      ${filtered.length === 0 ? `
+        <div style="text-align:center;padding:22px 10px;">
+          <p class="muted" style="margin:0 0 10px;">해당 기간에 저장된 수면 기록이 없습니다.</p>
+          <button type="button" class="btn sm primary" id="openAddSleepBtn2">+ 수면 기록 입력하기</button>
         </div>
-        <div class="field">
-          <label>컨디션</label>
-          <div class="grid-3">
-            ${[['good', '개운함'], ['ok', '보통'], ['tired', '피곤함']].map(([val, lbl]) => `<button type="button" class="btn sm ${sleep.quality === val ? 'primary' : ''}" data-sleep-qual="${val}">${lbl}</button>`).join('')}
+      ` : filtered.map(s => {
+        const dow = DAY_NAMES_KR[getDayOfWeekFromDateStr(s.wakeDate)];
+        const met = Number(s.durationMin) >= targetMin;
+        return `
+          <div class="tpl-ex-row">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <strong>${escapeHtml(s.wakeDate)} (${dow})</strong>
+              <span class="pill ${met ? 'success' : 'warn'}">${formatMinutesToHM(s.durationMin)}</span>
+            </div>
+            <div class="dim" style="margin-bottom:4px;">
+              취침 ${escapeHtml(s.bedDate)} ${escapeHtml(s.bedTime)} → 기상 ${escapeHtml(s.wakeDate)} ${escapeHtml(s.wakeTime)}
+            </div>
+            <div class="dim" style="margin-bottom:6px;">
+              만족도 ${s.satisfaction ?? '-'}점 · 피로도 ${s.fatigue ?? '-'}점${s.wakeCount != null ? ` · 깸 ${s.wakeCount}회` : ''}
+              ${s.memo ? ` · ${escapeHtml(s.memo)}` : ''}
+            </div>
+            <div class="flex-row" style="gap:5px;">
+              <button type="button" class="btn xs" data-sleep-detail="${escapeHtml(s.wakeDate)}">상세</button>
+              <button type="button" class="btn xs primary" style="flex:1;" data-sleep-edit="${escapeHtml(s.wakeDate)}">수정</button>
+              <button type="button" class="btn xs danger" data-sleep-del="${escapeHtml(s.wakeDate)}">삭제</button>
+            </div>
           </div>
-          <input type="hidden" id="sleepQualityInput" value="${sleep.quality || 'good'}" />
-        </div>
-        <div class="field"><label for="sleepMemoInput">메모 (선택)</label><input id="sleepMemoInput" class="input" type="text" placeholder="취침 시각, 카페인 여부 등" value="${escapeHtml(sleep.memo || '')}" /></div>
-        <button type="submit" class="btn primary block">수면 기록 저장</button>
-      </form>
+        `;
+      }).join('')}
     </div>
   `;
+}
+
+export function openSleepDetailModal(wakeDate, onEdit) {
+  const st = getState();
+  const rec = st.sleepLogs?.[wakeDate];
+  if (!rec) return;
+  const dow = DAY_NAMES_KR[getDayOfWeekFromDateStr(wakeDate)];
+  openModal(`
+    <h3 style="margin:0 0 10px;font-size:16px;">🌙 ${escapeHtml(wakeDate)} (${dow}) 수면 상세</h3>
+    <div class="cal-summary-box" style="margin-bottom:12px;">
+      <div class="flex-between"><span class="muted">총 수면 시간</span><strong>${formatMinutesToHM(rec.durationMin)}</strong></div>
+      <div class="flex-between"><span class="muted">취침</span><strong>${escapeHtml(rec.bedDate)} ${escapeHtml(rec.bedTime)}</strong></div>
+      <div class="flex-between"><span class="muted">기상</span><strong>${escapeHtml(rec.wakeDate)} ${escapeHtml(rec.wakeTime)}</strong></div>
+      <div class="flex-between"><span class="muted">수면 만족도</span><strong>${rec.satisfaction != null ? `${rec.satisfaction} / 5점` : '미입력'}</strong></div>
+      <div class="flex-between"><span class="muted">기상 후 피로도</span><strong>${rec.fatigue != null ? `${rec.fatigue} / 5점` : '미입력'}</strong></div>
+      <div class="flex-between"><span class="muted">수면 중 깬 횟수</span><strong>${rec.wakeCount != null ? `${rec.wakeCount}회` : '미입력'}</strong></div>
+      ${rec.memo ? `<div class="dim" style="margin-top:4px;">메모: ${escapeHtml(rec.memo)}</div>` : ''}
+    </div>
+    <div class="grid-2">
+      <button type="button" class="btn" id="modalCancelBtn">닫기</button>
+      <button type="button" class="btn primary" id="sleepDetailEditBtn">수정하기</button>
+    </div>
+  `);
+  document.getElementById('modalCancelBtn').onclick = closeModal;
+  document.getElementById('sleepDetailEditBtn').onclick = () => {
+    closeModal();
+    if (onEdit) onEdit(wakeDate);
+  };
 }

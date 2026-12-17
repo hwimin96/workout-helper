@@ -122,7 +122,8 @@ export function renderRoutinePresetsView() {
         ${r.description ? `<div class="dim" style="margin-bottom:4px;">${escapeHtml(r.description)}</div>` : ''}
         <div class="muted" style="font-size:12px;margin-bottom:8px;">${escapeHtml(exNames + more)}</div>
         <div class="flex-row flex-wrap" style="gap:5px;">
-          <button type="button" class="btn xs primary" data-rtn-apply-today="${escapeHtml(r.id)}">오늘 적용</button>
+          <button type="button" class="btn xs" data-rtn-preview="${escapeHtml(r.id)}">미리보기</button>
+          <button type="button" class="btn xs primary" data-rtn-apply-today="${escapeHtml(r.id)}">전체 추가</button>
           <button type="button" class="btn xs" data-rtn-apply-plan="${escapeHtml(r.id)}">주간 계획 적용</button>
           ${r.isBuiltIn
             ? `<button type="button" class="btn xs" data-rtn-copy="${escapeHtml(r.id)}">복사해 편집</button>`
@@ -287,4 +288,41 @@ export function openRoutineEditorModal(editId, onSaved) {
   };
 
   renderModalBody();
+}
+
+
+export function openRoutinePreviewModal(routineId, onApplied) {
+  const r = getRoutineById(routineId);
+  if (!r) return;
+  const rows = (r.exercises || [])
+    .slice()
+    .sort((a, b) => (a.order || 0) - (b.order || 0))
+    .map((item, idx) => {
+      const ex = getLibraryExerciseById(item.exerciseId);
+      return `
+        <div class="meal-item">
+          <div>
+            <div style="font-size:13.5px;font-weight:700;">${idx + 1}. ${escapeHtml(ex?.name || item.exerciseId)}</div>
+            <div class="dim">${item.sets}세트 × ${item.repMin}~${item.repMax}${ex?.isTimed ? '초' : '회'} · 휴식 ${item.restSec}초</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+  openModal(`
+    <h3 style="margin:0 0 6px;font-size:16px;">📋 ${escapeHtml(r.name)} 미리보기</h3>
+    ${r.description ? `<p class="muted" style="margin:0 0 10px;">${escapeHtml(r.description)}</p>` : ''}
+    <div style="margin-bottom:12px;">${rows || '<p class="muted">포함된 운동이 없습니다.</p>'}</div>
+    <div class="grid-2">
+      <button type="button" class="btn" id="modalCancelBtn">닫기</button>
+      <button type="button" class="btn primary" id="previewApplyBtn">전체 운동 추가</button>
+    </div>
+  `);
+  document.getElementById('modalCancelBtn').onclick = closeModal;
+  document.getElementById('previewApplyBtn').onclick = () => {
+    applyRoutineToDate(r, ui.selectedDate);
+    ui.workoutSubView = 'log';
+    closeModal();
+    if (onApplied) onApplied();
+  };
 }

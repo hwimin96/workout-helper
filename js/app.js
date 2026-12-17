@@ -9,7 +9,7 @@ import {
 } from './utils.js';
 import { renderHomeTab } from './dashboard/dashboard.js';
 import { getDaySummaryStats } from './dashboard/analytics.js';
-import { renderRecordTab } from './records/records.js';
+import { renderRecordTab, openSleepDetailModal } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
   openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart
@@ -21,12 +21,12 @@ import {
 import { openCustomMealModal, openMealPresetsModal } from './nutrition/nutrition.js';
 import { openInbodyModal } from './body/inbody.js';
 import {
-  getLibraryExerciseById, addLibraryExerciseToDate, addMultipleLibraryExercisesToDate,
+  LIBRARY_UI_GROUPS, getLibraryExerciseById, addLibraryExerciseToDate, addMultipleLibraryExercisesToDate,
   toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal
 } from './workout/exercise-library.js';
 import {
   getRoutineById, copyRoutineToCustom, applyRoutineToDate,
-  openApplyRoutineToPlanModal, openRoutineEditorModal
+  openApplyRoutineToPlanModal, openRoutineEditorModal, openRoutinePreviewModal
 } from './workout/routine-presets.js';
 import { openCardioRecordModal } from './workout/cardio.js';
 import {
@@ -183,7 +183,6 @@ export function renderApp() {
   if (ui.activeTab === 'home') main.innerHTML = renderHomeTab();
   else if (ui.activeTab === 'record') main.innerHTML = renderRecordTab();
   else if (ui.activeTab === 'plan') main.innerHTML = renderPlanTab();
-  else if (ui.activeTab === 'sleep') main.innerHTML = renderSleepTab();
   else if (ui.activeTab === 'settings') {
     main.innerHTML = renderSettingsTab();
     main.querySelectorAll('details.settings-details').forEach(det => {
@@ -571,7 +570,54 @@ appMain.addEventListener('click', (e) => {
   const homeSubBtn = e.target.closest('[data-home-sub]');
   if (homeSubBtn) { ui.homeSubView = homeSubBtn.dataset.homeSub; renderApp(); window.scrollTo(0, 0); return; }
 
-  if (e.target.closest('[data-open-sleep-tab]')) { ui.activeTab = 'sleep'; renderApp(); window.scrollTo(0, 0); return; }
+  
+  // Open Sleep Dashboard inside Home tab (no bottom Sleep tab)
+  if (e.target.closest('[data-open-home-sleep]')) {
+    ui.activeTab = 'home';
+    ui.homeSubView = 'sleep';
+    renderApp();
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  // Record > All sub-tab toggle (운동 기록 | 수면 기록)
+  const recAllSubBtn = e.target.closest('[data-record-all-sub]');
+  if (recAllSubBtn) { ui.recordAllSubTab = recAllSubBtn.dataset.recordAllSub; renderApp(); return; }
+
+  // Sleep Detail Modal in Record > Sleep
+  const sleepDetBtn = e.target.closest('[data-sleep-detail]');
+  if (sleepDetBtn) {
+    openSleepDetailModal(sleepDetBtn.dataset.sleepDetail, (d) => openSleepRecordModal(d, renderApp));
+    return;
+  }
+
+  // Library Category Accordion Toggle & Expand/Collapse All
+  const libGrpToggle = e.target.closest('[data-lib-group-toggle]');
+  if (libGrpToggle) {
+    const gid = libGrpToggle.dataset.libGroupToggle;
+    if (ui.libOpenGroups.has(gid)) ui.libOpenGroups.delete(gid);
+    else ui.libOpenGroups.add(gid);
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#libExpandAllBtn')) {
+    LIBRARY_UI_GROUPS.forEach(g => ui.libOpenGroups.add(g.id));
+    renderApp();
+    return;
+  }
+  if (e.target.closest('#libCollapseAllBtn')) {
+    ui.libOpenGroups.clear();
+    renderApp();
+    return;
+  }
+
+  // Routine Preset Preview Modal
+  const rtnPreviewBtn = e.target.closest('[data-rtn-preview]');
+  if (rtnPreviewBtn) {
+    openRoutinePreviewModal(rtnPreviewBtn.dataset.rtnPreview, renderApp);
+    return;
+  }
+
 
   // Diet sub-tabs (일일 현황 | 식단 기록 | 영양소 분석 | 영양제)
   const dietSubBtn = e.target.closest('[data-diet-sub]');

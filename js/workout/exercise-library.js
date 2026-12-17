@@ -10,6 +10,36 @@ import {
   getCategoryLabel, getEquipmentLabel, getExerciseTypeLabel, mapMuscleToBodyPart
 } from './exercise-library-data.js';
 
+// 1-2: 9 grouped UI categories for Exercise Library
+export const LIBRARY_UI_GROUPS = [
+  { id: 'chest', label: '가슴', emoji: '💪' },
+  { id: 'back', label: '등', emoji: '🏋️' },
+  { id: 'shoulders', label: '어깨', emoji: '🦾' },
+  { id: 'biceps', label: '이두', emoji: '🤜' },
+  { id: 'triceps', label: '삼두', emoji: '🤛' },
+  { id: 'lower', label: '하체', emoji: '🦵' },
+  { id: 'abs', label: '복근', emoji: '🔥' },
+  { id: 'cardio', label: '유산소', emoji: '🏃' },
+  { id: 'other', label: '기타', emoji: '✊' }
+];
+
+export function mapExerciseToUiGroup(ex) {
+  const cat = ex.category || ex.primaryMuscle || '';
+  if (cat === 'chest') return 'chest';
+  if (cat === 'back') return 'back';
+  if (cat === 'shoulders') return 'shoulders';
+  if (cat === 'biceps') return 'biceps';
+  if (cat === 'triceps') return 'triceps';
+  if (['quads', 'hamstrings', 'glutes', 'calves', 'lower'].includes(cat)) return 'lower';
+  if (cat === 'abs') return 'abs';
+  if (cat === 'cardio' || ex.isCardio) return 'cardio';
+  return 'other'; // forearms, lower_back, uncategorized
+}
+
+export function getUiGroupMeta(groupId) {
+  return LIBRARY_UI_GROUPS.find(g => g.id === groupId) || LIBRARY_UI_GROUPS[LIBRARY_UI_GROUPS.length - 1];
+}
+
 export function getMergedExerciseLibrary(includeInactive = false) {
   const st = getState();
   const overrides = st.exerciseOverrides || {};
@@ -94,9 +124,7 @@ export function libraryToTemplateExercise(libEx) {
 
 function addSingleLibraryExerciseInternal(libEx, targetDate, existingSet) {
   const st = getState();
-  if (existingSet.has(libEx.id)) {
-    return { status: 'duplicate' };
-  }
+  if (existingSet.has(libEx.id)) return { status: 'duplicate' };
 
   if (libEx.isCardio || libEx.category === 'cardio') {
     const log = ensureDailyLog(targetDate);
@@ -155,8 +183,7 @@ export function addMultipleLibraryExercisesToDate(exIds, targetDate) {
   const ids = Array.from(exIds || []);
   if (ids.length === 0) return { added: 0, skipped: 0 };
   const existingSet = getAlreadyAddedExerciseIdsForDate(targetDate);
-  let added = 0;
-  let skipped = 0;
+  let added = 0, skipped = 0;
 
   ids.forEach(id => {
     const libEx = getLibraryExerciseById(id);
@@ -171,11 +198,8 @@ export function addMultipleLibraryExercisesToDate(exIds, targetDate) {
     ui.selectedDayViewId = '_weights';
     ui.exExpandContext = '';
     saveState(getState());
-    if (skipped > 0) {
-      showToast(`${added}개 운동 추가 완료 (이미 등록된 ${skipped}개 제외)`);
-    } else {
-      showToast(`${added}개 운동을 한 번에 추가했습니다.`);
-    }
+    if (skipped > 0) showToast(`${added}개 운동 추가 완료 (중복 ${skipped}개 제외)`);
+    else showToast(`${added}개 운동을 한 번에 추가했습니다.`);
   } else {
     showToast('선택한 운동이 모두 이미 오늘 목록에 있습니다.');
   }
@@ -250,6 +274,33 @@ export function restoreDefaultExercises() {
   showToast('삭제·비활성화된 기본 운동을 모두 복원했습니다.');
 }
 
+function renderLibraryItemRow(ex, alreadyAddedSet, showGroupBadge) {
+  const rangeTxt = ex.isCardio ? `${ex.repMin}~${ex.repMax}분` : (ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : `${ex.defaultSets}×${ex.repMin}~${ex.repMax}회`);
+  const isSel = ui.libSelectedIds.has(ex.id);
+  const isAdded = alreadyAddedSet.has(ex.id);
+  const grpMeta = getUiGroupMeta(mapExerciseToUiGroup(ex));
+
+  return `
+    <div class="lib-row ${isSel ? 'selected' : ''} ${ex.isActive === false ? 'inactive' : ''}">
+      <button type="button" class="lib-select-btn" data-lib-select="${escapeHtml(ex.id)}" aria-label="${escapeHtml(ex.name)} 선택">✓</button>
+      <button type="button" class="lib-row-main" data-lib-detail="${escapeHtml(ex.id)}">
+        <div style="font-size:14px;font-weight:700;">
+          ${escapeHtml(ex.name)}
+          ${showGroupBadge ? `<span class="pill" style="margin-left:4px;">${grpMeta.label}</span>` : ''}
+          ${isAdded ? `<span class="pill success" style="margin-left:4px;">추가됨</span>` : ''}
+          ${ex.isCustom ? `<span class="pill primary" style="margin-left:4px;">커스텀</span>` : ''}
+          ${ex.isActive === false ? `<span class="pill danger" style="margin-left:4px;">비활성</span>` : ''}
+        </div>
+        <div class="dim">${escapeHtml(getCategoryLabel(ex.category))} · ${escapeHtml(getEquipmentLabel(ex.equipment))} · ${rangeTxt}</div>
+      </button>
+      <div class="flex-row" style="gap:4px;">
+        <button type="button" class="btn xs ${ex.isFavorite ? 'warn' : ''}" data-lib-fav="${escapeHtml(ex.id)}" aria-label="즐겨찾기">${ex.isFavorite ? '★' : '☆'}</button>
+        <button type="button" class="btn xs ${isAdded ? '' : 'primary'}" data-lib-quick-add="${escapeHtml(ex.id)}">${isAdded ? '추가됨' : '+'}</button>
+      </div>
+    </div>
+  `;
+}
+
 export function renderExerciseLibraryView() {
   const all = getMergedExerciseLibrary(ui.libShowInactive);
   const recentIds = getRecentUsedExerciseIds(25);
@@ -262,17 +313,13 @@ export function renderExerciseLibraryView() {
     if (ui.libTab === 'recent' && !recentSet.has(ex.id)) return false;
     if (ui.libTab === 'custom' && !ex.isCustom) return false;
 
-    if (ui.libCategory !== 'all') {
-      const catMatch = ex.category === ui.libCategory
-        || ex.primaryMuscle === ui.libCategory
-        || (ui.libCategory === 'lower_back' && (ex.secondaryMuscles || []).includes('lower_back'));
-      if (!catMatch) return false;
-    }
+    if (ui.libCategory !== 'all' && mapExerciseToUiGroup(ex) !== ui.libCategory) return false;
     if (ui.libEquipment !== 'all' && ex.equipment !== ui.libEquipment) return false;
     if (ui.libType !== 'all' && ex.type !== ui.libType) return false;
 
     if (q) {
-      const hay = `${ex.name} ${getCategoryLabel(ex.category)} ${getEquipmentLabel(ex.equipment)} ${ex.description || ''}`.toLowerCase();
+      const grp = getUiGroupMeta(mapExerciseToUiGroup(ex));
+      const hay = `${ex.name} ${grp.label} ${getCategoryLabel(ex.category)} ${getEquipmentLabel(ex.equipment)} ${ex.description || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -283,6 +330,44 @@ export function renderExerciseLibraryView() {
   }
 
   const selCount = ui.libSelectedIds.size;
+
+  // Build grouped accordion or flat search results
+  let listHtml = '';
+  if (filtered.length === 0) {
+    listHtml = `<div class="card" style="text-align:center;padding:20px;"><p class="muted" style="margin:0;">조건에 맞는 운동이 없습니다.</p></div>`;
+  } else if (q || ui.libTab === 'recent') {
+    // Search results or recent list: show body part badge clearly on each item
+    listHtml = `
+      <div class="card">
+        <div class="dim" style="margin-bottom:8px;">${q ? `'${escapeHtml(q)}' 검색 결과 (${filtered.length}개)` : `최근 사용한 운동 (${filtered.length}개)`}</div>
+        ${filtered.map(ex => renderLibraryItemRow(ex, alreadyAddedSet, true)).join('')}
+      </div>
+    `;
+  } else {
+    // Grouped collapsible categories (가슴, 등, 어깨, 이두, 삼두, 하체, 복근, 유산소, 기타)
+    const groupsHtml = LIBRARY_UI_GROUPS.map(grp => {
+      const items = filtered.filter(ex => mapExerciseToUiGroup(ex) === grp.id);
+      if (items.length === 0) return '';
+      const selectedInGroup = items.filter(ex => ui.libSelectedIds.has(ex.id)).length;
+      const isOpen = ui.libCategory !== 'all' || ui.libTab !== 'all' || ui.libOpenGroups.has(grp.id);
+      return `
+        <div class="lib-cat-group ${isOpen ? '' : 'collapsed'}">
+          <button type="button" class="lib-cat-header" data-lib-group-toggle="${grp.id}">
+            <div class="flex-row" style="gap:6px;">
+              <span>${grp.emoji} ${grp.label}</span>
+              <span class="pill">${items.length}</span>
+              ${selectedInGroup > 0 ? `<span class="pill primary">${selectedInGroup}개 선택</span>` : ''}
+            </div>
+            <span class="dim">${isOpen ? '▴' : '▾'}</span>
+          </button>
+          <div class="lib-cat-body">
+            ${items.map(ex => renderLibraryItemRow(ex, alreadyAddedSet, false)).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+    listHtml = groupsHtml;
+  }
 
   return `
     <div class="card">
@@ -295,7 +380,7 @@ export function renderExerciseLibraryView() {
       </div>
 
       <div class="field" style="margin-bottom:8px;">
-        <input id="libSearchInput" class="input" type="search" placeholder="운동 이름, 부위, 장비 검색 (선택 상태 유지)" value="${escapeHtml(ui.libSearch)}" />
+        <input id="libSearchInput" class="input" type="search" placeholder="운동 이름, 부위, 장비 검색 (선택 유지)" value="${escapeHtml(ui.libSearch)}" />
       </div>
 
       <div class="segment-bar cols-4" style="margin-bottom:8px;">
@@ -306,8 +391,8 @@ export function renderExerciseLibraryView() {
 
       <div class="grid-3" style="margin-bottom:8px;">
         <select id="libCategoryFilter" class="select" style="min-height:38px;font-size:12.5px;padding:4px 6px;">
-          <option value="all">모든 부위 (13)</option>
-          ${LIBRARY_CATEGORIES.map(c => `<option value="${c.id}" ${ui.libCategory === c.id ? 'selected' : ''}>${c.emoji} ${c.label}</option>`).join('')}
+          <option value="all">모든 부위 (9)</option>
+          ${LIBRARY_UI_GROUPS.map(g => `<option value="${g.id}" ${ui.libCategory === g.id ? 'selected' : ''}>${g.emoji} ${g.label}</option>`).join('')}
         </select>
         <select id="libEquipmentFilter" class="select" style="min-height:38px;font-size:12.5px;padding:4px 6px;">
           <option value="all">모든 장비 (9)</option>
@@ -324,35 +409,14 @@ export function renderExerciseLibraryView() {
           <input type="checkbox" id="libShowInactiveChk" ${ui.libShowInactive ? 'checked' : ''} />
           <span class="dim">비활성화 포함</span>
         </label>
-        <span class="dim">${selCount > 0 ? `<strong style="color:#93c5fd;">${selCount}개 선택됨</strong>` : '체크해 여러 종목 일괄 추가'}</span>
+        <div class="flex-row" style="gap:4px;">
+          <button type="button" class="btn xs" style="min-height:28px;padding:2px 7px;" id="libExpandAllBtn">모두 펼치기</button>
+          <button type="button" class="btn xs" style="min-height:28px;padding:2px 7px;" id="libCollapseAllBtn">모두 접기</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      ${filtered.length === 0 ? `<p class="muted" style="margin:6px 0;text-align:center;">조건에 맞는 운동이 없습니다.</p>` : filtered.map(ex => {
-        const rangeTxt = ex.isCardio ? `${ex.repMin}~${ex.repMax}분` : (ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : `${ex.defaultSets}×${ex.repMin}~${ex.repMax}회`);
-        const isSel = ui.libSelectedIds.has(ex.id);
-        const isAdded = alreadyAddedSet.has(ex.id);
-        return `
-          <div class="lib-row ${isSel ? 'selected' : ''} ${ex.isActive === false ? 'inactive' : ''}">
-            <button type="button" class="lib-select-btn" data-lib-select="${escapeHtml(ex.id)}" aria-label="${escapeHtml(ex.name)} 선택">✓</button>
-            <button type="button" class="lib-row-main" data-lib-detail="${escapeHtml(ex.id)}">
-              <div style="font-size:14px;font-weight:700;">
-                ${escapeHtml(ex.name)}
-                ${isAdded ? `<span class="pill success" style="margin-left:4px;">추가됨</span>` : ''}
-                ${ex.isCustom ? `<span class="pill primary" style="margin-left:4px;">커스텀</span>` : ''}
-                ${ex.isActive === false ? `<span class="pill danger" style="margin-left:4px;">비활성</span>` : ''}
-              </div>
-              <div class="dim">${escapeHtml(getCategoryLabel(ex.category))} · ${escapeHtml(getEquipmentLabel(ex.equipment))} · ${rangeTxt}</div>
-            </button>
-            <div class="flex-row" style="gap:4px;">
-              <button type="button" class="btn xs ${ex.isFavorite ? 'warn' : ''}" data-lib-fav="${escapeHtml(ex.id)}" aria-label="즐겨찾기">${ex.isFavorite ? '★' : '☆'}</button>
-              <button type="button" class="btn xs ${isAdded ? '' : 'primary'}" data-lib-quick-add="${escapeHtml(ex.id)}">${isAdded ? '추가됨' : '+'}</button>
-            </div>
-          </div>
-        `;
-      }).join('')}
-    </div>
+    ${listHtml}
 
     ${selCount > 0 ? `
       <div class="lib-batch-bar">
@@ -361,7 +425,7 @@ export function renderExerciseLibraryView() {
           <div class="dim">중복 종목은 자동 제외</div>
         </div>
         <div class="flex-row" style="gap:6px;">
-          <button type="button" class="btn sm" id="libClearSelectionBtn">선택 해제</button>
+          <button type="button" class="btn sm" id="libClearSelectionBtn">전체 해제</button>
           <button type="button" class="btn sm primary" id="libBatchAddBtn">${selCount}개 일괄 추가</button>
         </div>
       </div>
@@ -381,10 +445,9 @@ export function openExerciseDetailModal(exId, onUpdated) {
       <button type="button" class="btn xs ${ex.isFavorite ? 'warn' : ''}" id="detailFavBtn">${ex.isFavorite ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>
     </div>
     <div class="flex-row flex-wrap" style="gap:5px;margin-bottom:10px;">
-      <span class="pill primary">${escapeHtml(getCategoryLabel(ex.category))}</span>
+      <span class="pill primary">${escapeHtml(getUiGroupMeta(mapExerciseToUiGroup(ex)).label)} · ${escapeHtml(getCategoryLabel(ex.category))}</span>
       <span class="pill">${escapeHtml(getEquipmentLabel(ex.equipment))}</span>
       <span class="pill">${escapeHtml(getExerciseTypeLabel(ex.type))}</span>
-      ${ex.isCustom ? `<span class="pill success">사용자 커스텀</span>` : `<span class="pill">기본 제공</span>`}
     </div>
 
     <div class="cal-summary-box" style="margin-bottom:10px;">
@@ -443,9 +506,8 @@ export function openExerciseDetailModal(exId, onUpdated) {
     if (onUpdated) onUpdated();
   };
   const tplBtn = document.getElementById('detailAddTplBtn');
-  if (tplBtn) {
-    tplBtn.onclick = () => { addLibraryExerciseToTemplate(ex); closeModal(); if (onUpdated) onUpdated(); };
-  }
+  if (tplBtn) tplBtn.onclick = () => { addLibraryExerciseToTemplate(ex); closeModal(); if (onUpdated) onUpdated(); };
+
   const openEdit = () => openCustomExerciseModal(ex.id, onUpdated);
   document.getElementById('detailEditBtn2').onclick = openEdit;
   const eb1 = document.getElementById('detailEditBtn');
@@ -464,11 +526,7 @@ export function openExerciseDetailModal(exId, onUpdated) {
       <div class="grid-2"><button type="button" class="btn" id="delExCancelBtn">취소</button><button type="button" class="btn danger" id="delExOkBtn">삭제</button></div>
     `);
     document.getElementById('delExCancelBtn').onclick = () => openExerciseDetailModal(ex.id, onUpdated);
-    document.getElementById('delExOkBtn').onclick = () => {
-      deleteLibraryExercise(ex.id);
-      closeModal();
-      if (onUpdated) onUpdated();
-    };
+    document.getElementById('delExOkBtn').onclick = () => { deleteLibraryExercise(ex.id); closeModal(); if (onUpdated) onUpdated(); };
   };
 }
 
