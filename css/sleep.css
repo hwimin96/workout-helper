@@ -56,7 +56,7 @@
 .sleep-rate-btn.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--primary-ink);
 }
 
 .sleep-calc-preview {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workout-helper-v19';
+const CACHE_NAME = 'workout-helper-v20';
 const APP_SHELL = [
   './',
   './index.html',
@@ -24,6 +24,8 @@ const APP_SHELL = [
   './js/storage.js',
   './js/migration.js',
   './js/utils.js',
+  './js/gamification/gamification-config.js',
+  './js/gamification/gamification.js',
   './js/dashboard/dashboard.js',
   './js/dashboard/analytics.js',
   './js/reports/report-analytics.js',
@@ -68,9 +70,13 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-First strategy: always get latest version online, fallback to cache only offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.pathname.endsWith('/version.json') || reqUrl.pathname === '/version.json') {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((response) => {

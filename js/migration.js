@@ -19,6 +19,7 @@ export const STORAGE_KEY_BACKUP_BEFORE_V8 = 'myWorkoutHelperApp_v2_backup_before
 export const STORAGE_KEY_BACKUP_BEFORE_V9 = 'myWorkoutHelperApp_v2_backup_before_v9';
 export const STORAGE_KEY_BACKUP_BEFORE_V10 = 'myWorkoutHelperApp_v2_backup_before_v10';
 export const STORAGE_KEY_BACKUP_BEFORE_V11 = 'myWorkoutHelperApp_v2_backup_before_v11';
+export const STORAGE_KEY_BACKUP_BEFORE_V12 = 'myWorkoutHelperApp_v2_backup_before_v12';
 export const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
 const DEFAULT_SECONDARY_MAP = {
@@ -264,6 +265,7 @@ function migrateV7ToV8(st, rawBefore) {
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
+  if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
 
   if (Array.isArray(st.mealPresets)) {
     const defMap = {};
@@ -319,6 +321,7 @@ function migrateV8ToV9(st, rawBefore) {
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
+  if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
   if (st.dailyLogs && typeof st.dailyLogs === 'object') {
     Object.keys(st.dailyLogs).forEach(d => {
       const l = st.dailyLogs[d];
@@ -351,6 +354,7 @@ function migrateV9ToV10(st, rawBefore) {
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
+  if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
   st.version = 10;
   return st;
 }
@@ -404,6 +408,19 @@ function migrateV10ToV11(st, rawBefore) {
   return st;
 }
 
+
+// v12 migration: Gamification separate state
+function migrateV11ToV12(st, rawBefore) {
+  backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V12, rawBefore);
+  if (!st.gamification || typeof st.gamification !== 'object') {
+    st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
+  }
+  if (!st.gamification.claimedEvents) st.gamification.claimedEvents = {};
+  if (!st.gamification.unlockedAchievements) st.gamification.unlockedAchievements = {};
+  st.version = 12;
+  return st;
+}
+
 export function normalizeState(st, rawBefore) {
   if (!st || typeof st !== 'object') return createInitialState();
   if (!st.templates) st.templates = createDefaultTemplates();
@@ -420,6 +437,7 @@ export function normalizeState(st, rawBefore) {
   if (!st.supplementLogs || typeof st.supplementLogs !== 'object') st.supplementLogs = {};
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
+  if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
   if (!st.settings) st.settings = createDefaultSettings();
   if (!st.settings.focusPart) st.settings.focusPart = 'chest';
   if (!st.settings.nutritionTargets) {
@@ -444,6 +462,7 @@ export function normalizeState(st, rawBefore) {
   if ((Number(st.version) || 8) < 9) st = migrateV8ToV9(st, rawBefore);
   if ((Number(st.version) || 9) < 10) st = migrateV9ToV10(st, rawBefore);
   if ((Number(st.version) || 10) < 11) st = migrateV10ToV11(st, rawBefore);
+  if ((Number(st.version) || 11) < 12) st = migrateV11ToV12(st, rawBefore);
 
   st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
   BODY_PARTS.forEach(bp => {

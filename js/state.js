@@ -174,7 +174,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 11,
+    version: 12,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
@@ -191,6 +191,7 @@ export function createInitialState() {
     supplementLogs: {},
     sleepLogs: {},
     sleepSettings: { targetMinutes: 450 },
+    gamification: { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 },
     settings: createDefaultSettings()
   };
 }

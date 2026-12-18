@@ -36,13 +36,15 @@ import {
 import { renderSleepTab, openSleepRecordModal, openSleepGoalModal } from './sleep/sleep.js';
 import { shiftMonth } from './reports/report-analytics.js';
 import { renderReportsView } from './reports/reports.js';
+import { syncGamificationFromRecords, openAchievementsModal } from './gamification/gamification.js';
 import { renderPlanTab, openPlanPartExercisesModal, openCalendarActivityEditModal } from './plan/plan.js';
 import {
-  renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal
+  renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal, handleCheckAppUpdate, handleForceReloadApp
 } from './settings/settings.js';
 
 // Initialize state immediately
 getState();
+let hasBootedGamification = false;
 let lastKnownToday = getTodayStr();
 
 // Timestamp-based Rest Timer
@@ -161,7 +163,7 @@ function updateHeader() {
   const setCtx = (h) => { if (ctxEl) ctxEl.innerHTML = h; };
 
   if (ui.activeTab === 'home') {
-    setTitle('Workout Helper');
+    setTitle('홈');
     setCtx('');
   } else if (ui.activeTab === 'record') {
     setTitle('기록');
@@ -186,6 +188,8 @@ export function renderApp() {
   try {
     const mb = document.getElementById('modalBackdrop');
     if (!mb || !mb.classList.contains('show')) document.body.classList.remove('modal-open');
+    syncGamificationFromRecords(hasBootedGamification);
+    hasBootedGamification = true;
     updateHeader();
     if (ui.activeTab !== 'record' || ui.recordSubTab !== 'workout') releaseWakeLock();
 
@@ -1052,6 +1056,9 @@ appMain.addEventListener('click', (e) => {
   }
 
   // Settings
+  if (e.target.closest('#openAchievementsModalBtn')) { openAchievementsModal(); return; }
+  if (e.target.closest('#checkAppUpdateBtn')) { handleCheckAppUpdate(); return; }
+  if (e.target.closest('#forceReloadAppBtn')) { handleForceReloadApp(); return; }
   if (e.target.closest('#exportJsonBtn')) { exportJson(); return; }
   if (e.target.closest('#exportCsvBtn')) { exportCsv(); return; }
   if (e.target.closest('#importJsonBtn')) { document.getElementById('importJsonFile').click(); return; }

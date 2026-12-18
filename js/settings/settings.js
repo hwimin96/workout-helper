@@ -1,7 +1,7 @@
 import { getState, setState, saveState, backupBeforeImport, getCardioState } from '../storage.js';
 import { BODY_PARTS, createDefaultNutritionTargets, createDefaultWeeklyVolumeTargets, ui } from '../state.js';
 import { normalizeState } from '../migration.js';
-import { APP_INFO } from '../version.js';
+import { APP_INFO, checkForAppUpdate, forceReloadApp } from '../version.js';
 import { escapeHtml, getTodayStr, DAY_NAMES_KR, getDayOfWeekFromDateStr, openModal, closeModal, showToast, downloadFile } from '../utils.js';
 
 export function renderSettingsTab() {
@@ -141,8 +141,23 @@ export function renderSettingsTab() {
       </div>
     </details>
 
+    <div class="card" style="margin-top:12px;">
+      <div class="card-header">
+        <h3 class="card-title">앱 버전 및 업데이트</h3>
+        <span class="pill primary">${escapeHtml(APP_INFO.version)}</span>
+      </div>
+      <div id="updateStatusBox" class="update-status-box">
+        <div>현재 버전: <strong>${escapeHtml(APP_INFO.version)}</strong> <span class="dim">(빌드 ${escapeHtml(APP_INFO.buildDate)})</span></div>
+        <div class="dim" style="margin-top:3px;">업데이트 확인 후 새 버전이 있으면 기록을 유지한 채 최신 파일만 다시 불러옵니다.</div>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn sm" id="checkAppUpdateBtn">업데이트 확인</button>
+        <button type="button" class="btn sm primary" id="forceReloadAppBtn">강제 업데이트 로드</button>
+      </div>
+    </div>
+
     <div class="app-version-footer">
-      <span>${escapeHtml(APP_INFO.name)} <strong>${escapeHtml(APP_INFO.version)}</strong></span>
+      <span>버전 <strong>${escapeHtml(APP_INFO.version)}</strong></span>
       <span>빌드 ${escapeHtml(APP_INFO.buildDate)}</span>
     </div>
   `;
@@ -261,4 +276,47 @@ export function openActivityTypeModal(editIdx, onSaved) {
     saveState(st); closeModal(); showToast('활동 종류가 저장되었습니다.');
     if (onSaved) onSaved();
   };
+}
+
+
+export async function handleCheckAppUpdate() {
+  const box = document.getElementById('updateStatusBox');
+  const btn = document.getElementById('checkAppUpdateBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '확인 중...'; }
+  const res = await checkForAppUpdate();
+  if (btn) { btn.disabled = false; btn.textContent = '업데이트 확인'; }
+
+  if (!res.ok) {
+    if (box) {
+      box.className = 'update-status-box';
+      box.innerHTML = `<div>현재 버전: <strong>${escapeHtml(APP_INFO.version)}</strong></div><div class="dim" style="color:#fca5a5;margin-top:3px;">${escapeHtml(res.error)}</div>`;
+    }
+    showToast(res.error);
+    return;
+  }
+
+  if (res.hasUpdate) {
+    if (box) {
+      box.className = 'update-status-box available';
+      box.innerHTML = `
+        <div style="color:var(--primary);font-weight:800;">새 버전 발견: ${escapeHtml(res.remoteVersion)} ${res.remoteBuildDate ? `(${escapeHtml(res.remoteBuildDate)})` : ''}</div>
+        <div class="dim" style="margin-top:3px;">현재 ${escapeHtml(res.currentVersion)} → '강제 업데이트 로드'를 눌러 최신 버전을 적용하세요. (기록은 유지됩니다)</div>
+      `;
+    }
+    showToast(`새 버전(${res.remoteVersion})이 있습니다.`);
+  } else {
+    if (box) {
+      box.className = 'update-status-box';
+      box.innerHTML = `
+        <div style="color:var(--primary);font-weight:700;">최신 버전을 사용 중입니다 (${escapeHtml(res.currentVersion)})</div>
+        <div class="dim" style="margin-top:3px;">캐시 갱신이 필요하면 오른쪽 '강제 업데이트 로드'를 눌러 최신 파일을 다시 받을 수 있습니다.</div>
+      `;
+    }
+    showToast('이미 최신 버전입니다.');
+  }
+}
+
+export function handleForceReloadApp() {
+  showToast('캐시를 정리하고 최신 버전을 불러옵니다...');
+  setTimeout(() => forceReloadApp(), 250);
 }

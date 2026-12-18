@@ -41,7 +41,7 @@
 .ex-card.collapsed .ex-expanded-head-right, .ex-card.collapsed .ex-body { display: none; }
 .ex-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
 .ex-prev-line { font-size: 12px; color: var(--text-dim); margin: 6px 0 8px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
-.ex-rec-box { font-size: 12px; color: #93c5fd; margin: 0 0 8px; padding: 6px 9px; border-radius: 8px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.28); }
+.ex-rec-box { font-size: 12px; color: var(--primary); margin: 0 0 8px; padding: 6px 9px; border-radius: 8px; background: var(--primary-soft); border: 1px solid var(--primary-border); }
 
 .set-row { padding: 7px 8px; border-radius: 10px; background: var(--surface-2); border: 1px solid transparent; margin-bottom: 6px; transition: background 0.15s, border-color 0.15s; }
 .set-row:last-child { margin-bottom: 0; }
@@ -59,10 +59,10 @@
 .set-row.done .done-btn { background: var(--success); border-color: var(--success); color: #06281c; font-size: 18px; }
 
 .rpe-btn { min-height: 40px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text-muted); }
-.rpe-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.rpe-btn.active { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 
 .vol-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 6px; font-size: 13px; gap: 6px; }
-.vol-row.focus { border-color: var(--primary); background: rgba(59, 130, 246, 0.12); }
+.vol-row.focus { border-color: var(--primary); background: var(--primary-soft); }
 
 .tpl-ex-row { padding: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; }
 
@@ -87,7 +87,7 @@
 /* Multi-select library styles */
 .lib-row.selected {
   border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.14);
+  background: var(--primary-soft);
 }
 
 .lib-select-btn {
@@ -109,14 +109,14 @@
 .lib-row.selected .lib-select-btn {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--primary-ink);
 }
 
 .lib-batch-bar {
   position: sticky;
   bottom: calc(var(--nav-h) + 8px);
   z-index: 25;
-  background: #172033;
+  background: #161b12;
   border: 1px solid var(--primary);
   border-radius: 14px;
   padding: 10px 12px;

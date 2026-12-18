@@ -1,7 +1,7 @@
 .report-section-title {
   font-size: 14px;
   font-weight: 800;
-  color: #93c5fd;
+  color: var(--primary);
   margin: 0 0 8px;
   display: flex;
   align-items: center;
