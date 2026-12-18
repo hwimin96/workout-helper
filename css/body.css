@@ -35,3 +35,28 @@
   padding: 6px;
   text-align: center;
 }
+
+.inbody-ocr-box {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px dashed var(--primary-border);
+  margin-bottom: 12px;
+}
+
+.inbody-ocr-status {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.inbody-ocr-status.ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.inbody-ocr-status.err {
+  color: var(--danger);
+  font-weight: 700;
+}

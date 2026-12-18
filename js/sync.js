@@ -232,3 +232,10 @@ export function initSync(renderFn) {
     }
   }
 }
+
+export async function parseInbodyImageViaCloud(imageBase64, mimeType = 'image/jpeg') {
+  if (!isSyncConfigured()) {
+    return { ok: false, error: '설정 > 클라우드 동기화(Google Sheets)를 먼저 연결해 주세요.' };
+  }
+  return await callAppsScript('parse_inbody', { imageBase64, mimeType });
+}

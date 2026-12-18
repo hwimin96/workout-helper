@@ -1,5 +1,35 @@
 import { getState, saveState } from '../storage.js';
 import { escapeHtml, getTodayStr, toOptNum, openModal, closeModal, showToast } from '../utils.js';
+import { isSyncConfigured, parseInbodyImageViaCloud } from '../sync.js';
+
+function compressImageToJpegBase64(file, maxSide = 1280, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('이미지 파일을 읽지 못했습니다.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('올바른 이미지 파일이 아닙니다.'));
+      img.onload = () => {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve(dataUrl.replace(/^data:image\/jpeg;base64,/, ''));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export function renderInbodyView() {
   const st = getState();
@@ -42,9 +72,20 @@ export function openInbodyModal(editId, onSaved) {
     id: `ib_${Date.now()}`, date: getTodayStr(),
     weight: '', smm: '', bodyFatMass: '', bodyFatPct: '', bmi: '', visceralFat: '', bmr: '', memo: ''
   };
+  const syncReady = isSyncConfigured();
 
   openModal(`
-    <h3 style="margin:0 0 12px;font-size:16px;">${existing ? '인바디 기록 수정' : '인바디 기록 추가'}</h3>
+    <h3 style="margin:0 0 10px;font-size:16px;">${existing ? '인바디 기록 수정' : '인바디 기록 추가'}</h3>
+    <div class="inbody-ocr-box">
+      <button type="button" class="btn sm primary block" id="ibOcrPickBtn">📷 결과지 사진 · 캡처로 자동 채우기</button>
+      <input type="file" id="ibOcrFileInput" accept="image/*" class="hidden" />
+      <div id="ibOcrStatus" class="inbody-ocr-status">
+        ${syncReady
+          ? '이름·연락처는 가리고 수치 영역만 올리면 AI가 자동으로 채워줍니다.'
+          : '자동 인식을 쓰려면 먼저 [설정 > 클라우드 동기화]를 연결해 주세요.'}
+      </div>
+    </div>
+
     <form id="inbodyModalForm">
       <div class="grid-2">
         <div class="field"><label>측정일</label><input id="ibDate" class="input" type="date" value="${escapeHtml(ib.date)}" required /></div>
@@ -69,6 +110,68 @@ export function openInbodyModal(editId, onSaved) {
       </div>
     </form>
   `);
+
+  const pickBtn = document.getElementById('ibOcrPickBtn');
+  const fileInp = document.getElementById('ibOcrFileInput');
+  const statusEl = document.getElementById('ibOcrStatus');
+
+  pickBtn.onclick = () => {
+    if (!isSyncConfigured()) {
+      showToast('먼저 [설정 > 클라우드 동기화]를 연결해 주세요.');
+      return;
+    }
+    fileInp.click();
+  };
+
+  fileInp.onchange = async () => {
+    const file = fileInp.files && fileInp.files[0];
+    fileInp.value = '';
+    if (!file) return;
+
+    pickBtn.disabled = true;
+    pickBtn.textContent = 'AI가 인바디 수치를 읽는 중...';
+    statusEl.className = 'inbody-ocr-status';
+    statusEl.textContent = '이미지를 압축(EXIF 제거)하고 수치를 분석하고 있습니다...';
+
+    try {
+      const base64 = await compressImageToJpegBase64(file, 1280, 0.82);
+      const res = await parseInbodyImageViaCloud(base64, 'image/jpeg');
+      if (!res.ok || !res.data) {
+        statusEl.className = 'inbody-ocr-status err';
+        statusEl.textContent = res.error || '인바디 수치를 인식하지 못했습니다.';
+        showToast(res.error || '인식에 실패했습니다.');
+      } else {
+        const d = res.data;
+        let filledCount = 0;
+        const setVal = (id, val) => {
+          if (val !== null && val !== undefined && val !== '') {
+            const el = document.getElementById(id);
+            if (el) { el.value = String(val); filledCount += 1; }
+          }
+        };
+        setVal('ibDate', d.date);
+        setVal('ibWeight', d.weight);
+        setVal('ibSmm', d.smm);
+        setVal('ibBfm', d.bodyFatMass);
+        setVal('ibBfp', d.bodyFatPct);
+        setVal('ibBmi', d.bmi);
+        setVal('ibVis', d.visceralFat);
+        setVal('ibBmr', d.bmr);
+
+        statusEl.className = 'inbody-ocr-status ok';
+        statusEl.textContent = filledCount > 0
+          ? `${filledCount}개 항목을 자동으로 채웠습니다. 숫자가 맞는지 확인 후 저장해 주세요.`
+          : '이미지에서 읽을 수 있는 인바디 수치를 찾지 못했습니다.';
+        showToast(filledCount > 0 ? `인바디 ${filledCount}개 항목 자동 입력 완료` : '인식된 수치가 없습니다.');
+      }
+    } catch (err) {
+      statusEl.className = 'inbody-ocr-status err';
+      statusEl.textContent = String(err?.message || err);
+    } finally {
+      pickBtn.disabled = false;
+      pickBtn.textContent = '📷 결과지 사진 · 캡처로 자동 채우기';
+    }
+  };
 
   document.getElementById('modalCancelBtn').onclick = closeModal;
   document.getElementById('inbodyModalForm').onsubmit = (e) => {
