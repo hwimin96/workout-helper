@@ -486,3 +486,61 @@
   height: 11px;
   border-radius: 4px;
 }
+
+/* Bottom Sheet Modal */
+.modal-backdrop.sheet-mode {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.modal-backdrop.sheet-mode .modal-box {
+  max-width: 520px;
+  border-radius: 18px 18px 0 0;
+  border-bottom: none;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  margin: 0 auto 12px;
+}
+
+.sheet-action-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  touch-action: manipulation;
+}
+
+.sheet-action-btn:last-child {
+  margin-bottom: 0;
+}
+
+.sheet-action-btn:active {
+  opacity: 0.85;
+  transform: scale(0.99);
+}
+
+.sheet-action-btn.danger {
+  background: var(--danger-bg);
+  border-color: rgba(196, 107, 107, 0.5);
+  color: var(--danger);
+}
+
+.sheet-action-btn.cancel {
+  background: transparent;
+  color: var(--text-muted);
+}

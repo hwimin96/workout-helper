@@ -13,7 +13,7 @@ import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab, openSleepDetailModal } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
-  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet, findSetIndexByIdOrIdx, removeExerciseFromDateRecord, restoreRemovedExerciseFromDate
+  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet, findSetIndexByIdOrIdx, removeExerciseFromDateRecord, restoreRemovedExerciseFromDate, openExerciseActionSheet
 } from './workout/workout.js';
 import {
   getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
@@ -520,6 +520,16 @@ document.querySelector('.app-header')?.addEventListener('click', (e) => {
   }
 });
 
+function exitReorderMode(shouldRestore = true) {
+  if (!ui.reorderMode) return;
+  if (shouldRestore && ui.savedExpandedBeforeReorder instanceof Set) {
+    ui.expandedExIds = new Set(ui.savedExpandedBeforeReorder);
+  }
+  ui.reorderMode = false;
+  ui.reorderPartId = null;
+  ui.savedExpandedBeforeReorder = null;
+}
+
 // Pointer-based Exercise Drag & Drop (supports both PC mouse and mobile touch)
 let activeExDrag = null;
 function clearDragHighlights() {
@@ -537,7 +547,7 @@ function cancelStepHold() {
 
 appMain.addEventListener('pointerdown', (e) => {
   // Check exercise drag handle first
-  const dragHandle = e.target.closest('[data-ex-drag-handle]');
+  const dragHandle = ui.reorderMode ? e.target.closest('[data-ex-drag-handle]') : null;
   if (dragHandle) {
     e.preventDefault();
     const card = dragHandle.closest('.ex-card');
@@ -687,10 +697,70 @@ appMain.addEventListener('focusout', (e) => {
 appMain.addEventListener('click', (e) => {
   const st = getState();
 
-  // Prevent click on drag handle from toggling card collapse
+  // Prevent click on drag handle from triggering anything else
   if (e.target.closest('[data-ex-drag-handle]')) return;
 
-  // Exercise Move Up / Down buttons
+  // Reorder Mode toggle per body part
+  const reorderToggleBtn = e.target.closest('[data-toggle-reorder-part]');
+  if (reorderToggleBtn) {
+    flushActiveSetInput();
+    const pid = reorderToggleBtn.dataset.toggleReorderPart;
+    if (ui.reorderMode && ui.reorderPartId === pid) {
+      exitReorderMode(true);
+    } else {
+      if (!ui.reorderMode) {
+        ui.savedExpandedBeforeReorder = new Set(ui.expandedExIds);
+      }
+      ui.reorderMode = true;
+      ui.reorderPartId = pid;
+    }
+    renderApp();
+    return;
+  }
+
+  // Exercise card ⋯ action sheet button
+  const exMenuBtn = e.target.closest('[data-ex-menu-btn]');
+  if (exMenuBtn) {
+    e.stopPropagation();
+    flushActiveSetInput();
+    openExerciseActionSheet(
+      exMenuBtn.dataset.exId,
+      exMenuBtn.dataset.partId,
+      Number(exMenuBtn.dataset.exIdx),
+      ui.selectedDate,
+      renderApp,
+      (undoPayload) => {
+        showUndoSnackbar(`${undoPayload.exName} 기록에서 제거됨 (계획 유지)`, () => {
+          if (restoreRemovedExerciseFromDate(undoPayload)) {
+            renderApp();
+            showToast(`${undoPayload.exName} 기록을 복구했습니다.`);
+          }
+        });
+      }
+    );
+    return;
+  }
+
+  // Bodyweight '+ 중량' chip -> reveal weight stepper & focus input
+  const bwChipBtn = e.target.closest('[data-bw-show-weight]');
+  if (bwChipBtn) {
+    flushActiveSetInput();
+    const row = bwChipBtn.closest('.set-row');
+    if (!row) return;
+    const sid = bwChipBtn.dataset.bwShowWeight;
+    const exId = row.dataset.exId;
+    const partId = row.dataset.partId;
+    ui.bwWeightOpenSetIds.add(sid);
+    refreshExerciseSetsDom(exId, partId);
+    const newInp = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-id="${sid}"] input[data-field="weight"]`);
+    if (newInp) {
+      newInp.focus();
+      newInp.select();
+    }
+    return;
+  }
+
+  // Exercise Move Up / Down buttons (Reorder mode)
   const exMoveBtn = e.target.closest('[data-ex-move-dir]');
   if (exMoveBtn) {
     const partId = exMoveBtn.dataset.partId;
@@ -1051,7 +1121,7 @@ appMain.addEventListener('click', (e) => {
   if (planSubBtn) { ui.planSubTab = planSubBtn.dataset.planSub; renderApp(); return; }
 
   const dayBtn = e.target.closest('.day-btn[data-date]');
-  if (dayBtn) { ui.selectedDate = dayBtn.dataset.date; ui.selectedDayViewId = null; ui.exExpandContext = ''; renderApp(); return; }
+  if (dayBtn) { exitReorderMode(true); ui.selectedDate = dayBtn.dataset.date; ui.selectedDayViewId = null; ui.exExpandContext = ''; renderApp(); return; }
 
   const dayViewBtn = e.target.closest('[data-day-view]');
   if (dayViewBtn) { ui.selectedDayViewId = dayViewBtn.dataset.dayView; renderApp(); return; }
@@ -1125,7 +1195,7 @@ appMain.addEventListener('click', (e) => {
 
   const exToggle = e.target.closest('[data-ex-toggle]');
   if (exToggle) {
-    if (e.target.closest('button')) return;
+    if (ui.reorderMode) return;
     const card = exToggle.closest('.ex-card');
     if (card) {
       const willCollapse = !card.classList.contains('collapsed');
@@ -1485,6 +1555,7 @@ appMain.addEventListener('submit', (e) => {
 
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    exitReorderMode(true);
     ui.activeTab = btn.dataset.tab;
     renderApp();
     window.scrollTo({ top: 0, behavior: 'instant' });

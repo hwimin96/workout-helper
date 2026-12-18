@@ -101,18 +101,22 @@ export function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
-export function openModal(html) {
+export function openModal(html, opts = {}) {
   const backdrop = document.getElementById('modalBackdrop');
   const box = document.getElementById('modalBox');
   if (!backdrop || !box) return;
   box.innerHTML = html;
+  backdrop.classList.toggle('sheet-mode', Boolean(opts && opts.sheet));
   backdrop.classList.add('show');
   document.body.classList.add('modal-open');
 }
 
 export function closeModal() {
   const backdrop = document.getElementById('modalBackdrop');
-  if (backdrop) backdrop.classList.remove('show');
+  if (backdrop) {
+    backdrop.classList.remove('show');
+    backdrop.classList.remove('sheet-mode');
+  }
   document.body.classList.remove('modal-open');
 }
 
