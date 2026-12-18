@@ -2,6 +2,7 @@ import { getState, setState, saveState, backupBeforeImport, getCardioState } fro
 import { BODY_PARTS, createDefaultNutritionTargets, createDefaultWeeklyVolumeTargets, ui } from '../state.js';
 import { normalizeState } from '../migration.js';
 import { APP_INFO, checkForAppUpdate, forceReloadApp } from '../version.js';
+import { COLOR_THEMES, getSavedThemeId, applyTheme } from '../theme.js';
 import { escapeHtml, getTodayStr, DAY_NAMES_KR, getDayOfWeekFromDateStr, openModal, closeModal, showToast, downloadFile } from '../utils.js';
 
 export function renderSettingsTab() {
@@ -11,8 +12,41 @@ export function renderSettingsTab() {
   const nt = s.nutritionTargets || createDefaultNutritionTargets();
   const vt = s.weeklyVolumeTargets || createDefaultWeeklyVolumeTargets();
   const allKcalEqual = Number(nt.rest.kcal) === Number(nt.upper.kcal) && Number(nt.upper.kcal) === Number(nt.lower.kcal);
+  const activeThemeId = getSavedThemeId(s.theme);
 
   return `
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-header">
+        <h3 class="card-title">컬러 테마</h3>
+        <span class="pill primary" id="currentThemeBadge">${escapeHtml(COLOR_THEMES.find(t => t.id === activeThemeId)?.name || 'MILITARY KHAKI')}</span>
+      </div>
+      <div class="dim" style="margin-bottom:10px;">테마를 선택하면 앱 전체에 즉시 반영되고 자동 저장됩니다.</div>
+      <div class="theme-grid">
+        ${COLOR_THEMES.map(t => {
+          const isCur = t.id === activeThemeId;
+          return `
+            <button type="button" class="theme-option-card ${isCur ? 'active' : ''}" data-select-theme="${escapeHtml(t.id)}">
+              <div class="theme-preview-mini" style="background:${t.bg};">
+                <div class="theme-preview-card" style="background:${t.card};">
+                  <span style="width:26px;height:4px;border-radius:2px;background:${t.text};display:inline-block;"></span>
+                  <span style="width:14px;height:4px;border-radius:2px;background:${t.muted};display:inline-block;"></span>
+                </div>
+                <div class="theme-preview-bar">
+                  <span class="theme-preview-btn" style="background:${t.primary};"></span>
+                  <span class="theme-preview-accent" style="background:${t.accent};"></span>
+                </div>
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13.5px;font-weight:800;letter-spacing:0.2px;">${escapeHtml(t.name)}</div>
+                <div class="dim">${escapeHtml(t.desc)}</div>
+              </div>
+              <span class="pill ${isCur ? 'primary' : ''}">${isCur ? '적용 중' : '선택'}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
     <details class="settings-details" data-sec="workout" ${ui.openSettingsSections.has('workout') ? 'open' : ''}>
       <summary class="settings-summary">운동 · 볼륨 목표</summary>
       <div class="settings-body">
@@ -228,7 +262,9 @@ export function handleJsonImportFile(file, onRestored) {
       document.getElementById('modalCancelBtn').onclick = closeModal;
       document.getElementById('confirmImportBtn').onclick = () => {
         backupBeforeImport();
-        setState(normalizeState(parsed, null));
+        const restored = normalizeState(parsed, null);
+        setState(restored);
+        if (restored.settings?.theme) applyTheme(restored.settings.theme, true);
         closeModal(); showToast('데이터가 안전하게 복원되었습니다.');
         if (onRestored) onRestored();
       };

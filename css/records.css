@@ -25,7 +25,7 @@
 
 .day-btn.today { border-color: var(--primary); }
 .day-btn.active { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
-.day-btn.active .d-label { color: rgba(10, 11, 13, 0.78); }
+.day-btn.active .d-label { color: var(--primary-ink); opacity: 0.85; }
 .day-btn.has-done .d-dot { background: var(--success); }
 .day-btn.active.has-done .d-dot { background: var(--primary-ink); }
 

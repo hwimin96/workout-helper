@@ -46,6 +46,20 @@ export function reorderExerciseInPart(partId, fromIdx, toIdx, dateStr = ui.selec
 export function removeExerciseFromDateRecord(exId, dateStr = ui.selectedDate) {
   const st = getState();
   const log = ensureDailyLog(dateStr);
+  const exDef = getExerciseDefForDate(exId, null, dateStr);
+  const exName = log.exercises?.[exId]?.name || exDef?.name || '종목';
+
+  const undoData = {
+    dateStr,
+    exId,
+    exName,
+    removedExerciseLog: log.exercises?.[exId] ? JSON.parse(JSON.stringify(log.exercises[exId])) : null,
+    removedAddedEntry: (log.addedExercises || []).find(e => e.id === exId)
+      ? JSON.parse(JSON.stringify(log.addedExercises.find(e => e.id === exId)))
+      : null,
+    prevOrder: Array.isArray(log.exerciseOrder) ? [...log.exerciseOrder] : []
+  };
+
   if (!Array.isArray(log.removedExerciseIds)) log.removedExerciseIds = [];
   if (!log.removedExerciseIds.includes(exId)) log.removedExerciseIds.push(exId);
   log.addedExercises = (log.addedExercises || []).filter(e => e.id !== exId);
@@ -54,7 +68,26 @@ export function removeExerciseFromDateRecord(exId, dateStr = ui.selectedDate) {
   }
   ui.exExpandContext = '';
   saveState(st);
-  showToast('오늘 운동 기록에서 종목이 제거되었습니다. (주간 계획은 유지됩니다)');
+  return undoData;
+}
+
+export function restoreRemovedExerciseFromDate(undoData) {
+  if (!undoData || !undoData.dateStr || !undoData.exId) return false;
+  const st = getState();
+  const log = ensureDailyLog(undoData.dateStr);
+  log.removedExerciseIds = (log.removedExerciseIds || []).filter(id => id !== undoData.exId);
+  if (undoData.removedAddedEntry && !log.addedExercises.some(e => e.id === undoData.exId)) {
+    log.addedExercises.push(undoData.removedAddedEntry);
+  }
+  if (undoData.removedExerciseLog) {
+    log.exercises[undoData.exId] = undoData.removedExerciseLog;
+  }
+  if (Array.isArray(undoData.prevOrder) && undoData.prevOrder.length > 0) {
+    log.exerciseOrder = [...undoData.prevOrder];
+  }
+  ui.exExpandContext = '';
+  saveState(st);
+  return true;
 }
 
 export function getTodayExerciseList(dateStr) {
@@ -70,7 +103,7 @@ export function ensureExerciseLog(dateStr, ex, partId) {
       name: ex.name, partId: resolvedPartId, type: ex.type, isTimed: Boolean(ex.isTimed), isBodyweight: Boolean(ex.isBodyweight),
       repMin: Number(ex.repMin), repMax: Number(ex.repMax), increment: Number(ex.increment), restSec: Number(ex.restSec),
       sets: display.sets.map((s, idx) => ({
-        id: s.id || makeSetId(`s_${idx}`),
+        id: s.id || `s_init_${dateStr}_${ex.id}_${idx}`,
         weight: s.weight,
         reps: s.reps,
         rpe: s.rpe ?? '',
@@ -82,7 +115,7 @@ export function ensureExerciseLog(dateStr, ex, partId) {
     const cur = log.exercises[ex.id];
     cur.name = ex.name; cur.partId = resolvedPartId; cur.isTimed = Boolean(ex.isTimed); cur.isBodyweight = Boolean(ex.isBodyweight);
     cur.sets.forEach((s, idx) => {
-      if (s && !s.id) s.id = makeSetId(`s_${idx}`);
+      if (s && !s.id) s.id = `s_init_${dateStr}_${ex.id}_${idx}`;
     });
     if (!cur._customSets) {
       while (cur.sets.length < targetCount) {
@@ -119,7 +152,7 @@ export function renderExerciseSetsHtml(ex, partId, sets) {
               <div class="stepper">
                 <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1">−</button>
                 <div class="step-input-wrap">
-                  <input type="text" inputmode="decimal" autocomplete="off" class="step-input" data-field="weight" value="${s.weight}" />
+                  <input type="text" inputmode="decimal" autocomplete="off" class="step-input" data-field="weight" value="${s.weight === '' ? '' : s.weight}" />
                   <span class="step-unit">${ex.isBodyweight ? '+kg' : 'kg'}</span>
                 </div>
                 <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1">+</button>
@@ -128,7 +161,7 @@ export function renderExerciseSetsHtml(ex, partId, sets) {
             <div class="stepper">
               <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1">−</button>
               <div class="step-input-wrap">
-                <input type="text" inputmode="numeric" autocomplete="off" class="step-input" data-field="reps" value="${s.reps}" />
+                <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="step-input" data-field="reps" value="${s.reps === '' ? '' : s.reps}" />
                 <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
               </div>
               <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1">+</button>
@@ -153,7 +186,7 @@ export function addSetToExercise(exId, partId, dateStr = ui.selectedDate) {
   if (!ex) return null;
   const exLog = ensureExerciseLog(dateStr, ex, partId);
   const prev = exLog.sets[exLog.sets.length - 1];
-  const nextWeight = ex.isTimed ? 0 : (prev ? Number(prev.weight) || 0 : (ex.isBodyweight ? 0 : (Number(ex.defaultWeight) || 0)));
+  const nextWeight = ex.isTimed ? 0 : (prev ? (prev.weight === '' ? 0 : (Number(prev.weight) || 0)) : (ex.isBodyweight ? 0 : (Number(ex.defaultWeight) || 0)));
   const nextReps = prev ? (Number(prev.reps) || Number(ex.repMin) || 8) : (Number(ex.repMin) || 8);
   exLog.sets.push({ id: makeSetId('s'), weight: nextWeight, reps: nextReps, rpe: '', done: false });
   exLog._customSets = true;

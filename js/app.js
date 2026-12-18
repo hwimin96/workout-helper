@@ -7,12 +7,13 @@ import {
   DAY_NAMES_KR, getTodayStr, parseDateLocal, addDays, getMondayKey,
   roundNum, toOptNum, escapeHtml, showToast, openModal, closeModal
 } from './utils.js';
+import { initTheme, applyTheme, getThemeMeta } from './theme.js';
 import { renderHomeTab } from './dashboard/dashboard.js';
 import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab, openSleepDetailModal } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
-  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet, findSetIndexByIdOrIdx, removeExerciseFromDateRecord
+  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet, findSetIndexByIdOrIdx, removeExerciseFromDateRecord, restoreRemovedExerciseFromDate
 } from './workout/workout.js';
 import {
   getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
@@ -42,8 +43,9 @@ import {
   renderSettingsTab, exportJson, exportCsv, handleJsonImportFile, openActivityTypeModal, handleCheckAppUpdate, handleForceReloadApp
 } from './settings/settings.js';
 
-// Initialize state immediately
-getState();
+// Initialize state & theme immediately
+const _bootState = getState();
+initTheme(_bootState.settings?.theme);
 let hasBootedGamification = false;
 let lastKnownToday = getTodayStr();
 
@@ -285,24 +287,26 @@ function updateExerciseCardStatus(exId, partId, autoAdvanceCollapse) {
   }
 }
 
-// Parse set input strictly without corrupting intermediate typing states ('', '.', '62.')
+// Parse set input strictly without corrupting intermediate typing states ('', '.', '62.', '62,')
 function parseSetNumericInput(rawStr, isInteger) {
-  const normalized = String(rawStr ?? '').trim().replace(/,/g, '.');
-  if (normalized === '') return { state: 'empty' };
+  const raw = String(rawStr ?? '').trim();
+  if (raw === '') return { state: 'empty' };
+  const normalized = raw.replace(/,/g, '.');
   if (!isInteger && (/^\d+\.$/.test(normalized) || normalized === '.')) {
-    return { state: 'intermediate' };
+    return { state: 'intermediate', partial: normalized };
   }
   const re = isInteger ? /^\d+$/ : /^\d+(?:\.\d+)?$/;
   if (!re.test(normalized)) {
-    const fallback = parseFloat(normalized);
-    if (!isNaN(fallback) && fallback >= 0) {
-      return { state: 'valid', value: isInteger ? Math.round(fallback) : roundNum(fallback) };
-    }
     return { state: 'invalid' };
   }
   const num = Number(normalized);
   if (isNaN(num) || num < 0) return { state: 'invalid' };
   return { state: 'valid', value: isInteger ? Math.round(num) : roundNum(num) };
+}
+
+function setStepperInvalid(inp, isInvalid) {
+  const stepper = inp?.closest('.stepper');
+  if (stepper) stepper.classList.toggle('is-invalid', Boolean(isInvalid));
 }
 
 function mutateSetValue(exId, partId, setId, setIdx, field, newVal, syncDomIfNotFocused = true) {
@@ -313,9 +317,9 @@ function mutateSetValue(exId, partId, setId, setIdx, field, newVal, syncDomIfNot
   if (idx < 0) return false;
 
   const isIntField = field === 'reps';
-  const cleaned = isIntField
-    ? Math.max(0, Math.round(Number(newVal) || 0))
-    : Math.max(0, roundNum(Number(newVal) || 0));
+  const cleaned = newVal === ''
+    ? ''
+    : (isIntField ? Math.max(0, Math.round(Number(newVal) || 0)) : Math.max(0, roundNum(Number(newVal) || 0)));
 
   exLog.sets[idx][field] = cleaned;
   saveState();
@@ -325,15 +329,17 @@ function mutateSetValue(exId, partId, setId, setIdx, field, newVal, syncDomIfNot
       || document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${idx}"]`);
     if (row) {
       const inp = row.querySelector(`input[data-field="${field}"]`);
-      if (inp && document.activeElement !== inp) inp.value = String(cleaned);
+      if (inp && document.activeElement !== inp) inp.value = cleaned === '' ? '' : String(cleaned);
     }
   }
   updateExerciseCardStatus(exId, partId, false);
   return true;
 }
 
-// Commit and normalize a set input on blur/change or before structural button clicks.
-// NEVER wipes previously saved valid data if user leaves field empty or invalid!
+// Commit and validate a set input on focusout or before structural button clicks.
+// - Empty ('') stays empty cleanly (never snaps back to old value).
+// - Trailing decimal ('62.') normalizes to 62 on blur.
+// - Invalid input keeps user's text with red border so user can fix it, while preserving last valid saved value!
 function commitSetInputEl(inp, normalizeDisplay = true) {
   if (!inp || !inp.classList.contains('step-input')) return;
   if (['actDurationInput', 'cardioMinutesInput', 'sleepHoursInput'].includes(inp.id)) return;
@@ -355,14 +361,28 @@ function commitSetInputEl(inp, normalizeDisplay = true) {
 
   const parsed = parseSetNumericInput(inp.value, isIntField);
   if (parsed.state === 'valid') {
+    setStepperInvalid(inp, false);
     exLog.sets[idx][field] = parsed.value;
     saveState();
     if (normalizeDisplay) inp.value = String(parsed.value);
     updateExerciseCardStatus(exId, partId, false);
-  } else if (normalizeDisplay) {
-    // Restore last valid saved value instead of losing data
-    const saved = exLog.sets[idx][field];
-    inp.value = String(saved !== undefined && saved !== null ? saved : 0);
+  } else if (parsed.state === 'empty') {
+    setStepperInvalid(inp, false);
+    exLog.sets[idx][field] = '';
+    saveState();
+    if (normalizeDisplay) inp.value = '';
+    updateExerciseCardStatus(exId, partId, false);
+  } else if (parsed.state === 'intermediate') {
+    const trimmedNum = parsed.partial === '.' ? 0 : roundNum(Number(parsed.partial.slice(0, -1)) || 0);
+    setStepperInvalid(inp, false);
+    exLog.sets[idx][field] = trimmedNum;
+    saveState();
+    if (normalizeDisplay) inp.value = String(trimmedNum);
+    updateExerciseCardStatus(exId, partId, false);
+  } else {
+    // Invalid: highlight border, keep user's text for editing, do NOT overwrite last saved valid value
+    setStepperInvalid(inp, true);
+    if (normalizeDisplay) showToast(isIntField ? '횟수는 정수로 입력해 주세요.' : '무게는 숫자(소수점 포함)로 입력해 주세요.');
   }
 }
 
@@ -645,9 +665,17 @@ appMain.addEventListener('input', (e) => {
   if (!row) return;
   const field = inp.dataset.field;
   const parsed = parseSetNumericInput(inp.value, field === 'reps');
-  // During typing: allow '', '.', '62.' without overwriting inp.value or re-rendering
+  // During typing: NEVER overwrite inp.value or re-render the screen
   if (parsed.state === 'valid') {
+    setStepperInvalid(inp, false);
     mutateSetValue(row.dataset.exId, row.dataset.partId, row.dataset.setId || '', Number(row.dataset.setIdx), field, parsed.value, false);
+  } else if (parsed.state === 'empty') {
+    setStepperInvalid(inp, false);
+    mutateSetValue(row.dataset.exId, row.dataset.partId, row.dataset.setId || '', Number(row.dataset.setIdx), field, '', false);
+  } else if (parsed.state === 'intermediate') {
+    setStepperInvalid(inp, false);
+  } else {
+    setStepperInvalid(inp, true);
   }
 });
 
@@ -1041,14 +1069,63 @@ appMain.addEventListener('click', (e) => {
     return;
   }
 
+  const editDayExBtn = e.target.closest('[data-edit-day-ex]');
+  if (editDayExBtn) {
+    e.stopPropagation();
+    flushActiveSetInput();
+    openExerciseModal(editDayExBtn.dataset.partId, null, 'day', null, () => { closeModal(); renderApp(); }, null, editDayExBtn.dataset.editDayEx);
+    return;
+  }
+
+  const delDayExBtn = e.target.closest('[data-del-day-ex]');
+  if (delDayExBtn) {
+    e.stopPropagation();
+    flushActiveSetInput();
+    const targetExId = delDayExBtn.dataset.delDayEx;
+    const curLog = st.dailyLogs?.[ui.selectedDate]?.exercises?.[targetExId];
+    const doneCnt = (curLog?.sets || []).filter(s => s && s.done).length;
+    const isPast = ui.selectedDate < getTodayStr();
+    const doRemoveWithUndo = () => {
+      const undoPayload = removeExerciseFromDateRecord(targetExId, ui.selectedDate);
+      renderApp();
+      showUndoSnackbar(`${undoPayload.exName} 기록에서 제거됨 (계획 유지)`, () => {
+        if (restoreRemovedExerciseFromDate(undoPayload)) {
+          renderApp();
+          showToast(`${undoPayload.exName} 기록을 복구했습니다.`);
+        }
+      });
+    };
+    if (doneCnt > 0 || (isPast && curLog)) {
+      const exTitle = curLog?.name || getExerciseDefForDate(targetExId, null, ui.selectedDate)?.name || '종목';
+      openModal(`
+        <h3 style="margin:0 0 8px;font-size:16px;">운동 기록에서 종목 제거</h3>
+        <p class="muted" style="margin:0 0 10px;">
+          <strong>${escapeHtml(exTitle)}</strong>에는 완료된 세트가 <strong>${doneCnt}개</strong> 있습니다.<br/>
+          <strong>${escapeHtml(ui.selectedDate)} 운동 기록에서만 제거</strong>되며 주간 계획과 루틴 프리셋은 변경되지 않습니다.<br/>
+          제거 직후 하단의 '실행 취소'로 복구할 수 있습니다.
+        </p>
+        <div class="grid-2">
+          <button type="button" class="btn" id="modalCancelBtn">취소</button>
+          <button type="button" class="btn danger" id="confirmDelDayExBtn">이 날짜 기록에서 제거</button>
+        </div>
+      `);
+      document.getElementById('modalCancelBtn').onclick = closeModal;
+      document.getElementById('confirmDelDayExBtn').onclick = () => { closeModal(); doRemoveWithUndo(); };
+    } else {
+      doRemoveWithUndo();
+    }
+    return;
+  }
+
   const editExBtn = e.target.closest('[data-edit-ex-inline]');
-  if (editExBtn) { openExerciseModal(editExBtn.dataset.partId, Number(editExBtn.dataset.editExInline), 'week', null, () => { closeModal(); renderApp(); }); return; }
+  if (editExBtn) { e.stopPropagation(); openExerciseModal(editExBtn.dataset.partId, Number(editExBtn.dataset.editExInline), 'week', null, () => { closeModal(); renderApp(); }); return; }
 
   const delExBtn = e.target.closest('[data-del-ex-inline]');
-  if (delExBtn) { openDeleteExerciseScopeModal(delExBtn.dataset.partId, Number(delExBtn.dataset.delExInline), getMondayKey(ui.selectedDate), () => { closeModal(); renderApp(); }); return; }
+  if (delExBtn) { e.stopPropagation(); openDeleteExerciseScopeModal(delExBtn.dataset.partId, Number(delExBtn.dataset.delExInline), getMondayKey(ui.selectedDate), () => { closeModal(); renderApp(); }); return; }
 
   const exToggle = e.target.closest('[data-ex-toggle]');
   if (exToggle) {
+    if (e.target.closest('button')) return;
     const card = exToggle.closest('.ex-card');
     if (card) {
       const willCollapse = !card.classList.contains('collapsed');
@@ -1107,21 +1184,6 @@ appMain.addEventListener('click', (e) => {
     flushActiveSetInput();
     const pid = addExPartBtn.dataset.addExPart || addExPartBtn.dataset.openWkAddModal || 'chest';
     openWorkoutAddExerciseModal(pid, ui.selectedDate, () => { renderApp(); });
-    return;
-  }
-
-  const editDayExBtn = e.target.closest('[data-edit-day-ex]');
-  if (editDayExBtn) {
-    flushActiveSetInput();
-    openExerciseModal(editDayExBtn.dataset.partId, null, 'day', null, () => { closeModal(); renderApp(); }, null, editDayExBtn.dataset.editDayEx);
-    return;
-  }
-
-  const delDayExBtn = e.target.closest('[data-del-day-ex]');
-  if (delDayExBtn) {
-    flushActiveSetInput();
-    removeExerciseFromDateRecord(delDayExBtn.dataset.delDayEx, ui.selectedDate);
-    renderApp();
     return;
   }
 
@@ -1246,7 +1308,28 @@ appMain.addEventListener('click', (e) => {
     saveState(); renderApp(); showToast('요일 자리를 바꿨습니다.'); return;
   }
 
-  // Settings
+  // Settings & Color Theme
+  const themeBtn = e.target.closest('[data-select-theme]');
+  if (themeBtn) {
+    const chosenId = applyTheme(themeBtn.dataset.selectTheme, true);
+    st.settings.theme = chosenId;
+    saveState(st);
+    const meta = getThemeMeta(chosenId);
+    const badge = document.getElementById('currentThemeBadge');
+    if (badge) badge.textContent = meta.name;
+    document.querySelectorAll('[data-select-theme]').forEach(card => {
+      const active = card.dataset.selectTheme === chosenId;
+      card.classList.toggle('active', active);
+      const pill = card.querySelector('.pill');
+      if (pill) {
+        pill.className = `pill ${active ? 'primary' : ''}`;
+        pill.textContent = active ? '적용 중' : '선택';
+      }
+    });
+    showToast(`${meta.name} 테마가 적용되었습니다.`);
+    return;
+  }
+
   if (e.target.closest('#openAchievementsModalBtn')) { openAchievementsModal(); return; }
   if (e.target.closest('#checkAppUpdateBtn')) { handleCheckAppUpdate(); return; }
   if (e.target.closest('#forceReloadAppBtn')) { handleForceReloadApp(); return; }
@@ -1287,7 +1370,7 @@ appMain.addEventListener('click', (e) => {
 });
 
 appMain.addEventListener('change', (e) => {
-  if (e.target.classList && e.target.classList.contains('step-input')) { commitSetInputEl(e.target, true); return; }
+  if (e.target.classList && e.target.classList.contains('step-input')) { return; }
   const st = getState();
   if (e.target.id === 'importJsonFile') { handleJsonImportFile(e.target.files[0], renderApp); e.target.value = ''; return; }
   if (e.target.id === 'deleteLogDateInput') { ui.deleteLogDate = e.target.value; return; }

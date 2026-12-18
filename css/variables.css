@@ -1,34 +1,35 @@
-:root {
-  --bg: #171a18;
-  --surface: #1f2320;
-  --surface-2: #272b28;
-  --surface-3: #313632;
-  --border: #363b36;
-  --text: #f2f3f0;
-  --text-muted: #a6a8a2;
-  --text-dim: #7d8079;
+:root,
+:root[data-theme="military_khaki"] {
+  --bg: #191C19;
+  --surface: #292E28;
+  --surface-2: #323830;
+  --surface-3: #3C433A;
+  --border: #434B41;
+  --header-bg: rgba(25, 28, 25, 0.95);
+  --nav-bg: rgba(25, 28, 25, 0.97);
 
-  /* Olive: primary buttons, progress, active selection */
-  --primary: #a3a58a;
-  --primary-hover: #8f9177;
-  --primary-ink: #171a18;
-  --primary-soft: rgba(163, 165, 138, 0.16);
-  --primary-border: rgba(163, 165, 138, 0.42);
+  --text: #F0EFE7;
+  --text-muted: #A9AA9D;
+  --text-dim: #838579;
 
-  /* Gold: strictly for level-up, achievements, special rewards */
-  --gold: #c5ae7b;
-  --gold-ink: #171a18;
-  --gold-soft: rgba(197, 174, 123, 0.15);
-  --gold-border: rgba(197, 174, 123, 0.42);
+  --primary: #737B50;
+  --primary-hover: #646B45;
+  --primary-ink: #F0EFE7;
+  --primary-soft: rgba(115, 123, 80, 0.22);
+  --primary-border: rgba(115, 123, 80, 0.55);
 
-  /* Muted semantic tones (no neon / high saturation) */
-  --success: #7ea17c;
-  --success-bg: rgba(126, 161, 124, 0.15);
-  --warn: #c59b5f;
-  --warn-bg: rgba(197, 155, 95, 0.15);
-  --danger: #c46b6b;
-  --danger-bg: rgba(196, 107, 107, 0.15);
-  --purple: #9a8eb5;
+  --gold: #B39468;
+  --gold-ink: #191C19;
+  --gold-soft: rgba(179, 148, 104, 0.18);
+  --gold-border: rgba(179, 148, 104, 0.48);
+
+  --success: #7A9A78;
+  --success-bg: rgba(122, 154, 120, 0.18);
+  --warn: #C59B5F;
+  --warn-bg: rgba(197, 155, 95, 0.17);
+  --danger: #C46B6B;
+  --danger-bg: rgba(196, 107, 107, 0.17);
+  --purple: #9A8EB5;
 
   --radius: 14px;
   --radius-sm: 10px;
@@ -42,6 +43,106 @@
   --fs-kpi: 20px;
   --fs-body: 14px;
   --fs-sub: 12px;
+}
+
+:root[data-theme="sage_green"] {
+  --bg: #171B19;
+  --surface: #252D28;
+  --surface-2: #2E3732;
+  --surface-3: #37423C;
+  --border: #3F4B44;
+  --header-bg: rgba(23, 27, 25, 0.95);
+  --nav-bg: rgba(23, 27, 25, 0.97);
+
+  --text: #F0F1EB;
+  --text-muted: #AAB6AC;
+  --text-dim: #818E84;
+
+  --primary: #8CA99A;
+  --primary-hover: #7B9889;
+  --primary-ink: #171B19;
+  --primary-soft: rgba(140, 169, 154, 0.18);
+  --primary-border: rgba(140, 169, 154, 0.48);
+
+  --gold: #C2B9A3;
+  --gold-ink: #171B19;
+  --gold-soft: rgba(194, 185, 163, 0.16);
+  --gold-border: rgba(194, 185, 163, 0.45);
+}
+
+:root[data-theme="bronze_luxury"] {
+  --bg: #181716;
+  --surface: #292622;
+  --surface-2: #332F2A;
+  --surface-3: #3E3933;
+  --border: #48423B;
+  --header-bg: rgba(24, 23, 22, 0.95);
+  --nav-bg: rgba(24, 23, 22, 0.97);
+
+  --text: #F1ECE4;
+  --text-muted: #AAA198;
+  --text-dim: #837B73;
+
+  --primary: #B58B65;
+  --primary-hover: #A37B56;
+  --primary-ink: #181716;
+  --primary-soft: rgba(181, 139, 101, 0.18);
+  --primary-border: rgba(181, 139, 101, 0.48);
+
+  --gold: #D0B58F;
+  --gold-ink: #181716;
+  --gold-soft: rgba(208, 181, 143, 0.16);
+  --gold-border: rgba(208, 181, 143, 0.45);
+}
+
+:root[data-theme="steel_blue"] {
+  --bg: #171C24;
+  --surface: #252D39;
+  --surface-2: #2E3846;
+  --surface-3: #384354;
+  --border: #404D60;
+  --header-bg: rgba(23, 28, 36, 0.95);
+  --nav-bg: rgba(23, 28, 36, 0.97);
+
+  --text: #EDF1F6;
+  --text-muted: #A1ADBC;
+  --text-dim: #7B8797;
+
+  --primary: #8296B4;
+  --primary-hover: #7185A3;
+  --primary-ink: #171C24;
+  --primary-soft: rgba(130, 150, 180, 0.18);
+  --primary-border: rgba(130, 150, 180, 0.48);
+
+  --gold: #B4C0CD;
+  --gold-ink: #171C24;
+  --gold-soft: rgba(180, 192, 205, 0.16);
+  --gold-border: rgba(180, 192, 205, 0.45);
+}
+
+:root[data-theme="burgundy_wine"] {
+  --bg: #1D171A;
+  --surface: #2D2228;
+  --surface-2: #382A31;
+  --surface-3: #43333B;
+  --border: #4D3B44;
+  --header-bg: rgba(29, 23, 26, 0.95);
+  --nav-bg: rgba(29, 23, 26, 0.97);
+
+  --text: #F3EDEF;
+  --text-muted: #B6A5AA;
+  --text-dim: #8C7B81;
+
+  --primary: #A56D7C;
+  --primary-hover: #945E6D;
+  --primary-ink: #F3EDEF;
+  --primary-soft: rgba(165, 109, 124, 0.22);
+  --primary-border: rgba(165, 109, 124, 0.52);
+
+  --gold: #C9A18C;
+  --gold-ink: #1D171A;
+  --gold-soft: rgba(201, 161, 140, 0.18);
+  --gold-border: rgba(201, 161, 140, 0.46);
 }
 
 html, body {

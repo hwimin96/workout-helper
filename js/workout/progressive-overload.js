@@ -83,10 +83,12 @@ export function getDisplaySetsForExercise(ex, partId, dateStr) {
   for (let i = 0; i < targetCount; i++) {
     const prevSet = prev?.doneSets[i] || prev?.doneSets[prev.doneSets.length - 1] || null;
     if (existing && existing[i]) {
+      const rawW = existing[i].weight;
+      const rawR = existing[i].reps;
       sets.push({
         id: existing[i].id || `s_init_${dateStr}_${ex.id}_${i}`,
-        weight: ex.isTimed ? 0 : (Number(existing[i].weight) || 0),
-        reps: Number(existing[i].reps) || 0,
+        weight: ex.isTimed ? 0 : (rawW === '' ? '' : (Number(rawW) || 0)),
+        reps: rawR === '' ? '' : (Number(rawR) || 0),
         rpe: existing[i].rpe ?? '',
         done: Boolean(existing[i].done),
         prevSet

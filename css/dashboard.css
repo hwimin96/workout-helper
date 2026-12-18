@@ -157,10 +157,10 @@
 .home-cal-num { font-size: 12px; font-weight: 700; line-height: 1; }
 .home-cal-dots { display: flex; align-items: center; justify-content: center; gap: 2.5px; min-height: 6px; }
 .rec-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
-.rec-dot.workout { background: #a3a58a; }
-.rec-dot.diet { background: #7ea17c; }
-.rec-dot.sup { background: #9a8eb5; }
-.rec-dot.sleep { background: #c5ae7b; }
+.rec-dot.workout { background: var(--primary); }
+.rec-dot.diet { background: var(--success); }
+.rec-dot.sup { background: var(--purple); }
+.rec-dot.sleep { background: var(--gold); }
 .rec-dot.body { background: #b88b92; }
 .home-cal-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 11px; color: var(--text-muted); }
 .home-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }

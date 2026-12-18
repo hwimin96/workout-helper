@@ -177,6 +177,7 @@ export function createDefaultSettings() {
     targetBf: 15,
     targetWaist: 80,
     focusPart: 'chest',
+    theme: 'military_khaki',
     nutritionTargets: createDefaultNutritionTargets(),
     weeklyVolumeTargets: createDefaultWeeklyVolumeTargets(),
     timeline: []

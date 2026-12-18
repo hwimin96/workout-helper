@@ -202,7 +202,7 @@
 
 .switch-btn { min-width: 52px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
 .switch-track { width: 46px; height: 26px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); position: relative; transition: background 0.2s; }
-.switch-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: transform 0.2s; }
+.switch-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--text); position: absolute; top: 2px; left: 2px; transition: transform 0.2s; }
 .switch-btn.on .switch-track { background: var(--warn); border-color: var(--warn); }
 .switch-btn.on .switch-thumb { transform: translateX(20px); }
 
@@ -273,7 +273,7 @@
   transform: translateX(-50%);
   z-index: 60;
   background: var(--surface-2);
-  color: #fff;
+  color: var(--text);
   border: 1px solid var(--primary);
   padding: 10px 16px;
   border-radius: 999px;
@@ -418,4 +418,71 @@
   opacity: 1;
   transform: translateX(-50%) translateY(0);
   pointer-events: auto;
+}
+
+/* Color Theme Selector */
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.theme-option-card {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.theme-option-card.active {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary-border);
+}
+
+.theme-preview-mini {
+  width: 78px;
+  min-width: 78px;
+  height: 46px;
+  border-radius: 9px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.theme-preview-card {
+  width: 100%;
+  height: 14px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  gap: 4px;
+}
+
+.theme-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.theme-preview-btn {
+  flex: 1;
+  height: 11px;
+  border-radius: 4px;
+}
+
+.theme-preview-accent {
+  width: 18px;
+  height: 11px;
+  border-radius: 4px;
 }
