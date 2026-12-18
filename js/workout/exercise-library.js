@@ -1,6 +1,6 @@
 import {
   getState, saveState, ensureDailyLog, ensureWeekPlanForWrite,
-  getExercisesForPart, getExercisesForPartOnDate, getEffectiveItemsForDate,
+  getExercisesForPart, getExercisesForPartOnDate, getEffectiveItemsForDate, getDateWorkoutExercises,
   enrichItem, syncLogItemsSnapshot
 } from '../storage.js';
 import { BODY_PARTS, ui } from '../state.js';
@@ -88,10 +88,8 @@ export function getRecentUsedExerciseIds(limit = 20) {
 export function getAlreadyAddedExerciseIdsForDate(dateStr) {
   const st = getState();
   const added = new Set();
-  getEffectiveItemsForDate(dateStr).forEach(item => {
-    if (item.kind === 'part') {
-      getExercisesForPartOnDate(item.id, dateStr).forEach(ex => added.add(ex.id));
-    }
+  getDateWorkoutExercises(dateStr).forEach(({ ex }) => {
+    if (ex && ex.id) added.add(ex.id);
   });
   const log = st.dailyLogs[dateStr];
   if (log && Array.isArray(log.cardioLogs)) {
@@ -143,22 +141,19 @@ function addSingleLibraryExerciseInternal(libEx, targetDate, existingSet) {
 
   const partId = mapMuscleToBodyPart(libEx.primaryMuscle || libEx.category);
   const validPart = BODY_PARTS.some(bp => bp.id === partId) ? partId : 'chest';
-  const mondayKey = getMondayKey(targetDate);
-  const plan = ensureWeekPlanForWrite(mondayKey);
-  const currentList = getExercisesForPart(validPart, mondayKey);
+  const log = ensureDailyLog(targetDate);
 
-  if (!currentList.some(e => e.id === libEx.id)) {
-    if (!Array.isArray(plan.exerciseOverrides[validPart])) {
-      plan.exerciseOverrides[validPart] = JSON.parse(JSON.stringify(st.templates[validPart] || []));
-    }
-    plan.exerciseOverrides[validPart].push(libraryToTemplateExercise(libEx));
+  // Add ONLY to this date's workout record (NEVER mutates weeklyPlans!)
+  log.removedExerciseIds = (log.removedExerciseIds || []).filter(id => id !== libEx.id);
+  if (!log.addedExercises.some(e => e.id === libEx.id)) {
+    const tplEx = libraryToTemplateExercise(libEx);
+    tplEx.partId = validPart;
+    log.addedExercises.push(tplEx);
   }
 
-  const log = ensureDailyLog(targetDate);
-  const dow = getDayOfWeekFromDateStr(targetDate);
-  const dayHasPart = (plan.days[dow] || []).some(it => it.kind === 'part' && it.id === validPart);
-  if (!dayHasPart && !log.extraItems.some(it => it.id === validPart)) {
-    log.extraItems.push(enrichItem({ id: validPart, kind: 'part' }));
+  const effItems = getEffectiveItemsForDate(targetDate);
+  if (!effItems.some(it => it.kind === 'part' && it.id === validPart) && !log.extraItems.some(it => it.id === validPart)) {
+    log.extraItems.push(enrichItem({ id: validPart, kind: 'part', mode: 'focus', exercises: [] }));
     syncLogItemsSnapshot(log, targetDate, true);
   }
   existingSet.add(libEx.id);
@@ -449,16 +444,19 @@ export function renderExerciseLibraryView() {
 }
 
 // Add multiple library exercises safely to a Plan part (preserves existing exercises & prevents duplicates)
-export function addMultipleLibraryExercisesToPlanPart(exIds, partId, mondayKey) {
+export function addMultipleLibraryExercisesToPlanPart(exIds, partId, mondayKey, dow) {
   const ids = Array.from(exIds || []);
   if (ids.length === 0) return { added: 0, skipped: 0 };
   const st = getState();
   const plan = ensureWeekPlanForWrite(mondayKey);
-  if (!Array.isArray(plan.exerciseOverrides[partId])) {
-    plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(st.templates[partId] || []));
+  if (!Array.isArray(plan.days[dow])) plan.days[dow] = [];
+  let partItem = plan.days[dow].find(it => it && it.kind === 'part' && it.id === partId);
+  if (!partItem) {
+    partItem = enrichItem({ id: partId, kind: 'part', mode: 'exercises', exercises: [] });
+    plan.days[dow].push(partItem);
   }
-  const targetArr = plan.exerciseOverrides[partId];
-  const existingSet = new Set(targetArr.map(e => e.id));
+  if (!Array.isArray(partItem.exercises)) partItem.exercises = [];
+  const existingSet = new Set(partItem.exercises.map(e => e.id));
   let added = 0, skipped = 0;
 
   ids.forEach(id => {
@@ -468,12 +466,15 @@ export function addMultipleLibraryExercisesToPlanPart(exIds, partId, mondayKey) 
     }
     const libEx = getLibraryExerciseById(id);
     if (!libEx) return;
-    targetArr.push(libraryToTemplateExercise(libEx));
+    const tplEx = libraryToTemplateExercise(libEx);
+    tplEx.partId = partId;
+    partItem.exercises.push(tplEx);
     existingSet.add(id);
     added += 1;
   });
 
   if (added > 0) {
+    if (partItem.mode !== 'preset') partItem.mode = 'exercises';
     ui.exExpandContext = '';
     saveState(st);
     if (skipped > 0) showToast(`${added}개 종목을 계획에 추가했습니다. (중복 ${skipped}개 제외)`);

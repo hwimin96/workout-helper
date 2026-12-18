@@ -1,6 +1,7 @@
 import {
-  getState, saveState, getEffectiveItemsForDate, getExercisesForPartOnDate,
-  getExercisesForPart, isLowerVol70ForDate, getWeekPlanReadOnly, ensureWeekPlanForWrite,
+  getState, saveState, getPlannedItemsForDate, getEffectiveItemsForDate, getExercisesForPartOnDate,
+  getExercisesForPart, getExercisesForPartOnPlanDay, getDateWorkoutExercises, getExerciseDefForDate,
+  isLowerVol70ForDate, getWeekPlanReadOnly, ensureWeekPlanForWrite,
   getCardioState, ensureDailyLog, enrichItem, syncLogItemsSnapshot
 } from '../storage.js';
 import { BODY_PARTS, WARMUP_ITEMS, getBodyPartById, ui } from '../state.js';
@@ -9,7 +10,7 @@ import {
   formatSetRecord, openModal, closeModal, showToast, roundNum
 } from '../utils.js';
 import {
-  getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
+  makeSetId, getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
   getOverloadUnitText, formatPrevSummaryLine, getTargetSetCount,
   getProgressiveOverloadRecommendation
 } from './progressive-overload.js';
@@ -21,87 +22,123 @@ import { renderCardioSection } from './cardio.js';
 
 
 
+// Reorder exercises ONLY within this date's workout record (NEVER mutates weeklyPlans!)
 export function reorderExerciseInPart(partId, fromIdx, toIdx, dateStr = ui.selectedDate) {
-  const st = getState();
-  const mondayKey = getMondayKey(dateStr);
-  const plan = ensureWeekPlanForWrite(mondayKey);
-  if (!Array.isArray(plan.exerciseOverrides[partId])) {
-    plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(st.templates[partId] || []));
-  }
-  const arr = plan.exerciseOverrides[partId];
-  if (fromIdx < 0 || fromIdx >= arr.length || toIdx < 0 || toIdx >= arr.length || fromIdx === toIdx) return false;
-  const [moved] = arr.splice(fromIdx, 1);
-  arr.splice(toIdx, 0, moved);
-  saveState(st);
+  const list = getDateWorkoutExercises(dateStr);
+  const partEntries = list.filter(item => item.part.id === partId);
+  if (fromIdx < 0 || fromIdx >= partEntries.length || toIdx < 0 || toIdx >= partEntries.length || fromIdx === toIdx) return false;
+
+  const fullIds = list.map(item => item.ex.id);
+  const fromExId = partEntries[fromIdx].ex.id;
+  const toExId = partEntries[toIdx].ex.id;
+  const gi = fullIds.indexOf(fromExId);
+  const gj = fullIds.indexOf(toExId);
+  if (gi < 0 || gj < 0) return false;
+  const [moved] = fullIds.splice(gi, 1);
+  fullIds.splice(gj, 0, moved);
+
+  const log = ensureDailyLog(dateStr);
+  log.exerciseOrder = fullIds;
+  saveState(getState());
   return true;
 }
 
+export function removeExerciseFromDateRecord(exId, dateStr = ui.selectedDate) {
+  const st = getState();
+  const log = ensureDailyLog(dateStr);
+  if (!Array.isArray(log.removedExerciseIds)) log.removedExerciseIds = [];
+  if (!log.removedExerciseIds.includes(exId)) log.removedExerciseIds.push(exId);
+  log.addedExercises = (log.addedExercises || []).filter(e => e.id !== exId);
+  if (log.exercises && log.exercises[exId]) {
+    delete log.exercises[exId];
+  }
+  ui.exExpandContext = '';
+  saveState(st);
+  showToast('오늘 운동 기록에서 종목이 제거되었습니다. (주간 계획은 유지됩니다)');
+}
+
 export function getTodayExerciseList(dateStr) {
-  const list = [];
-  getEffectiveItemsForDate(dateStr).forEach(item => {
-    if (item.kind === 'part') {
-      getExercisesForPartOnDate(item.id, dateStr).forEach(ex => list.push({ part: item, ex }));
-    }
-  });
-  return list;
+  return getDateWorkoutExercises(dateStr);
 }
 
 export function ensureExerciseLog(dateStr, ex, partId) {
   const log = ensureDailyLog(dateStr);
+  const resolvedPartId = partId || ex.partId || 'chest';
   if (!log.exercises[ex.id]) {
-    const display = getDisplaySetsForExercise(ex, partId, dateStr);
+    const display = getDisplaySetsForExercise(ex, resolvedPartId, dateStr);
     log.exercises[ex.id] = {
-      name: ex.name, partId, type: ex.type, isTimed: Boolean(ex.isTimed), isBodyweight: Boolean(ex.isBodyweight),
+      name: ex.name, partId: resolvedPartId, type: ex.type, isTimed: Boolean(ex.isTimed), isBodyweight: Boolean(ex.isBodyweight),
       repMin: Number(ex.repMin), repMax: Number(ex.repMax), increment: Number(ex.increment), restSec: Number(ex.restSec),
-      sets: display.sets.map(s => ({ weight: s.weight, reps: s.reps, rpe: s.rpe ?? '', done: s.done }))
+      sets: display.sets.map((s, idx) => ({
+        id: s.id || makeSetId(`s_${idx}`),
+        weight: s.weight,
+        reps: s.reps,
+        rpe: s.rpe ?? '',
+        done: s.done
+      }))
     };
   } else {
-    const targetCount = getTargetSetCount(ex, partId, dateStr);
+    const targetCount = getTargetSetCount(ex, resolvedPartId, dateStr);
     const cur = log.exercises[ex.id];
-    cur.name = ex.name; cur.partId = partId; cur.isTimed = Boolean(ex.isTimed); cur.isBodyweight = Boolean(ex.isBodyweight);
+    cur.name = ex.name; cur.partId = resolvedPartId; cur.isTimed = Boolean(ex.isTimed); cur.isBodyweight = Boolean(ex.isBodyweight);
+    cur.sets.forEach((s, idx) => {
+      if (s && !s.id) s.id = makeSetId(`s_${idx}`);
+    });
     if (!cur._customSets) {
       while (cur.sets.length < targetCount) {
         const last = cur.sets[cur.sets.length - 1] || { weight: (ex.isTimed || ex.isBodyweight) ? 0 : (ex.defaultWeight || 0), reps: ex.repMin || 8 };
-        cur.sets.push({ weight: last.weight, reps: last.reps, rpe: '', done: false });
+        cur.sets.push({ id: makeSetId('s'), weight: last.weight, reps: last.reps, rpe: '', done: false });
       }
     }
   }
   return log.exercises[ex.id];
 }
 
+export function findSetIndexByIdOrIdx(sets, setId, fallbackIdx) {
+  if (!Array.isArray(sets) || sets.length === 0) return -1;
+  if (setId) {
+    const byId = sets.findIndex(s => s && s.id === setId);
+    if (byId >= 0) return byId;
+  }
+  if (typeof fallbackIdx === 'number' && fallbackIdx >= 0 && fallbackIdx < sets.length) return fallbackIdx;
+  return -1;
+}
 
 const TRASH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
 
 export function renderExerciseSetsHtml(ex, partId, sets) {
   const rowsHtml = sets.length === 0
     ? `<div class="dim" style="text-align:center;padding:10px 4px;">세트가 없습니다. 아래 버튼으로 세트를 추가하세요.</div>`
-    : sets.map((s, idx) => `
-      <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(partId)}" data-set-idx="${idx}">
-        <div class="set-controls">
-          <span class="set-num-badge">${idx + 1}</span>
-          ${!ex.isTimed ? `
-            <div class="stepper">
-              <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1">−</button>
-              <div class="step-input-wrap">
-                <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" />
-                <span class="step-unit">${ex.isBodyweight ? '+kg' : 'kg'}</span>
+    : sets.map((s, idx) => {
+      const sid = s.id || `s_idx_${idx}`;
+      return `
+        <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(partId)}" data-set-id="${escapeHtml(sid)}" data-set-idx="${idx}">
+          <div class="set-controls">
+            <span class="set-num-badge">${idx + 1}</span>
+            ${!ex.isTimed ? `
+              <div class="stepper">
+                <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1">−</button>
+                <div class="step-input-wrap">
+                  <input type="text" inputmode="decimal" autocomplete="off" class="step-input" data-field="weight" value="${s.weight}" />
+                  <span class="step-unit">${ex.isBodyweight ? '+kg' : 'kg'}</span>
+                </div>
+                <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1">+</button>
               </div>
-              <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1">+</button>
+            ` : ''}
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1">−</button>
+              <div class="step-input-wrap">
+                <input type="text" inputmode="numeric" autocomplete="off" class="step-input" data-field="reps" value="${s.reps}" />
+                <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
+              </div>
+              <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1">+</button>
             </div>
-          ` : ''}
-          <div class="stepper">
-            <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1">−</button>
-            <div class="step-input-wrap">
-              <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" />
-              <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
-            </div>
-            <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1">+</button>
+            <button type="button" class="done-btn" data-done-btn aria-label="${idx + 1}세트 완료">${s.done ? '✓' : (idx + 1)}</button>
+            <button type="button" class="set-del-btn" data-del-set-btn aria-label="${idx + 1}세트 삭제" title="세트 삭제">${TRASH_SVG}</button>
           </div>
-          <button type="button" class="done-btn" data-done-btn aria-label="${idx + 1}세트 완료">${s.done ? '✓' : (idx + 1)}</button>
-          <button type="button" class="set-del-btn" data-del-set-btn aria-label="${idx + 1}세트 삭제" title="세트 삭제">${TRASH_SVG}</button>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
   return `
     <div class="ex-sets-list">${rowsHtml}</div>
@@ -112,41 +149,42 @@ export function renderExerciseSetsHtml(ex, partId, sets) {
 }
 
 export function addSetToExercise(exId, partId, dateStr = ui.selectedDate) {
-  const ex = getExercisesForPartOnDate(partId, dateStr).find(e => e.id === exId);
+  const ex = getExerciseDefForDate(exId, partId, dateStr);
   if (!ex) return null;
   const exLog = ensureExerciseLog(dateStr, ex, partId);
   const prev = exLog.sets[exLog.sets.length - 1];
   const nextWeight = ex.isTimed ? 0 : (prev ? Number(prev.weight) || 0 : (ex.isBodyweight ? 0 : (Number(ex.defaultWeight) || 0)));
   const nextReps = prev ? (Number(prev.reps) || Number(ex.repMin) || 8) : (Number(ex.repMin) || 8);
-  exLog.sets.push({ weight: nextWeight, reps: nextReps, rpe: '', done: false });
+  exLog.sets.push({ id: makeSetId('s'), weight: nextWeight, reps: nextReps, rpe: '', done: false });
   exLog._customSets = true;
   saveState(getState());
   return { ex, sets: exLog.sets };
 }
 
-export function deleteSetFromExercise(exId, partId, setIdx, dateStr = ui.selectedDate) {
-  const ex = getExercisesForPartOnDate(partId, dateStr).find(e => e.id === exId);
+export function deleteSetFromExercise(exId, partId, setId, fallbackIdx, dateStr = ui.selectedDate) {
+  const ex = getExerciseDefForDate(exId, partId, dateStr);
   if (!ex) return null;
   const exLog = ensureExerciseLog(dateStr, ex, partId);
-  if (setIdx < 0 || setIdx >= exLog.sets.length) return null;
-  const [removedSet] = exLog.sets.splice(setIdx, 1);
+  const idx = findSetIndexByIdOrIdx(exLog.sets, setId, fallbackIdx);
+  if (idx < 0) return null;
+  const [removedSet] = exLog.sets.splice(idx, 1);
   exLog._customSets = true;
   saveState(getState());
   return {
     ex,
     sets: exLog.sets,
-    undoData: { dateStr, exId, partId, setIdx, removedSet: { ...removedSet }, exName: ex.name }
+    undoData: { dateStr, exId, partId, setIdx: idx, removedSet: { ...removedSet }, exName: ex.name }
   };
 }
 
 export function restoreDeletedSet(undoData) {
   if (!undoData) return null;
   const { dateStr, exId, partId, setIdx, removedSet } = undoData;
-  const ex = getExercisesForPartOnDate(partId, dateStr).find(e => e.id === exId);
+  const ex = getExerciseDefForDate(exId, partId, dateStr);
   if (!ex) return null;
   const exLog = ensureExerciseLog(dateStr, ex, partId);
   const insertAt = Math.min(Math.max(0, setIdx), exLog.sets.length);
-  exLog.sets.splice(insertAt, 0, { ...removedSet });
+  exLog.sets.splice(insertAt, 0, { ...removedSet, id: removedSet.id || makeSetId('s') });
   exLog._customSets = true;
   saveState(getState());
   return { ex, sets: exLog.sets };
@@ -413,87 +451,136 @@ function renderWorkoutLogView() {
     </div>
   `;
 
-  parts.forEach(part => {
-    const exList = getExercisesForPartOnDate(part.id, ui.selectedDate);
-    const isOverriddenWeek = Boolean(getWeekPlanReadOnly(mondayKey).exerciseOverrides?.[part.id]);
-
+  const plannedParts = getPlannedItemsForDate(ui.selectedDate, false).filter(it => it.kind === 'part');
+  if (plannedParts.length > 0) {
     html += `
-      <div class="part-banner">
-        <div class="flex-row" style="gap:6px;flex-wrap:wrap;">
-          <span>${escapeHtml(part.emoji)} ${escapeHtml(part.label)} (${exList.length}종목) ${isOverriddenWeek ? '· 이번주 커스텀' : ''}</span>
-          ${(part.id === 'lower' && lower70) ? `<span class="pill warn">볼륨 70%</span>` : ''}
+      <div class="card" style="padding:11px 13px;margin-bottom:10px;">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="dim" style="font-weight:700;">오늘의 계획</span>
+          <button type="button" class="btn xs primary" style="min-height:30px;padding:2px 9px;" data-open-wk-add-modal="${escapeHtml(plannedParts[0].id)}">+ 종목 추가</button>
         </div>
-        <div class="flex-row">
-          <button type="button" class="btn xs" data-add-ex-part="${escapeHtml(part.id)}">+ 종목</button>
-          ${part.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(part.id)}">제거</button>` : ''}
+        <div class="flex-row flex-wrap" style="gap:6px;">
+          ${plannedParts.map(p => {
+            const badge = p.mode === 'preset'
+              ? `프리셋 · ${p.presetName || '루틴'}`
+              : (p.mode === 'exercises' ? `종목 ${(p.exercises || []).length}개` : '부위만');
+            return `<span class="pill ${p.mode === 'focus' ? '' : 'primary'}">${escapeHtml(p.emoji)} ${escapeHtml(p.label)} · ${escapeHtml(badge)}</span>`;
+          }).join('')}
         </div>
       </div>
     `;
+  }
 
-    exList.forEach((ex, exIdx) => {
-      const disp = getDisplaySetsForExercise(ex, part.id, ui.selectedDate);
-      const doneCount = disp.sets.filter(s => s.done).length;
-      const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
-      const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax) && canExerciseProgress(ex, disp.sets);
-      const repRangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
-      const unitText = getOverloadUnitText(ex);
-      const isExpanded = ui.expandedExIds.has(ex.id);
-      const collapsedSummary = allDone ? `${doneCount}/${disp.targetCount} · ✓` : `${disp.targetCount}×${repRangeText}`;
-      const prevLine = formatPrevSummaryLine(ex, disp.prev);
-      const rec = getProgressiveOverloadRecommendation(ex, ui.selectedDate);
+  // Group actual exercises for this date by partId
+  const exByPart = new Map();
+  allExercises.forEach(({ part, ex }) => {
+    if (!exByPart.has(part.id)) exByPart.set(part.id, []);
+    exByPart.get(part.id).push(ex);
+  });
 
-      let overloadPillHtml = '';
-      if (achievedNow) overloadPillHtml = `<span class="pill success">↑ ${escapeHtml(unitText)} 달성</span>`;
-      else if (disp.prevAchieved) overloadPillHtml = `<span class="pill warn">↑ ${escapeHtml(unitText)} 도전</span>`;
+  if (allExercises.length === 0) {
+    const focusPartLabels = parts.map(p => `${p.emoji} ${p.label}`).join(' · ');
+    html += `
+      <div class="card" style="text-align:center;padding:20px 14px;">
+        <div style="font-size:15.5px;font-weight:800;margin-bottom:6px;">${escapeHtml(focusPartLabels)} 운동</div>
+        <p class="muted" style="margin:0 0 12px;">부위만 계획되어 기본 종목을 자동으로 넣지 않았습니다.<br/>라이브러리나 프리셋에서 오늘 수행할 종목을 선택해 주세요.</p>
+        <div class="grid-2">
+          <button type="button" class="btn sm primary" data-open-wk-add-modal="${escapeHtml(parts[0]?.id || 'chest')}">+ 종목 추가</button>
+          <button type="button" class="btn sm" data-workout-sub="routines">📋 프리셋 불러오기</button>
+        </div>
+      </div>
+    `;
+  } else {
+    // Render parts that have actual exercises (plus any planned part for quick add)
+    const displayPartIds = Array.from(new Set([...parts.map(p => p.id), ...exByPart.keys()]));
+    displayPartIds.forEach(pid => {
+      const partObj = parts.find(p => p.id === pid) || { id: pid, label: getBodyPartById(pid)?.label || pid, emoji: getBodyPartById(pid)?.emoji || '💪', isExtra: false };
+      const exList = exByPart.get(pid) || [];
+      if (exList.length === 0) return;
 
       html += `
-        <div class="ex-card ${allDone ? 'all-done' : ''} ${isExpanded ? '' : 'collapsed'}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}">
-          <div class="ex-header-tap" data-ex-toggle="${escapeHtml(ex.id)}">
-            <button type="button" class="drag-handle" data-ex-drag-handle data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}" aria-label="순서 드래그">☰</button>
-            <div style="min-width:0;flex:1;">
-              <div class="ex-title-line">
-                <span class="ex-name">${escapeHtml(ex.name)}</span>
-                ${ex.isBodyweight ? `<span class="pill">맨몸</span>` : ''}
-                <span data-overload-pill>${overloadPillHtml}</span>
-              </div>
-            </div>
-            <span class="ex-collapsed-summary" data-collapsed-summary>${escapeHtml(collapsedSummary)}</span>
-            <div class="ex-expanded-head-right flex-row" style="gap:3px;">
-              <button type="button" class="btn xs" style="padding:4px 6px;min-height:32px;" data-ex-move-dir="-1" data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}" ${exIdx === 0 ? 'disabled style="opacity:0.35;padding:4px 6px;min-height:32px;"' : ''} aria-label="위로 이동">▲</button>
-              <button type="button" class="btn xs" style="padding:4px 6px;min-height:32px;" data-ex-move-dir="1" data-part-id="${escapeHtml(part.id)}" data-ex-idx="${exIdx}" ${exIdx === exList.length - 1 ? 'disabled style="opacity:0.35;padding:4px 6px;min-height:32px;"' : ''} aria-label="아래로 이동">▼</button>
-              <button type="button" class="btn xs" style="min-height:32px;padding:4px 7px;" data-edit-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">수정</button>
-              <button type="button" class="btn xs danger" style="min-height:32px;padding:4px 7px;" data-del-ex-inline="${exIdx}" data-part-id="${escapeHtml(part.id)}">삭제</button>
-              <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
-            </div>
+        <div class="part-banner">
+          <div class="flex-row" style="gap:6px;flex-wrap:wrap;">
+            <span>${escapeHtml(partObj.emoji)} ${escapeHtml(partObj.label)} (${exList.length}종목)</span>
+            ${(partObj.id === 'lower' && lower70) ? `<span class="pill warn">볼륨 70%</span>` : ''}
           </div>
-
-          <div class="ex-body">
-            <div class="ex-meta">
-              <span>${ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조')}</span>
-              <span>· ${disp.targetCount}세트 × ${repRangeText}</span>
-              <span>· 휴식 ${ex.restSec}초</span>
-            </div>
-            <div class="ex-prev-line">${escapeHtml(prevLine)}</div>
-            ${rec.ready ? `<div class="ex-rec-box">${escapeHtml(rec.text)}</div>` : ''}
-            <div class="ex-sets-wrap" data-ex-sets-wrap="${escapeHtml(ex.id)}">
-              ${renderExerciseSetsHtml(ex, part.id, disp.sets)}
-            </div>
+          <div class="flex-row">
+            <button type="button" class="btn xs" data-add-ex-part="${escapeHtml(partObj.id)}">+ 종목</button>
+            ${partObj.isExtra ? `<button type="button" class="btn xs danger" data-remove-extra="${escapeHtml(partObj.id)}">제거</button>` : ''}
           </div>
         </div>
       `;
+
+      exList.forEach((ex, exIdx) => {
+        const disp = getDisplaySetsForExercise(ex, partObj.id, ui.selectedDate);
+        const doneCount = disp.sets.filter(s => s.done).length;
+        const allDone = doneCount === disp.targetCount && disp.targetCount > 0;
+        const achievedNow = isSessionOverloadAchieved(disp.sets, disp.targetCount, ex.repMax) && canExerciseProgress(ex, disp.sets);
+        const repRangeText = ex.isTimed ? `${ex.repMin}~${ex.repMax}초` : (ex.repMin === ex.repMax ? `${ex.repMin}회` : `${ex.repMin}~${ex.repMax}회`);
+        const unitText = getOverloadUnitText(ex);
+        const isExpanded = ui.expandedExIds.has(ex.id);
+        const collapsedSummary = allDone ? `${doneCount}/${disp.targetCount} · ✓` : `${disp.targetCount}×${repRangeText}`;
+        const prevLine = formatPrevSummaryLine(ex, disp.prev);
+        const rec = getProgressiveOverloadRecommendation(ex, ui.selectedDate);
+
+        let overloadPillHtml = '';
+        if (achievedNow) overloadPillHtml = `<span class="pill success">↑ ${escapeHtml(unitText)} 달성</span>`;
+        else if (disp.prevAchieved) overloadPillHtml = `<span class="pill warn">↑ ${escapeHtml(unitText)} 도전</span>`;
+
+        html += `
+          <div class="ex-card ${allDone ? 'all-done' : ''} ${isExpanded ? '' : 'collapsed'}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(partObj.id)}" data-ex-idx="${exIdx}">
+            <div class="ex-header-tap" data-ex-toggle="${escapeHtml(ex.id)}">
+              <button type="button" class="drag-handle" data-ex-drag-handle data-part-id="${escapeHtml(partObj.id)}" data-ex-idx="${exIdx}" aria-label="순서 드래그">☰</button>
+              <div style="min-width:0;flex:1;">
+                <div class="ex-title-line">
+                  <span class="ex-name">${escapeHtml(ex.name)}</span>
+                  ${ex.isBodyweight ? `<span class="pill">맨몸</span>` : ''}
+                  <span data-overload-pill>${overloadPillHtml}</span>
+                </div>
+              </div>
+              <span class="ex-collapsed-summary" data-collapsed-summary>${escapeHtml(collapsedSummary)}</span>
+              <div class="ex-expanded-head-right flex-row" style="gap:3px;">
+                <button type="button" class="btn xs" style="padding:4px 6px;min-height:32px;" data-ex-move-dir="-1" data-part-id="${escapeHtml(partObj.id)}" data-ex-idx="${exIdx}" ${exIdx === 0 ? 'disabled style="opacity:0.35;padding:4px 6px;min-height:32px;"' : ''} aria-label="위로 이동">▲</button>
+                <button type="button" class="btn xs" style="padding:4px 6px;min-height:32px;" data-ex-move-dir="1" data-part-id="${escapeHtml(partObj.id)}" data-ex-idx="${exIdx}" ${exIdx === exList.length - 1 ? 'disabled style="opacity:0.35;padding:4px 6px;min-height:32px;"' : ''} aria-label="아래로 이동">▼</button>
+                <button type="button" class="btn xs" style="min-height:32px;padding:4px 7px;" data-edit-day-ex="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(partObj.id)}">수정</button>
+                <button type="button" class="btn xs danger" style="min-height:32px;padding:4px 7px;" data-del-day-ex="${escapeHtml(ex.id)}">삭제</button>
+                <span class="pill ${allDone ? 'success' : ''}" data-ex-count>${doneCount}/${disp.targetCount}</span>
+              </div>
+            </div>
+
+            <div class="ex-body">
+              <div class="ex-meta">
+                <span>${ex.type === 'main' ? '메인' : (ex.type === 'core' ? '코어' : '보조')}</span>
+                <span>· 목표 ${disp.targetCount}세트 × ${repRangeText}</span>
+                <span>· 휴식 ${ex.restSec}초</span>
+              </div>
+              <div class="ex-prev-line">${escapeHtml(prevLine)}</div>
+              ${rec.ready ? `<div class="ex-rec-box">${escapeHtml(rec.text)}</div>` : ''}
+              <div class="ex-sets-wrap" data-ex-sets-wrap="${escapeHtml(ex.id)}">
+                ${renderExerciseSetsHtml(ex, partObj.id, disp.sets)}
+              </div>
+            </div>
+          </div>
+        `;
+      });
     });
-  });
+  }
 
   html += renderCardioSection(ui.selectedDate);
   return html;
 }
 
-export function openExerciseModal(partId, editIdx, defaultScope, customMondayKey, onDone) {
+export function openExerciseModal(partId, editIdx, defaultScope, customMondayKey, onDone, customDow = null, customExId = null) {
   const st = getState();
   const mondayKey = customMondayKey || getMondayKey(ui.selectedDate);
-  const list = defaultScope === 'week' ? getExercisesForPart(partId, mondayKey) : (st.templates[partId] || []);
-  const isEdit = editIdx !== null && editIdx !== undefined;
-  const ex = isEdit ? list[editIdx] : {
+  const list = defaultScope === 'planDay'
+    ? getExercisesForPartOnPlanDay(partId, mondayKey, customDow)
+    : (defaultScope === 'week' ? getExercisesForPart(partId, mondayKey) : (st.templates[partId] || []));
+  const isDayEdit = defaultScope === 'day' && Boolean(customExId);
+  const isEdit = isDayEdit || (editIdx !== null && editIdx !== undefined);
+  const ex = isDayEdit
+    ? (getExerciseDefForDate(customExId, partId, ui.selectedDate) || { id: customExId, name: '', type: 'acc', sets: 3, repMin: 8, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true, secondaryParts: [] })
+    : (isEdit ? list[editIdx] : {
     id: `ex_${Date.now()}_${Math.floor(Math.random() * 1000)}`, name: '', type: 'acc',
     sets: 3, repMin: 10, repMax: 12, increment: partId === 'bodyweight' ? 2 : 2.5, restSec: 90,
     isTimed: false, isBodyweight: partId === 'bodyweight', defaultWeight: partId === 'bodyweight' ? 0 : 20,
@@ -506,11 +593,13 @@ export function openExerciseModal(partId, editIdx, defaultScope, customMondayKey
   openModal(`
     <h3 style="margin:0 0 12px;font-size:16px;">${isEdit ? '종목 수정' : '새 종목 추가'}</h3>
     <form id="tplExModalForm">
+      ${defaultScope === 'day' || defaultScope === 'planDay' ? '' : `
       <div class="scope-box">
         <div class="dim" style="margin-bottom:4px;">적용 범위</div>
         <label class="scope-opt"><input type="radio" name="exScope" value="week" ${defaultScope === 'week' ? 'checked' : ''} /><span><strong>이번 주만 적용</strong></span></label>
         <label class="scope-opt"><input type="radio" name="exScope" value="template" ${defaultScope !== 'week' ? 'checked' : ''} /><span><strong>계속 적용</strong> (기본 템플릿)</span></label>
       </div>
+      `}
       <div class="field"><label>종목 이름</label><input id="mExName" class="input" type="text" value="${escapeHtml(ex.name)}" required /></div>
       <div class="grid-2">
         <div class="field">
@@ -608,7 +697,33 @@ export function openExerciseModal(partId, editIdx, defaultScope, customMondayKey
       });
       if (reg.exercise) updated.id = reg.exercise.id;
     }
-    if (scope === 'week') {
+    if (defaultScope === 'day') {
+      const log = ensureDailyLog(ui.selectedDate);
+      const aIdx = (log.addedExercises || []).findIndex(e => e.id === updated.id);
+      if (aIdx >= 0) log.addedExercises[aIdx] = { ...updated, partId };
+      else log.addedExercises.push({ ...updated, partId });
+      if (log.exercises && log.exercises[updated.id]) {
+        const curLog = log.exercises[updated.id];
+        curLog.name = updated.name; curLog.type = updated.type;
+        curLog.isTimed = updated.isTimed; curLog.isBodyweight = updated.isBodyweight;
+        curLog.repMin = updated.repMin; curLog.repMax = updated.repMax;
+        curLog.increment = updated.increment; curLog.restSec = updated.restSec;
+      }
+      showToast('오늘 운동 기록에만 반영되었습니다. (계획은 유지됩니다)');
+    } else if (defaultScope === 'planDay' && customDow !== null) {
+      const plan = ensureWeekPlanForWrite(mondayKey);
+      if (!Array.isArray(plan.days[customDow])) plan.days[customDow] = [];
+      let pItem = plan.days[customDow].find(it => it && it.kind === 'part' && it.id === partId);
+      if (!pItem) {
+        pItem = enrichItem({ id: partId, kind: 'part', mode: 'exercises', exercises: [] });
+        plan.days[customDow].push(pItem);
+      }
+      if (!Array.isArray(pItem.exercises)) pItem.exercises = [];
+      if (pItem.mode !== 'preset') pItem.mode = 'exercises';
+      if (isEdit && pItem.exercises[editIdx]) pItem.exercises[editIdx] = { ...updated, partId };
+      else pItem.exercises.push({ ...updated, partId });
+      showToast('해당 요일 계획에 저장되었습니다.');
+    } else if (scope === 'week') {
       const plan = ensureWeekPlanForWrite(mondayKey);
       if (!Array.isArray(plan.exerciseOverrides[partId])) plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(st.templates[partId] || []));
       if (isEdit && plan.exerciseOverrides[partId][editIdx]) plan.exerciseOverrides[partId][editIdx] = updated;

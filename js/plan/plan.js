@@ -1,6 +1,6 @@
 import {
   getState, saveState, getFirstRecordDate, getPlannedItemsForDate, getEffectiveItemsForDate,
-  getWeekPlanReadOnly, getExercisesForPart, getExercisesForPartOnDate, enrichItem, ensureDailyLog
+  getWeekPlanReadOnly, ensureWeekPlanForWrite, getExercisesForPart, getExercisesForPartOnPlanDay, getExercisesForPartOnDate, getDateWorkoutExercises, enrichItem, ensureDailyLog
 } from '../storage.js';
 import { BODY_PARTS, getBodyPartById, ui } from '../state.js';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../utils.js';
 import { getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress } from '../workout/progressive-overload.js';
 import { openExerciseModal, openDeleteExerciseScopeModal } from '../workout/workout.js';
-import { renderRoutinePresetsView } from '../workout/routine-presets.js';
+import { renderRoutinePresetsView, openPickPresetForPlanDayModal } from '../workout/routine-presets.js';
 import { openExerciseLibraryPickerModal, addMultipleLibraryExercisesToPlanPart } from '../workout/exercise-library.js';
 
 export function getCalendarBadgesForDate(dateStr) {
@@ -259,7 +259,7 @@ function analyzeWeekPlan(mondayKey, plan) {
   WEEK_ORDER.forEach(dow => {
     (plan.days[dow] || []).map(enrichItem).forEach(it => {
       if (it.kind === 'part' && plannedSets[it.id] !== undefined) {
-        getExercisesForPart(it.id, mondayKey).forEach(ex => {
+        getExercisesForPartOnPlanDay(it.id, mondayKey, dow).forEach(ex => {
           if (ex.countVolume === false) return;
           let cnt = Number(ex.sets) || 3;
           if (it.id === 'lower' && plan.lowerVol70) cnt = Math.max(2, Math.round(cnt * 0.7));
@@ -368,22 +368,44 @@ function renderWeeklyPlanView() {
         const items = (plan.days[wd.dow] || []).map(enrichItem);
         return `
           <div class="plan-day-row">
-            <div class="flex-between" style="margin-bottom:8px;">
+            <div class="flex-between" style="margin-bottom:8px;gap:6px;flex-wrap:wrap;">
               <strong>${DAY_NAMES_KR[wd.dow]}요일 <span class="dim">(${wd.dateStr.slice(5)})</span></strong>
-              <select class="select" style="width:auto;min-width:140px;min-height:38px;padding:4px 8px;font-size:13px;" data-plan-add-dow="${wd.dow}" data-monday="${targetMondayKey}">
-                <option value="">+ 항목 추가 / 휴식</option>
-                <optgroup label="웨이트 부위">${BODY_PARTS.map(bp => `<option value="part:${bp.id}">${bp.emoji} ${bp.label}</option>`).join('')}</optgroup>
-                <optgroup label="활동 종류">${(st.activityTypes || []).map(a => `<option value="activity:${escapeHtml(a.id)}">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</option>`).join('')}</optgroup>
-                <optgroup label="초기화"><option value="rest">휴식 (비우기)</option></optgroup>
-              </select>
+              <div class="flex-row" style="gap:5px;">
+                <button type="button" class="btn xs" style="min-height:36px;padding:4px 8px;" data-plan-pick-preset="${wd.dow}" data-monday="${targetMondayKey}">프리셋</button>
+                <select class="select" style="width:auto;min-width:132px;min-height:36px;padding:4px 8px;font-size:12.5px;" data-plan-add-dow="${wd.dow}" data-monday="${targetMondayKey}">
+                  <option value="">+ 부위·활동</option>
+                  <optgroup label="웨이트 부위 (부위만 지정)">${BODY_PARTS.map(bp => `<option value="part:${bp.id}">${bp.emoji} ${bp.label}</option>`).join('')}</optgroup>
+                  <optgroup label="활동 종류">${(st.activityTypes || []).map(a => `<option value="activity:${escapeHtml(a.id)}">${escapeHtml(a.emoji)} ${escapeHtml(a.label)}</option>`).join('')}</optgroup>
+                  <optgroup label="초기화"><option value="rest">휴식 (비우기)</option></optgroup>
+                </select>
+              </div>
             </div>
             <div class="flex-row flex-wrap" style="gap:6px;">
-              ${items.length === 0 ? `<span class="pill">휴식</span>` : items.map(it => `
-                <span class="plan-chip">
-                  ${it.kind === 'part' ? `<button type="button" class="plan-chip-label" data-plan-edit-part="${escapeHtml(it.id)}" data-monday="${targetMondayKey}"><span>${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span><span class="dim" style="font-size:11px;">✎</span></button>` : `<span class="plan-chip-label">${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span>`}
-                  <button type="button" class="plan-chip-x" data-plan-rm-dow="${wd.dow}" data-plan-rm-id="${escapeHtml(it.id)}" data-monday="${targetMondayKey}">×</button>
-                </span>
-              `).join('')}
+              ${items.length === 0 ? `<span class="pill">휴식</span>` : items.map(it => {
+                if (it.kind !== 'part') {
+                  return `
+                    <span class="plan-chip">
+                      <span class="plan-chip-label">${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span>
+                      <button type="button" class="plan-chip-x" data-plan-rm-dow="${wd.dow}" data-plan-rm-id="${escapeHtml(it.id)}" data-monday="${targetMondayKey}">×</button>
+                    </span>
+                  `;
+                }
+                const exCnt = Array.isArray(it.exercises) ? it.exercises.length : 0;
+                const modeTag = it.mode === 'preset'
+                  ? `<span class="pill primary" style="padding:1px 6px;font-size:10px;">프리셋 ${exCnt}</span>`
+                  : (it.mode === 'exercises'
+                    ? `<span class="pill primary" style="padding:1px 6px;font-size:10px;">종목 ${exCnt}</span>`
+                    : `<span class="pill" style="padding:1px 6px;font-size:10px;">부위만</span>`);
+                return `
+                  <span class="plan-chip">
+                    <button type="button" class="plan-chip-label" data-plan-edit-part="${escapeHtml(it.id)}" data-dow="${wd.dow}" data-monday="${targetMondayKey}">
+                      <span>${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span>
+                      ${modeTag}
+                    </button>
+                    <button type="button" class="plan-chip-x" data-plan-rm-dow="${wd.dow}" data-plan-rm-id="${escapeHtml(it.id)}" data-monday="${targetMondayKey}">×</button>
+                  </span>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -413,53 +435,157 @@ function renderWeeklyPlanView() {
   `;
 }
 
-export function openPlanPartExercisesModal(partId, mondayKey, onClose) {
+export function openPlanPartExercisesModal(partId, mondayKey, dow, onClose) {
   const bp = getBodyPartById(partId);
   const initialGroup = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'lower', 'abs'].includes(partId) ? partId : 'all';
 
+  const getPartItemReadOnly = () => {
+    const plan = getWeekPlanReadOnly(mondayKey);
+    const raw = (plan.days?.[dow] || []).find(it => it && it.kind === 'part' && it.id === partId);
+    return raw ? enrichItem(raw) : enrichItem({ id: partId, kind: 'part', mode: 'focus', exercises: [] });
+  };
+
+  const ensurePartItemForWrite = () => {
+    const plan = ensureWeekPlanForWrite(mondayKey);
+    if (!Array.isArray(plan.days[dow])) plan.days[dow] = [];
+    let item = plan.days[dow].find(it => it && it.kind === 'part' && it.id === partId);
+    if (!item) {
+      item = enrichItem({ id: partId, kind: 'part', mode: 'focus', exercises: [] });
+      plan.days[dow].push(item);
+    }
+    if (!Array.isArray(item.exercises)) item.exercises = [];
+    return item;
+  };
+
   const renderList = () => {
-    const list = getExercisesForPart(partId, mondayKey);
+    const item = getPartItemReadOnly();
+    const list = Array.isArray(item.exercises) ? item.exercises : [];
+    const modeLabel = item.mode === 'preset'
+      ? `프리셋 적용 (${item.presetName || '루틴'})`
+      : (item.mode === 'exercises' ? '운동 종목 직접 지정' : '운동 부위만 지정 (종목 자동 생성 안 함)');
+
     openModal(`
-      <div class="flex-between" style="margin-bottom:10px;gap:6px;">
-        <h3 style="margin:0;font-size:16px;">${bp ? `${bp.emoji} ${bp.label}` : partId} 종목 편집</h3>
-        <div class="flex-row" style="gap:4px;">
-          <button type="button" class="btn xs primary" id="planExLibAddBtn">+ 라이브러리</button>
-          <button type="button" class="btn xs" id="planExManualAddBtn">+ 직접</button>
+      <div class="flex-between" style="margin-bottom:8px;gap:6px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;">${DAY_NAMES_KR[dow]}요일 · ${bp ? `${bp.emoji} ${bp.label}` : partId}</h3>
+          <div class="dim" style="margin-top:2px;">${escapeHtml(modeLabel)}</div>
         </div>
+        <button type="button" class="btn xs" id="planPartPresetBtn">프리셋</button>
       </div>
-      <div style="margin-bottom:12px;">
-        ${list.length === 0 ? `<p class="muted">등록된 종목이 없습니다. '+ 라이브러리'를 눌러 운동을 추가하세요.</p>` : list.map((ex, idx) => `
-          <div class="meal-item">
-            <div style="min-width:0;flex:1;">
-              <div style="font-size:13.5px;font-weight:700;">${escapeHtml(ex.name)}</div>
-              <div class="dim">${ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : '무게')} · ${ex.sets}세트 × ${ex.repMin}~${ex.repMax}${ex.isTimed ? '초' : '회'} · 휴식 ${ex.restSec}초</div>
-            </div>
-            <div class="flex-row" style="gap:4px;">
-              <button type="button" class="btn xs" data-plan-ex-edit="${idx}">수정</button>
-              <button type="button" class="btn xs danger" data-plan-ex-del="${idx}">삭제</button>
-            </div>
-          </div>
-        `).join('')}
+
+      <div class="segment-bar" style="margin-bottom:10px;">
+        <button type="button" class="segment-btn ${item.mode === 'focus' ? 'active' : ''}" id="planModeFocusBtn">부위만 지정</button>
+        <button type="button" class="segment-btn ${item.mode !== 'focus' ? 'active' : ''}" id="planModeExercisesBtn">종목 지정 (${list.length})</button>
       </div>
+
+      ${item.mode === 'focus' ? `
+        <div class="cal-summary-box" style="margin-bottom:12px;">
+          <div style="font-weight:700;">부위만 계획된 상태입니다.</div>
+          <div class="dim">기록 화면에는 '${bp ? bp.label : partId}' 부위만 안내되며, 기본 템플릿 종목이 자동으로 들어가지 않습니다. 종목을 미리 정하려면 '종목 지정' 또는 '+ 라이브러리'를 눌러주세요.</div>
+        </div>
+      ` : `
+        <div class="flex-row" style="gap:6px;margin-bottom:10px;">
+          <button type="button" class="btn xs primary" style="flex:1;" id="planExLibAddBtn">+ 라이브러리에서 추가</button>
+          <button type="button" class="btn xs" id="planExManualAddBtn">+ 직접 추가</button>
+        </div>
+        <div style="margin-bottom:12px;">
+          ${list.length === 0 ? `<p class="muted" style="margin:4px 0;">지정된 종목이 없습니다. (비어 있어도 기본 템플릿이 자동 추가되지 않습니다)</p>` : list.map((ex, idx) => `
+            <div class="meal-item">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13.5px;font-weight:700;">${idx + 1}. ${escapeHtml(ex.name)}</div>
+                <div class="dim">${ex.isTimed ? '시간형' : (ex.isBodyweight ? '맨몸' : '무게')} · ${ex.sets}세트 × ${ex.repMin}~${ex.repMax}${ex.isTimed ? '초' : '회'} · 휴식 ${ex.restSec}초</div>
+              </div>
+              <div class="flex-row" style="gap:3px;">
+                <button type="button" class="btn xs" style="padding:4px 6px;" data-plan-ex-mv="${idx}" data-dir="-1" ${idx === 0 ? 'disabled style="opacity:0.35;padding:4px 6px;"' : ''}>▲</button>
+                <button type="button" class="btn xs" style="padding:4px 6px;" data-plan-ex-mv="${idx}" data-dir="1" ${idx === list.length - 1 ? 'disabled style="opacity:0.35;padding:4px 6px;"' : ''}>▼</button>
+                <button type="button" class="btn xs" data-plan-ex-edit="${idx}">수정</button>
+                <button type="button" class="btn xs danger" data-plan-ex-del="${idx}">삭제</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+
       <button type="button" class="btn block" id="modalCancelBtn">닫기</button>
     `);
+
     document.getElementById('modalCancelBtn').onclick = () => { closeModal(); if (onClose) onClose(); };
-    document.getElementById('planExLibAddBtn').onclick = () => {
-      openExerciseLibraryPickerModal({
-        title: `${bp ? `${bp.emoji} ${bp.label}` : partId} · 라이브러리에서 추가`,
-        existingIds: list.map(e => e.id),
-        initialCategory: initialGroup,
-        onConfirm: (selectedIds) => {
-          addMultipleLibraryExercisesToPlanPart(selectedIds, partId, mondayKey);
-          renderList();
-        },
-        onCancel: renderList
-      });
+    document.getElementById('planPartPresetBtn').onclick = () => {
+      openPickPresetForPlanDayModal(mondayKey, dow, () => { if (onClose) onClose(); });
     };
-    document.getElementById('planExManualAddBtn').onclick = () => openExerciseModal(partId, null, 'week', mondayKey, renderList);
-    document.querySelectorAll('[data-plan-ex-edit]').forEach(btn => { btn.onclick = () => openExerciseModal(partId, Number(btn.dataset.planExEdit), 'week', mondayKey, renderList); });
-    document.querySelectorAll('[data-plan-ex-del]').forEach(btn => { btn.onclick = () => openDeleteExerciseScopeModal(partId, Number(btn.dataset.planExDel), mondayKey, renderList); });
+    document.getElementById('planModeFocusBtn').onclick = () => {
+      const target = ensurePartItemForWrite();
+      target.mode = 'focus';
+      target.exercises = [];
+      delete target.presetId;
+      delete target.presetName;
+      saveState(getState());
+      showToast('부위만 지정 모드로 변경되었습니다.');
+      renderList();
+    };
+    document.getElementById('planModeExercisesBtn').onclick = () => {
+      const target = ensurePartItemForWrite();
+      if (target.mode === 'focus') {
+        target.mode = 'exercises';
+        if (!Array.isArray(target.exercises)) target.exercises = [];
+        saveState(getState());
+      }
+      renderList();
+    };
+
+    const libBtn = document.getElementById('planExLibAddBtn');
+    if (libBtn) {
+      libBtn.onclick = () => {
+        openExerciseLibraryPickerModal({
+          title: `${DAY_NAMES_KR[dow]}요일 · ${bp ? `${bp.emoji} ${bp.label}` : partId} 종목 추가`,
+          existingIds: list.map(e => e.id),
+          initialCategory: initialGroup,
+          onConfirm: (selectedIds) => {
+            addMultipleLibraryExercisesToPlanPart(selectedIds, partId, mondayKey, dow);
+            renderList();
+          },
+          onCancel: renderList
+        });
+      };
+    }
+
+    const manBtn = document.getElementById('planExManualAddBtn');
+    if (manBtn) {
+      manBtn.onclick = () => openExerciseModal(partId, null, 'planDay', mondayKey, renderList, dow);
+    }
+
+    document.querySelectorAll('[data-plan-ex-mv]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.planExMv);
+        const dir = Number(btn.dataset.dir);
+        const target = ensurePartItemForWrite();
+        const nxt = idx + dir;
+        if (nxt >= 0 && nxt < target.exercises.length) {
+          const tmp = target.exercises[idx];
+          target.exercises[idx] = target.exercises[nxt];
+          target.exercises[nxt] = tmp;
+          saveState(getState());
+          renderList();
+        }
+      };
+    });
+
+    document.querySelectorAll('[data-plan-ex-edit]').forEach(btn => {
+      btn.onclick = () => openExerciseModal(partId, Number(btn.dataset.planExEdit), 'planDay', mondayKey, renderList, dow);
+    });
+
+    document.querySelectorAll('[data-plan-ex-del]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.planExDel);
+        const target = ensurePartItemForWrite();
+        target.exercises.splice(idx, 1);
+        saveState(getState());
+        showToast('계획에서 종목을 제거했습니다.');
+        renderList();
+      };
+    });
   };
+
   renderList();
 }
 

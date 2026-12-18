@@ -1,6 +1,6 @@
 import {
   getState, saveState, ensureDailyLog, ensureWeekPlanForWrite,
-  getExercisesForPartOnDate, enrichItem, syncLogItemsSnapshot
+  getExercisesForPartOnDate, getExerciseDefForDate, enrichItem, syncLogItemsSnapshot
 } from './storage.js';
 import { WARMUP_ITEMS, ui } from './state.js';
 import {
@@ -12,7 +12,7 @@ import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab, openSleepDetailModal } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
-  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet
+  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet, findSetIndexByIdOrIdx, removeExerciseFromDateRecord
 } from './workout/workout.js';
 import {
   getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
@@ -26,7 +26,7 @@ import {
 } from './workout/exercise-library.js';
 import {
   getRoutineById, copyRoutineToCustom, applyRoutineToDate,
-  openApplyRoutineToPlanModal, openRoutineEditorModal, openRoutinePreviewModal
+  openApplyRoutineToPlanModal, openRoutineEditorModal, openRoutinePreviewModal, openPickPresetForPlanDayModal
 } from './workout/routine-presets.js';
 import { openCardioRecordModal } from './workout/cardio.js';
 import {
@@ -247,7 +247,7 @@ function updateWorkoutProgressSummary() {
 }
 
 function updateExerciseCardStatus(exId, partId, autoAdvanceCollapse) {
-  const ex = getExercisesForPartOnDate(partId, ui.selectedDate).find(e => e.id === exId);
+  const ex = getExerciseDefForDate(exId, partId, ui.selectedDate);
   if (!ex) return;
   const card = document.querySelector(`.ex-card[data-ex-id="${exId}"]`);
   if (!card) return;
@@ -285,52 +285,138 @@ function updateExerciseCardStatus(exId, partId, autoAdvanceCollapse) {
   }
 }
 
-function mutateSetValue(exId, partId, setIdx, field, newVal) {
-  const ex = getExercisesForPartOnDate(partId, ui.selectedDate).find(e => e.id === exId);
-  if (!ex) return;
-  const exLog = ensureExerciseLog(ui.selectedDate, ex, partId);
-  const cleaned = Math.max(0, roundNum(Number(newVal) || 0));
-  exLog.sets[setIdx][field] = cleaned;
-  saveState();
-  const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
-  if (row) {
-    const inp = row.querySelector(`input[data-field="${field}"]`);
-    if (inp && document.activeElement !== inp) inp.value = cleaned;
+// Parse set input strictly without corrupting intermediate typing states ('', '.', '62.')
+function parseSetNumericInput(rawStr, isInteger) {
+  const normalized = String(rawStr ?? '').trim().replace(/,/g, '.');
+  if (normalized === '') return { state: 'empty' };
+  if (!isInteger && (/^\d+\.$/.test(normalized) || normalized === '.')) {
+    return { state: 'intermediate' };
   }
-  updateExerciseCardStatus(exId, partId, false);
+  const re = isInteger ? /^\d+$/ : /^\d+(?:\.\d+)?$/;
+  if (!re.test(normalized)) {
+    const fallback = parseFloat(normalized);
+    if (!isNaN(fallback) && fallback >= 0) {
+      return { state: 'valid', value: isInteger ? Math.round(fallback) : roundNum(fallback) };
+    }
+    return { state: 'invalid' };
+  }
+  const num = Number(normalized);
+  if (isNaN(num) || num < 0) return { state: 'invalid' };
+  return { state: 'valid', value: isInteger ? Math.round(num) : roundNum(num) };
 }
 
-function stepSetValue(exId, partId, setIdx, field, dir) {
-  const ex = getExercisesForPartOnDate(partId, ui.selectedDate).find(e => e.id === exId);
+function mutateSetValue(exId, partId, setId, setIdx, field, newVal, syncDomIfNotFocused = true) {
+  const ex = getExerciseDefForDate(exId, partId, ui.selectedDate);
+  if (!ex) return false;
+  const exLog = ensureExerciseLog(ui.selectedDate, ex, partId);
+  const idx = findSetIndexByIdOrIdx(exLog.sets, setId, setIdx);
+  if (idx < 0) return false;
+
+  const isIntField = field === 'reps';
+  const cleaned = isIntField
+    ? Math.max(0, Math.round(Number(newVal) || 0))
+    : Math.max(0, roundNum(Number(newVal) || 0));
+
+  exLog.sets[idx][field] = cleaned;
+  saveState();
+
+  if (syncDomIfNotFocused) {
+    const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-id="${exLog.sets[idx].id}"]`)
+      || document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${idx}"]`);
+    if (row) {
+      const inp = row.querySelector(`input[data-field="${field}"]`);
+      if (inp && document.activeElement !== inp) inp.value = String(cleaned);
+    }
+  }
+  updateExerciseCardStatus(exId, partId, false);
+  return true;
+}
+
+// Commit and normalize a set input on blur/change or before structural button clicks.
+// NEVER wipes previously saved valid data if user leaves field empty or invalid!
+function commitSetInputEl(inp, normalizeDisplay = true) {
+  if (!inp || !inp.classList.contains('step-input')) return;
+  if (['actDurationInput', 'cardioMinutesInput', 'sleepHoursInput'].includes(inp.id)) return;
+  const row = inp.closest('.set-row');
+  if (!row) return;
+
+  const exId = row.dataset.exId;
+  const partId = row.dataset.partId;
+  const setId = row.dataset.setId;
+  const setIdx = Number(row.dataset.setIdx);
+  const field = inp.dataset.field;
+  const isIntField = field === 'reps';
+
+  const ex = getExerciseDefForDate(exId, partId, ui.selectedDate);
   if (!ex) return;
   const exLog = ensureExerciseLog(ui.selectedDate, ex, partId);
+  const idx = findSetIndexByIdOrIdx(exLog.sets, setId, setIdx);
+  if (idx < 0) return;
+
+  const parsed = parseSetNumericInput(inp.value, isIntField);
+  if (parsed.state === 'valid') {
+    exLog.sets[idx][field] = parsed.value;
+    saveState();
+    if (normalizeDisplay) inp.value = String(parsed.value);
+    updateExerciseCardStatus(exId, partId, false);
+  } else if (normalizeDisplay) {
+    // Restore last valid saved value instead of losing data
+    const saved = exLog.sets[idx][field];
+    inp.value = String(saved !== undefined && saved !== null ? saved : 0);
+  }
+}
+
+function flushActiveSetInput() {
+  const active = document.activeElement;
+  if (active && active.classList && active.classList.contains('step-input')) {
+    commitSetInputEl(active, true);
+  }
+}
+
+function stepSetValue(exId, partId, setId, setIdx, field, dir) {
+  flushActiveSetInput();
+  const ex = getExerciseDefForDate(exId, partId, ui.selectedDate);
+  if (!ex) return;
+  const exLog = ensureExerciseLog(ui.selectedDate, ex, partId);
+  const idx = findSetIndexByIdOrIdx(exLog.sets, setId, setIdx);
+  if (idx < 0) return;
+
   const step = field === 'weight'
     ? (ex.isBodyweight ? 2.5 : (Number(ex.increment) || 2.5))
     : (ex.isTimed ? (Number(ex.increment) || 5) : 1);
-  const next = Math.max(0, roundNum((Number(exLog.sets[setIdx][field]) || 0) + dir * step));
-  exLog.sets[setIdx][field] = next;
+  const isIntField = field === 'reps';
+  const rawNext = (Number(exLog.sets[idx][field]) || 0) + dir * step;
+  const next = isIntField ? Math.max(0, Math.round(rawNext)) : Math.max(0, roundNum(rawNext));
+  exLog.sets[idx][field] = next;
   saveState();
-  const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
+
+  const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-id="${exLog.sets[idx].id}"]`)
+    || document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${idx}"]`);
   if (row) {
     const inp = row.querySelector(`input[data-field="${field}"]`);
-    if (inp) inp.value = next;
+    if (inp) inp.value = String(next);
   }
   updateExerciseCardStatus(exId, partId, false);
 }
 
-function toggleSetDone(exId, partId, setIdx) {
-  const ex = getExercisesForPartOnDate(partId, ui.selectedDate).find(e => e.id === exId);
+function toggleSetDone(exId, partId, setId, setIdx) {
+  flushActiveSetInput();
+  const ex = getExerciseDefForDate(exId, partId, ui.selectedDate);
   if (!ex) return;
   const exLog = ensureExerciseLog(ui.selectedDate, ex, partId);
-  const nextDone = !exLog.sets[setIdx].done;
-  exLog.sets[setIdx].done = nextDone;
+  const idx = findSetIndexByIdOrIdx(exLog.sets, setId, setIdx);
+  if (idx < 0) return;
+
+  const nextDone = !exLog.sets[idx].done;
+  exLog.sets[idx].done = nextDone;
   saveState();
 
-  const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${setIdx}"]`);
+  const row = document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-id="${exLog.sets[idx].id}"]`)
+    || document.querySelector(`.set-row[data-ex-id="${exId}"][data-set-idx="${idx}"]`);
   if (row) {
     row.classList.toggle('done', nextDone);
     const btn = row.querySelector('.done-btn');
-    if (btn) btn.textContent = nextDone ? '✓' : String(setIdx + 1);
+    if (btn) btn.textContent = nextDone ? '✓' : String(idx + 1);
   }
   updateExerciseCardStatus(exId, partId, nextDone);
   updateWorkoutProgressSummary();
@@ -338,7 +424,7 @@ function toggleSetDone(exId, partId, setIdx) {
   if (nextDone) {
     const allList = getTodayExerciseList(ui.selectedDate);
     const lastEntry = allList[allList.length - 1];
-    const isLast = lastEntry && lastEntry.ex.id === exId && setIdx === exLog.sets.length - 1;
+    const isLast = lastEntry && lastEntry.ex.id === exId && idx === exLog.sets.length - 1;
     if (isLast) {
       stopRestTimer(); releaseWakeLock(); showToast('마지막 세트 완료! 오늘 운동 수고하셨습니다');
     } else {
@@ -346,7 +432,6 @@ function toggleSetDone(exId, partId, setIdx) {
     }
   }
 }
-
 
 let activeUndoTimer = null;
 function showUndoSnackbar(message, onUndo) {
@@ -375,14 +460,18 @@ function showUndoSnackbar(message, onUndo) {
 }
 
 function refreshExerciseSetsDom(exId, partId) {
-  const ex = getExercisesForPartOnDate(partId, ui.selectedDate).find(e => e.id === exId);
+  const ex = getExerciseDefForDate(exId, partId, ui.selectedDate);
   if (!ex) return;
   const wrap = document.querySelector(`.ex-sets-wrap[data-ex-sets-wrap="${exId}"]`);
   if (!wrap) return;
+  const prevScrollY = window.scrollY;
   const disp = getDisplaySetsForExercise(ex, partId, ui.selectedDate);
   wrap.innerHTML = renderExerciseSetsHtml(ex, partId, disp.sets);
   updateExerciseCardStatus(exId, partId, false);
   updateWorkoutProgressSummary();
+  if (Math.abs(window.scrollY - prevScrollY) > 2) {
+    window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+  }
 }
 
 // Global Event Delegation
@@ -450,16 +539,16 @@ appMain.addEventListener('pointerdown', (e) => {
   cancelStepHold();
   activeStepHold = {
     btn: stepBtn, exId: row.dataset.exId, partId: row.dataset.partId,
-    setIdx: Number(row.dataset.setIdx), field: stepBtn.dataset.field, dir: Number(stepBtn.dataset.dir),
+    setId: row.dataset.setId || '', setIdx: Number(row.dataset.setIdx), field: stepBtn.dataset.field, dir: Number(stepBtn.dataset.dir),
     startX: e.clientX, startY: e.clientY, repeated: false
   };
   holdTimer = setTimeout(() => {
     if (!activeStepHold) return;
     activeStepHold.repeated = true;
-    stepSetValue(activeStepHold.exId, activeStepHold.partId, activeStepHold.setIdx, activeStepHold.field, activeStepHold.dir);
+    stepSetValue(activeStepHold.exId, activeStepHold.partId, activeStepHold.setId, activeStepHold.setIdx, activeStepHold.field, activeStepHold.dir);
     holdInterval = setInterval(() => {
       if (!activeStepHold) return;
-      stepSetValue(activeStepHold.exId, activeStepHold.partId, activeStepHold.setIdx, activeStepHold.field, activeStepHold.dir);
+      stepSetValue(activeStepHold.exId, activeStepHold.partId, activeStepHold.setId, activeStepHold.setIdx, activeStepHold.field, activeStepHold.dir);
     }, 95);
   }, 380);
 });
@@ -506,7 +595,7 @@ window.addEventListener('pointerup', (e) => {
   const r = h.btn.getBoundingClientRect();
   const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   cancelStepHold();
-  if (!h.repeated && inside) stepSetValue(h.exId, h.partId, h.setIdx, h.field, h.dir);
+  if (!h.repeated && inside) stepSetValue(h.exId, h.partId, h.setId, h.setIdx, h.field, h.dir);
 });
 
 window.addEventListener('pointercancel', () => {
@@ -554,8 +643,17 @@ appMain.addEventListener('input', (e) => {
   if (!inp || ['actDurationInput', 'cardioMinutesInput', 'sleepHoursInput'].includes(inp.id)) return;
   const row = inp.closest('.set-row');
   if (!row) return;
-  const val = parseFloat(inp.value);
-  if (!isNaN(val)) mutateSetValue(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx), inp.dataset.field, val);
+  const field = inp.dataset.field;
+  const parsed = parseSetNumericInput(inp.value, field === 'reps');
+  // During typing: allow '', '.', '62.' without overwriting inp.value or re-rendering
+  if (parsed.state === 'valid') {
+    mutateSetValue(row.dataset.exId, row.dataset.partId, row.dataset.setId || '', Number(row.dataset.setIdx), field, parsed.value, false);
+  }
+});
+
+appMain.addEventListener('focusout', (e) => {
+  const inp = e.target.closest('.step-input');
+  if (inp) commitSetInputEl(inp, true);
 });
 
 appMain.addEventListener('click', (e) => {
@@ -1004,14 +1102,32 @@ appMain.addEventListener('click', (e) => {
     return;
   }
 
-  const addExPartBtn = e.target.closest('[data-add-ex-part]');
+  const addExPartBtn = e.target.closest('[data-add-ex-part]') || e.target.closest('[data-open-wk-add-modal]');
   if (addExPartBtn) {
-    openWorkoutAddExerciseModal(addExPartBtn.dataset.addExPart, ui.selectedDate, () => { renderApp(); });
+    flushActiveSetInput();
+    const pid = addExPartBtn.dataset.addExPart || addExPartBtn.dataset.openWkAddModal || 'chest';
+    openWorkoutAddExerciseModal(pid, ui.selectedDate, () => { renderApp(); });
+    return;
+  }
+
+  const editDayExBtn = e.target.closest('[data-edit-day-ex]');
+  if (editDayExBtn) {
+    flushActiveSetInput();
+    openExerciseModal(editDayExBtn.dataset.partId, null, 'day', null, () => { closeModal(); renderApp(); }, null, editDayExBtn.dataset.editDayEx);
+    return;
+  }
+
+  const delDayExBtn = e.target.closest('[data-del-day-ex]');
+  if (delDayExBtn) {
+    flushActiveSetInput();
+    removeExerciseFromDateRecord(delDayExBtn.dataset.delDayEx, ui.selectedDate);
+    renderApp();
     return;
   }
 
   const addSetBtn = e.target.closest('[data-add-set-btn]');
   if (addSetBtn) {
+    flushActiveSetInput();
     const exId = addSetBtn.dataset.exId;
     const partId = addSetBtn.dataset.partId;
     const res = addSetToExercise(exId, partId, ui.selectedDate);
@@ -1021,16 +1137,18 @@ appMain.addEventListener('click', (e) => {
 
   const delSetBtn = e.target.closest('[data-del-set-btn]');
   if (delSetBtn) {
+    flushActiveSetInput();
     const row = delSetBtn.closest('.set-row');
     if (!row) return;
     const exId = row.dataset.exId;
     const partId = row.dataset.partId;
+    const setId = row.dataset.setId || '';
     const setIdx = Number(row.dataset.setIdx);
-    const res = deleteSetFromExercise(exId, partId, setIdx, ui.selectedDate);
+    const res = deleteSetFromExercise(exId, partId, setId, setIdx, ui.selectedDate);
     if (res) {
       refreshExerciseSetsDom(exId, partId);
       const undoPayload = res.undoData;
-      showUndoSnackbar(`${undoPayload.exName} ${setIdx + 1}세트 삭제됨`, () => {
+      showUndoSnackbar(`${undoPayload.exName} ${undoPayload.setIdx + 1}세트 삭제됨`, () => {
         if (restoreDeletedSet(undoPayload)) {
           refreshExerciseSetsDom(undoPayload.exId, undoPayload.partId);
           showToast('삭제한 세트를 복구했습니다.');
@@ -1041,7 +1159,7 @@ appMain.addEventListener('click', (e) => {
   }
 
   const doneBtn = e.target.closest('[data-done-btn]');
-  if (doneBtn) { const row = doneBtn.closest('.set-row'); if (row) toggleSetDone(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx)); return; }
+  if (doneBtn) { const row = doneBtn.closest('.set-row'); if (row) toggleSetDone(row.dataset.exId, row.dataset.partId, row.dataset.setId || '', Number(row.dataset.setIdx)); return; }
 
   const mealSlotBtn = e.target.closest('[data-meal-slot]');
   if (mealSlotBtn) { ui.selectedMealSlot = mealSlotBtn.dataset.mealSlot; renderApp(); return; }
@@ -1112,8 +1230,10 @@ appMain.addEventListener('click', (e) => {
   if (e.target.closest('#confirmInheritedPlanBtn')) { ensureWeekPlanForWrite(ui.planWeekMode === 'next' ? addDays(getMondayKey(getTodayStr()), 7) : getMondayKey(getTodayStr())); saveState(); renderApp(); showToast('주간 계획이 확정 저장되었습니다.'); return; }
   const planLowerBtn = e.target.closest('#planLower70Btn');
   if (planLowerBtn) { const p = ensureWeekPlanForWrite(planLowerBtn.dataset.monday); p.lowerVol70 = !p.lowerVol70; saveState(); renderApp(); return; }
+  const planPickPresetBtn = e.target.closest('[data-plan-pick-preset]');
+  if (planPickPresetBtn) { openPickPresetForPlanDayModal(planPickPresetBtn.dataset.monday, Number(planPickPresetBtn.dataset.planPickPreset), renderApp); return; }
   const planEditPartBtn = e.target.closest('[data-plan-edit-part]');
-  if (planEditPartBtn) { openPlanPartExercisesModal(planEditPartBtn.dataset.planEditPart, planEditPartBtn.dataset.monday, renderApp); return; }
+  if (planEditPartBtn) { openPlanPartExercisesModal(planEditPartBtn.dataset.planEditPart, planEditPartBtn.dataset.monday, Number(planEditPartBtn.dataset.dow), renderApp); return; }
   const rmPlanBtn = e.target.closest('[data-plan-rm-dow]');
   if (rmPlanBtn) { const p = ensureWeekPlanForWrite(rmPlanBtn.dataset.monday); p.days[Number(rmPlanBtn.dataset.planRmDow)] = (p.days[Number(rmPlanBtn.dataset.planRmDow)] || []).filter(it => it.id !== rmPlanBtn.dataset.planRmId); saveState(); renderApp(); return; }
   const dismissBtn = e.target.closest('[data-dismiss-warn]');
@@ -1167,6 +1287,7 @@ appMain.addEventListener('click', (e) => {
 });
 
 appMain.addEventListener('change', (e) => {
+  if (e.target.classList && e.target.classList.contains('step-input')) { commitSetInputEl(e.target, true); return; }
   const st = getState();
   if (e.target.id === 'importJsonFile') { handleJsonImportFile(e.target.files[0], renderApp); e.target.value = ''; return; }
   if (e.target.id === 'deleteLogDateInput') { ui.deleteLogDate = e.target.value; return; }
@@ -1188,8 +1309,10 @@ appMain.addEventListener('change', (e) => {
       const [kind, id] = val.split(':');
       if (!Array.isArray(plan.days[dow])) plan.days[dow] = [];
       if (!plan.days[dow].some(it => it.id === id)) {
-        const enriched = enrichItem({ id, kind });
-        plan.days[dow].push({ id: enriched.id, kind: enriched.kind, label: enriched.label, emoji: enriched.emoji });
+        const enriched = enrichItem(kind === 'part' ? { id, kind, mode: 'focus', exercises: [] } : { id, kind });
+        plan.days[dow].push(kind === 'part'
+          ? { id: enriched.id, kind: 'part', label: enriched.label, emoji: enriched.emoji, mode: 'focus', exercises: [] }
+          : { id: enriched.id, kind: enriched.kind, label: enriched.label, emoji: enriched.emoji });
       }
     }
     saveState(); renderApp();

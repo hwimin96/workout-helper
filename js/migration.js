@@ -22,6 +22,7 @@ export const STORAGE_KEY_BACKUP_BEFORE_V10 = 'myWorkoutHelperApp_v2_backup_befor
 export const STORAGE_KEY_BACKUP_BEFORE_V11 = 'myWorkoutHelperApp_v2_backup_before_v11';
 export const STORAGE_KEY_BACKUP_BEFORE_V12 = 'myWorkoutHelperApp_v2_backup_before_v12';
 export const STORAGE_KEY_BACKUP_BEFORE_V13 = 'myWorkoutHelperApp_v2_backup_before_v13';
+export const STORAGE_KEY_BACKUP_BEFORE_V14 = 'myWorkoutHelperApp_v2_backup_before_v14';
 export const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
 const DEFAULT_SECONDARY_MAP = {
@@ -519,6 +520,62 @@ function migrateV12ToV13(st, rawBefore) {
   return st;
 }
 
+
+// v14 migration: Explicit plan modes (focus | exercises | preset) on weeklyPlans.days[dow] + stable set IDs in dailyLogs
+function migrateV13ToV14(st, rawBefore) {
+  backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V14, rawBefore);
+
+  if (st.weeklyPlans && typeof st.weeklyPlans === 'object') {
+    Object.keys(st.weeklyPlans).forEach(wk => {
+      const wp = st.weeklyPlans[wk];
+      if (!wp || !wp.days) return;
+      const ov = wp.exerciseOverrides || {};
+      WEEK_ORDER.forEach(dow => {
+        if (!Array.isArray(wp.days[dow])) return;
+        wp.days[dow] = wp.days[dow].map(it => {
+          if (!it || it.kind !== 'part') return it;
+          if (it.mode && ['focus', 'exercises', 'preset'].includes(it.mode)) {
+            return { ...it, exercises: Array.isArray(it.exercises) ? it.exercises : [] };
+          }
+          // Preserve explicitly customized exerciseOverrides as 'exercises' mode; otherwise 'focus' (part only)
+          if (Array.isArray(ov[it.id])) {
+            return {
+              ...it,
+              mode: 'exercises',
+              exercises: JSON.parse(JSON.stringify(ov[it.id]))
+            };
+          }
+          return { ...it, mode: 'focus', exercises: [] };
+        });
+      });
+    });
+  }
+
+  // Assign stable IDs to existing sets without modifying any weight/reps/done/rpe values
+  if (st.dailyLogs && typeof st.dailyLogs === 'object') {
+    Object.keys(st.dailyLogs).forEach(d => {
+      const log = st.dailyLogs[d];
+      if (!log) return;
+      if (!Array.isArray(log.addedExercises)) log.addedExercises = [];
+      if (!Array.isArray(log.removedExerciseIds)) log.removedExerciseIds = [];
+      if (!Array.isArray(log.exerciseOrder)) log.exerciseOrder = [];
+      if (log.exercises && typeof log.exercises === 'object') {
+        Object.keys(log.exercises).forEach(exId => {
+          const ex = log.exercises[exId];
+          if (ex && Array.isArray(ex.sets)) {
+            ex.sets.forEach((s, idx) => {
+              if (s && !s.id) s.id = `s_mig_${d}_${exId}_${idx}`;
+            });
+          }
+        });
+      }
+    });
+  }
+
+  st.version = 14;
+  return st;
+}
+
 export function normalizeState(st, rawBefore) {
   if (!st || typeof st !== 'object') return createInitialState();
   if (!st.templates) st.templates = createDefaultTemplates();
@@ -563,6 +620,7 @@ export function normalizeState(st, rawBefore) {
   if ((Number(st.version) || 10) < 11) st = migrateV10ToV11(st, rawBefore);
   if ((Number(st.version) || 11) < 12) st = migrateV11ToV12(st, rawBefore);
   if ((Number(st.version) || 12) < 13) st = migrateV12ToV13(st, rawBefore);
+  if ((Number(st.version) || 13) < 14) st = migrateV13ToV14(st, rawBefore);
 
   st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
   BODY_PARTS.forEach(bp => {

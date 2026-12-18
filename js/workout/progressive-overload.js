@@ -1,3 +1,7 @@
+export function makeSetId(prefix = 's') {
+  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
+
 import { getState, isLowerVol70ForDate } from '../storage.js';
 import { roundNum, formatSetRecord } from '../utils.js';
 import { getExerciseSessions } from './exercise-history.js';
@@ -80,6 +84,7 @@ export function getDisplaySetsForExercise(ex, partId, dateStr) {
     const prevSet = prev?.doneSets[i] || prev?.doneSets[prev.doneSets.length - 1] || null;
     if (existing && existing[i]) {
       sets.push({
+        id: existing[i].id || `s_init_${dateStr}_${ex.id}_${i}`,
         weight: ex.isTimed ? 0 : (Number(existing[i].weight) || 0),
         reps: Number(existing[i].reps) || 0,
         rpe: existing[i].rpe ?? '',
@@ -89,7 +94,7 @@ export function getDisplaySetsForExercise(ex, partId, dateStr) {
     } else {
       const w = ex.isTimed ? 0 : ((!prevAchieved && prevSet) ? Number(prevSet.weight) : defaultWeight);
       const r = (!prevAchieved && prevSet) ? Number(prevSet.reps) : defaultReps;
-      sets.push({ weight: w, reps: r, rpe: '', done: false, prevSet });
+      sets.push({ id: `s_init_${dateStr}_${ex.id}_${i}`, weight: w, reps: r, rpe: '', done: false, prevSet });
     }
   }
   return { sets, targetCount, prevAchieved, prev };

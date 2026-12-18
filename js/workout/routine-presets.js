@@ -36,70 +36,118 @@ export function copyRoutineToCustom(routineId) {
   return copy;
 }
 
-export function applyRoutineToDate(routine, targetDate) {
-  const st = getState();
-  const mondayKey = getMondayKey(targetDate);
-  const plan = ensureWeekPlanForWrite(mondayKey);
-  const log = ensureDailyLog(targetDate);
-
-  // Group routine exercises by mapped body part
+function groupRoutineExercisesByPart(routine) {
   const grouped = {};
-  (routine.exercises || []).sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(item => {
+  (routine.exercises || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(item => {
     const libEx = getLibraryExerciseById(item.exerciseId);
     if (!libEx) return;
     const partId = mapMuscleToBodyPart(libEx.primaryMuscle || libEx.category);
     const validPart = BODY_PARTS.some(bp => bp.id === partId) ? partId : 'chest';
     if (!grouped[validPart]) grouped[validPart] = [];
     const tplEx = libraryToTemplateExercise(libEx);
+    tplEx.partId = validPart;
     tplEx.sets = Number(item.sets) || tplEx.sets;
     tplEx.repMin = Number(item.repMin) || tplEx.repMin;
     tplEx.repMax = Number(item.repMax) || tplEx.repMax;
     tplEx.restSec = Number(item.restSec) || tplEx.restSec;
     grouped[validPart].push(tplEx);
   });
+  return grouped;
+}
 
+// Apply routine directly to a date's workout RECORD only (NEVER mutates weeklyPlans!)
+export function applyRoutineToDate(routine, targetDate) {
+  const st = getState();
+  const log = ensureDailyLog(targetDate);
+  const grouped = groupRoutineExercisesByPart(routine);
   const partIds = Object.keys(grouped);
+  const existingIds = new Set((log.addedExercises || []).map(e => e.id));
+
   partIds.forEach(pid => {
-    plan.exerciseOverrides[pid] = grouped[pid];
+    grouped[pid].forEach(ex => {
+      log.removedExerciseIds = (log.removedExerciseIds || []).filter(id => id !== ex.id);
+      if (!existingIds.has(ex.id)) {
+        log.addedExercises.push({ ...ex, partId: pid });
+        existingIds.add(ex.id);
+      }
+    });
     if (!log.extraItems.some(it => it.id === pid)) {
-      log.extraItems.push(enrichItem({ id: pid, kind: 'part' }));
+      log.extraItems.push(enrichItem({ id: pid, kind: 'part', mode: 'focus', exercises: [] }));
     }
   });
   syncLogItemsSnapshot(log, targetDate, true);
   ui.selectedDayViewId = '_weights';
   ui.exExpandContext = '';
   saveState(st);
-  showToast(`'${routine.name}' 루틴을 ${targetDate} 운동에 적용했습니다.`);
+  showToast(`'${routine.name}' 루틴을 ${targetDate} 운동 기록에 추가했습니다.`);
 }
 
+// Apply routine to a specific (mondayKey, dow) in Weekly Plan with mode: 'preset'
 export function applyRoutineToWeekPlanDay(routine, mondayKey, dow) {
   const st = getState();
   const plan = ensureWeekPlanForWrite(mondayKey);
-  const grouped = {};
-  (routine.exercises || []).sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(item => {
-    const libEx = getLibraryExerciseById(item.exerciseId);
-    if (!libEx) return;
-    const partId = mapMuscleToBodyPart(libEx.primaryMuscle || libEx.category);
-    const validPart = BODY_PARTS.some(bp => bp.id === partId) ? partId : 'chest';
-    if (!grouped[validPart]) grouped[validPart] = [];
-    const tplEx = libraryToTemplateExercise(libEx);
-    tplEx.sets = Number(item.sets) || tplEx.sets;
-    tplEx.repMin = Number(item.repMin) || tplEx.repMin;
-    tplEx.repMax = Number(item.repMax) || tplEx.repMax;
-    tplEx.restSec = Number(item.restSec) || tplEx.restSec;
-    grouped[validPart].push(tplEx);
+  const grouped = groupRoutineExercisesByPart(routine);
+  const partIds = Object.keys(grouped);
+
+  // Preserve non-part activities on that day (e.g. futsal)
+  const existingActivities = (plan.days[dow] || []).filter(it => it && it.kind === 'activity');
+  const partItems = partIds.map(pid => {
+    const en = enrichItem({ id: pid, kind: 'part' });
+    return {
+      id: en.id,
+      kind: 'part',
+      label: en.label,
+      emoji: en.emoji,
+      mode: 'preset',
+      presetId: routine.id,
+      presetName: routine.name,
+      exercises: grouped[pid]
+    };
   });
 
-  const partIds = Object.keys(grouped);
-  partIds.forEach(pid => {
-    plan.exerciseOverrides[pid] = grouped[pid];
-  });
-  plan.days[dow] = partIds.map(pid => {
-    const en = enrichItem({ id: pid, kind: 'part' });
-    return { id: en.id, kind: 'part', label: en.label, emoji: en.emoji };
-  });
+  plan.days[dow] = [...partItems, ...existingActivities];
+  ui.exExpandContext = '';
   saveState(st);
-  showToast(`'${routine.name}'을(를) ${DAY_NAMES_KR[dow]}요일 계획에 적용했습니다.`);
+  showToast(`'${routine.name}' 프리셋을 ${DAY_NAMES_KR[dow]}요일 계획에 적용했습니다.`);
+}
+
+// Picker modal opened directly from a day row in Weekly Plan
+export function openPickPresetForPlanDayModal(mondayKey, dow, onApplied) {
+  const all = getAllRoutines();
+  openModal(`
+    <div class="flex-between" style="margin-bottom:10px;">
+      <h3 style="margin:0;font-size:16px;">${DAY_NAMES_KR[dow]}요일 · 루틴 프리셋 적용</h3>
+      <button type="button" class="btn xs" id="modalCancelBtn">닫기</button>
+    </div>
+    <p class="dim" style="margin:0 0 10px;">프리셋을 선택하면 해당 요일 계획에 종목이 적용되며, 적용 후에도 종목을 자유롭게 수정·삭제할 수 있습니다.</p>
+    <div style="max-height:56dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;">
+      ${all.length === 0 ? `<p class="muted">등록된 프리셋이 없습니다.</p>` : all.map(r => {
+        const exNames = (r.exercises || []).map(e => getLibraryExerciseById(e.exerciseId)?.name || e.exerciseId).slice(0, 4).join(' · ');
+        const more = (r.exercises || []).length > 4 ? ` 외 ${(r.exercises || []).length - 4}` : '';
+        return `
+          <div class="tpl-ex-row" style="margin-bottom:8px;">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <strong style="font-size:14px;">${escapeHtml(r.name)}</strong>
+              <span class="pill ${r.isCustom ? 'primary' : ''}">${r.isCustom ? '내 루틴' : '기본'} · ${(r.exercises || []).length}종목</span>
+            </div>
+            <div class="dim" style="margin-bottom:8px;">${escapeHtml(exNames + more)}</div>
+            <button type="button" class="btn xs primary block" data-apply-preset-day="${escapeHtml(r.id)}">${DAY_NAMES_KR[dow]}요일 계획에 적용</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `);
+  document.getElementById('modalCancelBtn').onclick = closeModal;
+  document.querySelectorAll('[data-apply-preset-day]').forEach(btn => {
+    btn.onclick = () => {
+      const r = getRoutineById(btn.dataset.applyPresetDay);
+      if (r) {
+        applyRoutineToWeekPlanDay(r, mondayKey, dow);
+        closeModal();
+        if (onApplied) onApplied();
+      }
+    };
+  });
 }
 
 export function renderRoutinePresetsView() {

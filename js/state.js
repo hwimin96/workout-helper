@@ -30,9 +30,21 @@ export function getBodyPartById(partId) {
   return BODY_PARTS.find(p => p.id === partId) || null;
 }
 
-export function makePlanPartItem(partId) {
+export function makePlanPartItem(partId, mode = 'focus', exercises = [], presetMeta = null) {
   const bp = getBodyPartById(partId);
-  return { id: partId, kind: 'part', label: bp ? bp.label : partId, emoji: bp ? bp.emoji : '💪' };
+  const item = {
+    id: partId,
+    kind: 'part',
+    label: bp ? bp.label : partId,
+    emoji: bp ? bp.emoji : '💪',
+    mode,
+    exercises: Array.isArray(exercises) ? exercises : []
+  };
+  if (presetMeta && presetMeta.presetId) {
+    item.presetId = presetMeta.presetId;
+    item.presetName = presetMeta.presetName || '';
+  }
+  return item;
 }
 
 export function createDefaultMealPresets() {
@@ -174,7 +186,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 13,
+    version: 14,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
