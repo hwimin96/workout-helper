@@ -1,7 +1,7 @@
 export const APP_INFO = {
-  version: 'v1.10.0',
+  version: 'v1.11.0',
   buildDate: '2026-12-18',
-  cacheName: 'workout-helper-v27'
+  cacheName: 'workout-helper-v28'
 };
 
 export function compareVersions(a, b) {

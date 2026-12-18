@@ -187,7 +187,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 14,
+    version: 15,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
@@ -217,7 +217,8 @@ export const ui = {
   prevTab: 'home',            // home | record | plan | settings
   recordSubTab: 'workout',      // all | workout | diet | sleep | body
   workoutSubView: 'log',        // log | analysis
-  bodySubView: 'records',       // records | inbody | analysis
+  bodySubView: 'records',       // records | analysis
+  bodyShowAllHistory: false,
   bodyPeriod: '30',             // 7 | 30 | 90 | all
   dashWeightPeriod: '30',       // 7 | 30 | 90
   selectedDate: getTodayStr(),

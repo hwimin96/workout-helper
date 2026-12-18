@@ -24,7 +24,7 @@ function getDateRecordFlags(dateStr) {
   );
   const b = st.bodyLogs?.[dateStr];
   const body = Boolean(
-    (b && (b.weight != null || b.waist != null || b.smm != null || b.bodyFatPct != null)) ||
+    (b && (b.weight != null || b.waist != null || b.smm != null || b.bodyFatPct != null || b.bodyFatMass != null || b.bmr != null || (Array.isArray(b.photos) && b.photos.length > 0))) ||
     (st.inbodyLogs || []).some(ib => ib.date === dateStr)
   );
   return { workout, diet, sup, sleep, body };
@@ -81,7 +81,8 @@ function renderHomeCalendarSection() {
     if (b?.weight != null) parts.push(`${b.weight}kg`);
     else if (selInbody?.weight != null) parts.push(`${selInbody.weight}kg`);
     if (b?.waist != null) parts.push(`허리 ${b.waist}cm`);
-    if (selInbody) parts.push('인바디');
+    if (b?.smm != null || b?.bodyFatPct != null || b?.bmr != null || selInbody) parts.push('인바디');
+    if (Array.isArray(b?.photos) && b.photos.length > 0) parts.push(`사진 ${b.photos.length}`);
     bodySummary = parts.join(' · ') || '기록됨';
   }
 

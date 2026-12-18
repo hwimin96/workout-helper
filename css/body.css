@@ -37,8 +37,8 @@
 }
 
 .inbody-ocr-box {
-  padding: 10px 12px;
-  border-radius: 11px;
+  padding: 11px 12px;
+  border-radius: 12px;
   background: var(--surface-2);
   border: 1px dashed var(--primary-border);
   margin-bottom: 12px;
@@ -48,7 +48,7 @@
   margin-top: 6px;
   font-size: 12px;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .inbody-ocr-status.ok {
@@ -59,4 +59,108 @@
 .inbody-ocr-status.err {
   color: var(--danger);
   font-weight: 700;
+}
+
+.body-photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.body-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.body-photo-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.body-photo-thumb-btn {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--surface-3);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.body-photo-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.body-photo-thumb.is-missing {
+  object-fit: contain;
+  padding: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.body-photo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.body-photo-bar .btn.xs {
+  min-height: 30px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.body-history-thumbs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-top: 8px;
+  padding-bottom: 2px;
+}
+
+.body-history-thumb-btn {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.body-history-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-zoom-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.photo-zoom-img {
+  width: 100%;
+  max-height: 68dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #0d0f0d;
+  border: 1px solid var(--border);
 }

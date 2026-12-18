@@ -23,6 +23,7 @@ export const STORAGE_KEY_BACKUP_BEFORE_V11 = 'myWorkoutHelperApp_v2_backup_befor
 export const STORAGE_KEY_BACKUP_BEFORE_V12 = 'myWorkoutHelperApp_v2_backup_before_v12';
 export const STORAGE_KEY_BACKUP_BEFORE_V13 = 'myWorkoutHelperApp_v2_backup_before_v13';
 export const STORAGE_KEY_BACKUP_BEFORE_V14 = 'myWorkoutHelperApp_v2_backup_before_v14';
+export const STORAGE_KEY_BACKUP_BEFORE_V15 = 'myWorkoutHelperApp_v2_backup_before_v15';
 export const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
 const DEFAULT_SECONDARY_MAP = {
@@ -576,6 +577,52 @@ function migrateV13ToV14(st, rawBefore) {
   return st;
 }
 
+
+// v15 migration: Safely merge st.inbodyLogs into unified st.bodyLogs[dateStr] without losing any existing data
+function migrateV14ToV15(st, rawBefore) {
+  backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V15, rawBefore);
+  if (!st.bodyLogs || typeof st.bodyLogs !== 'object') st.bodyLogs = {};
+
+  if (Array.isArray(st.inbodyLogs) && st.inbodyLogs.length > 0) {
+    const sorted = [...st.inbodyLogs].sort((a, b) => String(a?.date || '').localeCompare(String(b?.date || '')));
+    const numericFields = ['weight', 'smm', 'bodyFatMass', 'bodyFatPct', 'bmi', 'visceralFat', 'bmr'];
+    sorted.forEach(ib => {
+      if (!ib || !ib.date || !/^\d{4}-\d{2}-\d{2}$/.test(ib.date)) return;
+      const existing = st.bodyLogs[ib.date] ? { ...st.bodyLogs[ib.date] } : {};
+      numericFields.forEach(k => {
+        const val = ib[k];
+        if (val !== null && val !== undefined && val !== '' && !isNaN(Number(val))) {
+          if (existing[k] === null || existing[k] === undefined || existing[k] === '') {
+            existing[k] = Number(val);
+          }
+        }
+      });
+      if (ib.memo && String(ib.memo).trim()) {
+        const ibMemo = String(ib.memo).trim();
+        const curMemo = String(existing.memo || '').trim();
+        if (!curMemo) existing.memo = ibMemo;
+        else if (!curMemo.includes(ibMemo)) existing.memo = `${curMemo} / ${ibMemo}`;
+      }
+      if (!Array.isArray(existing.photos)) existing.photos = [];
+      existing.hasInbody = true;
+      st.bodyLogs[ib.date] = existing;
+    });
+    // Clear duplicated array after safe merge so values are never stored twice
+    st.inbodyLogs = [];
+  }
+
+  // Ensure every bodyLog entry has a clean photos array
+  Object.keys(st.bodyLogs).forEach(d => {
+    const b = st.bodyLogs[d];
+    if (b && typeof b === 'object' && !Array.isArray(b.photos)) {
+      b.photos = [];
+    }
+  });
+
+  st.version = 15;
+  return st;
+}
+
 export function normalizeState(st, rawBefore) {
   if (!st || typeof st !== 'object') return createInitialState();
   if (!st.templates) st.templates = createDefaultTemplates();
@@ -621,6 +668,7 @@ export function normalizeState(st, rawBefore) {
   if ((Number(st.version) || 11) < 12) st = migrateV11ToV12(st, rawBefore);
   if ((Number(st.version) || 12) < 13) st = migrateV12ToV13(st, rawBefore);
   if ((Number(st.version) || 13) < 14) st = migrateV13ToV14(st, rawBefore);
+  if ((Number(st.version) || 14) < 15 || (Array.isArray(st.inbodyLogs) && st.inbodyLogs.length > 0)) st = migrateV14ToV15(st, rawBefore);
 
   st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
   BODY_PARTS.forEach(bp => {

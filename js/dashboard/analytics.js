@@ -52,8 +52,8 @@ export function getDaySummaryStats(dateStr) {
   const sleepDurationMin = newSleep ? Number(newSleep.durationMin) : (legacySleep && Number(legacySleep.hours) > 0 ? Math.round(Number(legacySleep.hours) * 60) : null);
   const sleepText = sleepDone ? `${formatMinutesToHM(sleepDurationMin)} ✓` : '아직이에요';
 
-  const bodyDone = Boolean(body && (body.weight != null || body.waist != null));
-  const bodyText = bodyDone ? `${body.weight != null ? `${body.weight}kg` : `허리 ${body.waist}cm`} ✓` : '이 날 아직이에요';
+  const bodyDone = Boolean(body && (body.weight != null || body.waist != null || body.smm != null || body.bodyFatPct != null || body.bodyFatMass != null || body.bmr != null || (Array.isArray(body.photos) && body.photos.length > 0)));
+  const bodyText = bodyDone ? `${body.weight != null ? `${body.weight}kg` : (body.waist != null ? `허리 ${body.waist}cm` : '신체 기록')} ✓` : '이 날 아직이에요';
 
   const completedCount = [workoutDone, dietDone, sleepDone, bodyDone].filter(Boolean).length;
   return {

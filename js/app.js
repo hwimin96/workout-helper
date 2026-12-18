@@ -21,7 +21,10 @@ import {
   getOverloadUnitText, getTargetSetCount
 } from './workout/progressive-overload.js';
 import { openCustomMealModal, openMealPresetsModal } from './nutrition/nutrition.js';
-import { openInbodyModal } from './body/inbody.js';
+import {
+  handleBodyPhotoFilesSelected, handleReplaceBodyPhoto, handleDeleteBodyPhoto,
+  openBodyPhotoZoomModal, handleRunOcrOnBodyPhoto, deleteBodyLogAndPhotos, hydrateBodyPhotoElements
+} from './body/body-records.js';
 import {
   LIBRARY_UI_GROUPS, getLibraryExerciseById, addLibraryExerciseToDate, addMultipleLibraryExercisesToDate,
   toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal, updateExerciseLibraryResultsOnly, openWorkoutAddExerciseModal
@@ -216,6 +219,9 @@ export function renderApp() {
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === ui.activeTab);
     });
+    if (ui.activeTab === 'record' && ui.recordSubTab === 'body') {
+      hydrateBodyPhotoElements(main);
+    }
   } catch (err) {
     console.error('[WorkoutHelper render error]', err);
     main.innerHTML = `
@@ -635,6 +641,7 @@ window.addEventListener('pointercancel', () => {
 });
 
 let isImeComposing = false;
+let pendingReplaceBodyPhotoId = null;
 
 appMain.addEventListener('compositionstart', (e) => {
   if (e.target.id === 'libSearchInput' || e.target.id === 'recordFeedSearchInput') {
@@ -1094,13 +1101,57 @@ appMain.addEventListener('click', (e) => {
   const bPerBtn = e.target.closest('[data-body-period]');
   if (bPerBtn) { ui.bodyPeriod = bPerBtn.dataset.bodyPeriod; renderApp(); return; }
 
-  if (e.target.closest('#openAddInbodyBtn')) { openInbodyModal(null, renderApp); return; }
-  const editIb = e.target.closest('[data-edit-inbody]');
-  if (editIb) { openInbodyModal(editIb.dataset.editInbody, renderApp); return; }
-  const delIb = e.target.closest('[data-del-inbody]');
-  if (delIb) {
-    st.inbodyLogs = (st.inbodyLogs || []).filter(x => x.id !== delIb.dataset.delInbody);
-    saveState(); renderApp(); showToast('인바디 기록이 삭제되었습니다.'); return;
+  if (e.target.closest('#bodyPhotoAlbumBtn')) {
+    document.getElementById('bodyPhotoAlbumInput')?.click();
+    return;
+  }
+  if (e.target.closest('#bodyPhotoCameraBtn')) {
+    document.getElementById('bodyPhotoCameraInput')?.click();
+    return;
+  }
+  const zoomPhotoBtn = e.target.closest('[data-body-photo-zoom]');
+  if (zoomPhotoBtn) {
+    openBodyPhotoZoomModal(zoomPhotoBtn.dataset.bodyPhotoZoom, zoomPhotoBtn.dataset.photoDate || ui.selectedDate);
+    return;
+  }
+  const aiPhotoBtn = e.target.closest('[data-body-photo-ai]');
+  if (aiPhotoBtn) {
+    handleRunOcrOnBodyPhoto(aiPhotoBtn.dataset.bodyPhotoAi);
+    return;
+  }
+  const replacePhotoBtn = e.target.closest('[data-body-photo-replace]');
+  if (replacePhotoBtn) {
+    pendingReplaceBodyPhotoId = replacePhotoBtn.dataset.bodyPhotoReplace;
+    document.getElementById('bodyPhotoReplaceInput')?.click();
+    return;
+  }
+  const delPhotoBtn = e.target.closest('[data-body-photo-del]');
+  if (delPhotoBtn) {
+    const pid = delPhotoBtn.dataset.bodyPhotoDel;
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">사진 삭제</h3>
+      <p class="muted" style="margin:0 0 12px;">이 인바디 사진을 삭제할까요? (입력된 수치는 유지됩니다)</p>
+      <div class="grid-2"><button type="button" class="btn" id="modalCancelBtn">취소</button><button type="button" class="btn danger" id="confirmDelBodyPhotoBtn">삭제</button></div>
+    `);
+    document.getElementById('modalCancelBtn').onclick = closeModal;
+    document.getElementById('confirmDelBodyPhotoBtn').onclick = () => {
+      closeModal();
+      handleDeleteBodyPhoto(pid, ui.selectedDate, renderApp);
+    };
+    return;
+  }
+  const editBodyBtn = e.target.closest('[data-edit-body]');
+  if (editBodyBtn) {
+    ui.selectedDate = editBodyBtn.dataset.editBody;
+    ui.bodySubView = 'records';
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (e.target.closest('#toggleAllBodyHistoryBtn')) {
+    ui.bodyShowAllHistory = !ui.bodyShowAllHistory;
+    renderApp();
+    return;
   }
 
   const feedOpenBtn = e.target.closest('[data-feed-open]');
@@ -1333,7 +1384,20 @@ appMain.addEventListener('click', (e) => {
   if (delMealBtn) { const log = st.dailyLogs[ui.selectedDate]; if (log) { log.meals = log.meals.filter(m => m.id !== delMealBtn.dataset.delMeal); saveState(); renderApp(); } return; }
 
   const delBodyBtn = e.target.closest('[data-del-body]');
-  if (delBodyBtn) { delete st.bodyLogs[delBodyBtn.dataset.delBody]; saveState(); renderApp(); showToast('신체 기록이 삭제되었습니다.'); return; }
+  if (delBodyBtn) {
+    const dStr = delBodyBtn.dataset.delBody;
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">신체 기록 삭제</h3>
+      <p class="muted" style="margin:0 0 12px;"><strong>${escapeHtml(dStr)}</strong>의 신체 수치와 연결된 인바디 사진을 모두 삭제할까요?</p>
+      <div class="grid-2"><button type="button" class="btn" id="modalCancelBtn">취소</button><button type="button" class="btn danger" id="confirmDelBodyLogBtn">삭제</button></div>
+    `);
+    document.getElementById('modalCancelBtn').onclick = closeModal;
+    document.getElementById('confirmDelBodyLogBtn').onclick = () => {
+      closeModal();
+      deleteBodyLogAndPhotos(dStr, renderApp);
+    };
+    return;
+  }
 
   // Calendar
   if (e.target.closest('#calPrevMonthBtn')) { ui.calMonth -= 1; if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear -= 1; } renderApp(); return; }
@@ -1456,6 +1520,30 @@ appMain.addEventListener('change', (e) => {
   if (e.target.classList && e.target.classList.contains('step-input')) { return; }
   const st = getState();
   if (e.target.id === 'importJsonFile') { handleJsonImportFile(e.target.files[0], renderApp); e.target.value = ''; return; }
+  if (e.target.id === 'bodyDateInput') {
+    if (e.target.value && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+      ui.selectedDate = e.target.value;
+      renderApp();
+    }
+    return;
+  }
+  if (e.target.id === 'bodyPhotoAlbumInput' || e.target.id === 'bodyPhotoCameraInput') {
+    const targetDate = document.getElementById('bodyDateInput')?.value || ui.selectedDate;
+    const files = e.target.files;
+    handleBodyPhotoFilesSelected(files, targetDate, renderApp).finally(() => { e.target.value = ''; });
+    return;
+  }
+  if (e.target.id === 'bodyPhotoReplaceInput') {
+    const file = e.target.files && e.target.files[0];
+    const pid = pendingReplaceBodyPhotoId;
+    pendingReplaceBodyPhotoId = null;
+    e.target.value = '';
+    if (file && pid) {
+      const targetDate = document.getElementById('bodyDateInput')?.value || ui.selectedDate;
+      handleReplaceBodyPhoto(pid, file, targetDate, renderApp);
+    }
+    return;
+  }
   if (e.target.id === 'deleteLogDateInput') { ui.deleteLogDate = e.target.value; return; }
   if (e.target.id === 'focusPartSelect') { st.settings.focusPart = e.target.value; saveState(); showToast('중점 부위가 변경되었습니다.'); return; }
   if (e.target.id === 'recordFeedMonthSel') { ui.recordFeedMonth = e.target.value; renderApp(); return; }
@@ -1528,23 +1616,29 @@ appMain.addEventListener('submit', (e) => {
     e.preventDefault();
     const d = document.getElementById('bodyDateInput').value;
     if (!d) return;
+    const prevEntry = st.bodyLogs?.[d] || {};
+    const existingPhotos = Array.isArray(prevEntry.photos) ? prevEntry.photos : [];
     const record = {
       weight: toOptNum(document.getElementById('bodyWeightInput').value),
-      bodyFatPct: toOptNum(document.getElementById('bodyBfInput').value),
       smm: toOptNum(document.getElementById('bodySmmInput').value),
       bodyFatMass: toOptNum(document.getElementById('bodyBfmInput').value),
+      bodyFatPct: toOptNum(document.getElementById('bodyBfInput').value),
+      bmi: toOptNum(document.getElementById('bodyBmiInput')?.value),
+      bmr: toOptNum(document.getElementById('bodyBmrInput')?.value),
+      visceralFat: toOptNum(document.getElementById('bodyVisInput')?.value),
       waist: toOptNum(document.getElementById('bodyWaistInput').value),
       chest: toOptNum(document.getElementById('bodyChestInput').value),
-      bmi: toOptNum(document.getElementById('bodyBmiInput')?.value),
-      visceralFat: toOptNum(document.getElementById('bodyVisInput')?.value),
       shoulder: toOptNum(document.getElementById('bodyShoulderInput')?.value),
       arm: toOptNum(document.getElementById('bodyArmInput')?.value),
       thigh: toOptNum(document.getElementById('bodyThighInput')?.value),
-      memo: document.getElementById('bodyMemoInput')?.value.trim() || ''
+      memo: document.getElementById('bodyMemoInput')?.value.trim() || '',
+      photos: existingPhotos
     };
-    const hasAny = Object.entries(record).some(([k, v]) => k !== 'memo' && v !== null);
-    if (!hasAny) { showToast('최소 1개 이상의 수치를 입력해 주세요.'); return; }
+    const hasAny = Object.entries(record).some(([k, v]) => !['memo', 'photos'].includes(k) && v !== null)
+      || existingPhotos.length > 0 || record.memo !== '';
+    if (!hasAny) { showToast('최소 1개 이상의 수치나 사진을 입력해 주세요.'); return; }
     st.bodyLogs[d] = record;
+    ui.selectedDate = d;
     saveState(); renderApp(); showToast(`${d} 신체 기록이 저장되었습니다.`); return;
   }
   if (e.target.id === 'volumeTargetsForm') {

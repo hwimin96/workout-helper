@@ -31,7 +31,7 @@ function hasSleepOnDate(st, d) {
 
 function hasBodyOnDate(st, d) {
   const b = st.bodyLogs?.[d];
-  if (b && (b.weight != null || b.waist != null || b.smm != null || b.bodyFatPct != null)) return true;
+  if (b && (b.weight != null || b.waist != null || b.smm != null || b.bodyFatPct != null || b.bodyFatMass != null || b.bmr != null || (Array.isArray(b.photos) && b.photos.length > 0))) return true;
   return (st.inbodyLogs || []).some(ib => ib && ib.date === d);
 }
 
