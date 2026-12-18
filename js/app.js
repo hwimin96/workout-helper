@@ -8,6 +8,7 @@ import {
   roundNum, toOptNum, escapeHtml, showToast, openModal, closeModal
 } from './utils.js';
 import { initTheme, applyTheme, getThemeMeta } from './theme.js';
+import { initSync, saveSyncConfig, testCloudSync, pushToCloud, pullFromCloud, scheduleAutoPush } from './sync.js';
 import { renderHomeTab } from './dashboard/dashboard.js';
 import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab, openSleepDetailModal } from './records/records.js';
@@ -1396,10 +1397,22 @@ appMain.addEventListener('click', (e) => {
         pill.textContent = active ? '적용 중' : '선택';
       }
     });
+    scheduleAutoPush();
     showToast(`${meta.name} 테마가 적용되었습니다.`);
     return;
   }
 
+  if (e.target.closest('#syncPushNowBtn')) { pushToCloud({ force: true, silent: false }); return; }
+  if (e.target.closest('#syncPullNowBtn')) {
+    openModal(`
+      <h3 style="margin:0 0 8px;font-size:16px;">클라우드에서 내려받기</h3>
+      <p class="muted" style="margin:0 0 12px;">구글 시트에 저장된 최신 기록으로 이 기기의 데이터를 덮어쓸까요?<br/>현재 기기 데이터는 복원 전 자동 백업됩니다.</p>
+      <div class="grid-2"><button type="button" class="btn" id="modalCancelBtn">취소</button><button type="button" class="btn primary" id="confirmSyncPullBtn">내려받기</button></div>
+    `);
+    document.getElementById('modalCancelBtn').onclick = closeModal;
+    document.getElementById('confirmSyncPullBtn').onclick = () => { closeModal(); pullFromCloud({ force: true, silent: false }); };
+    return;
+  }
   if (e.target.closest('#openAchievementsModalBtn')) { openAchievementsModal(); return; }
   if (e.target.closest('#checkAppUpdateBtn')) { handleCheckAppUpdate(); return; }
   if (e.target.closest('#forceReloadAppBtn')) { handleForceReloadApp(); return; }
@@ -1474,6 +1487,15 @@ appMain.addEventListener('change', (e) => {
 
 appMain.addEventListener('submit', (e) => {
   const st = getState();
+  if (e.target.id === 'syncConfigForm') {
+    e.preventDefault();
+    const url = document.getElementById('syncUrlInput')?.value.trim() || '';
+    const token = document.getElementById('syncTokenInput')?.value || '';
+    const autoSync = Boolean(document.getElementById('syncAutoChk')?.checked);
+    saveSyncConfig({ webAppUrl: url, token, autoSync });
+    testCloudSync();
+    return;
+  }
   if (e.target.id === 'cardioForm') {
     e.preventDefault();
     const minutes = Math.max(1, parseInt(document.getElementById('cardioMinutesInput').value, 10) || 20);
@@ -1585,3 +1607,4 @@ if ('serviceWorker' in navigator) {
 
 startSupplementReminderPoller();
 renderApp();
+initSync(renderApp);

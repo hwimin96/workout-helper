@@ -2,7 +2,27 @@ import { showToast, getTodayStr, getMondayKey, getDayOfWeekFromDateStr, addDays 
 import { createInitialState, createDefaultWeekPlan, getBodyPartById } from './state.js';
 import { STORAGE_KEY_V1, STORAGE_KEY_V2, STORAGE_KEY_PRE_IMPORT, normalizeState, migrateV1ToV2 } from './migration.js';
 
+const UPDATED_AT_KEY = 'myWorkoutHelperApp_updatedAt';
 let _state = null;
+let _onStateSavedHook = null;
+
+export function registerOnStateSavedHook(fn) {
+  _onStateSavedHook = typeof fn === 'function' ? fn : null;
+}
+
+export function getLocalUpdatedAt() {
+  try {
+    return Number(localStorage.getItem(UPDATED_AT_KEY)) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+export function setLocalUpdatedAt(ts) {
+  try {
+    localStorage.setItem(UPDATED_AT_KEY, String(Number(ts) || Date.now()));
+  } catch (e) {}
+}
 
 export function getState() {
   if (!_state) _state = loadState();
@@ -37,9 +57,13 @@ export function loadState() {
   return initial;
 }
 
-export function saveState(st = _state) {
+export function saveState(st = _state, opts = {}) {
   try {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(st));
+    if (!opts.skipSync) {
+      setLocalUpdatedAt(Date.now());
+      if (_onStateSavedHook) _onStateSavedHook();
+    }
   } catch (e) {
     showToast('저장 공간이 부족합니다. 설정 > 데이터에서 JSON 백업을 권장합니다.');
   }

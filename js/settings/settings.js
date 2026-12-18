@@ -3,6 +3,7 @@ import { BODY_PARTS, createDefaultNutritionTargets, createDefaultWeeklyVolumeTar
 import { normalizeState } from '../migration.js';
 import { APP_INFO, checkForAppUpdate, forceReloadApp } from '../version.js';
 import { COLOR_THEMES, getSavedThemeId, applyTheme } from '../theme.js';
+import { getSyncConfig, renderSyncStatusInner } from '../sync.js';
 import { escapeHtml, getTodayStr, DAY_NAMES_KR, getDayOfWeekFromDateStr, openModal, closeModal, showToast, downloadFile } from '../utils.js';
 
 export function renderSettingsTab() {
@@ -13,6 +14,7 @@ export function renderSettingsTab() {
   const vt = s.weeklyVolumeTargets || createDefaultWeeklyVolumeTargets();
   const allKcalEqual = Number(nt.rest.kcal) === Number(nt.upper.kcal) && Number(nt.upper.kcal) === Number(nt.lower.kcal);
   const activeThemeId = getSavedThemeId(s.theme);
+  const syncCfg = getSyncConfig();
 
   return `
     <div class="card" style="margin-bottom:12px;">
@@ -154,6 +156,35 @@ export function renderSettingsTab() {
           </div>
           <button type="submit" class="btn primary block">신체·목표 저장</button>
         </form>
+      </div>
+    </details>
+
+    
+    <details class="settings-details" data-sec="sync" ${ui.openSettingsSections.has('sync') ? 'open' : ''}>
+      <summary class="settings-summary">클라우드 동기화 (Google Sheets)</summary>
+      <div class="settings-body">
+        <div id="syncStatusBox" class="update-status-box" style="margin-bottom:10px;">
+          ${renderSyncStatusInner()}
+        </div>
+        <form id="syncConfigForm">
+          <div class="field">
+            <label for="syncUrlInput">Apps Script 웹 앱 URL</label>
+            <input id="syncUrlInput" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(syncCfg.webAppUrl)}" />
+          </div>
+          <div class="field">
+            <label for="syncTokenInput">동기화 비밀번호 (토큰)</label>
+            <input id="syncTokenInput" class="input" type="password" autocomplete="off" placeholder="Code.gs에 설정한 SYNC_TOKEN" value="${escapeHtml(syncCfg.token)}" />
+          </div>
+          <label class="checkbox-row" style="margin-bottom:10px;">
+            <input type="checkbox" id="syncAutoChk" ${syncCfg.autoSync ? 'checked' : ''} />
+            <span>자동 동기화 켜기 (기록 수정 시 자동 업로드 · 앱 열 때 자동 불러오기)</span>
+          </label>
+          <button type="submit" class="btn primary block" style="margin-bottom:8px;">설정 저장 및 연결 테스트</button>
+        </form>
+        <div class="grid-2">
+          <button type="button" class="btn sm" id="syncPushNowBtn">지금 업로드</button>
+          <button type="button" class="btn sm" id="syncPullNowBtn">지금 내려받기</button>
+        </div>
       </div>
     </details>
 

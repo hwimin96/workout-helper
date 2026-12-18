@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workout-helper-v25';
+const CACHE_NAME = 'workout-helper-v26';
 const APP_SHELL = [
   './',
   './index.html',
@@ -21,6 +21,7 @@ const APP_SHELL = [
   './js/app.js',
   './js/version.js',
   './js/theme.js',
+  './js/sync.js',
   './js/state.js',
   './js/storage.js',
   './js/migration.js',
