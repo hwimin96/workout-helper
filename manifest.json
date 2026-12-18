@@ -4,8 +4,8 @@
   "description": "운동·식단·수면·인바디 통합 개인 헬스 관리 웹앱",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b0d11",
-  "theme_color": "#0b0d11",
+  "background_color": "#171a18",
+  "theme_color": "#171a18",
   "orientation": "portrait",
   "icons": [
     {

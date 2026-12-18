@@ -12,7 +12,7 @@ import { getDaySummaryStats } from './dashboard/analytics.js';
 import { renderRecordTab, openSleepDetailModal } from './records/records.js';
 import {
   getTodayExerciseList, ensureExerciseLog, openExerciseModal,
-  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly
+  openDeleteExerciseScopeModal, openAddActivityModalForDate, reorderExerciseInPart, updateWorkoutHistoryResultsOnly, renderExerciseSetsHtml, addSetToExercise, deleteSetFromExercise, restoreDeletedSet
 } from './workout/workout.js';
 import {
   getDisplaySetsForExercise, isSessionOverloadAchieved, canExerciseProgress,
@@ -22,7 +22,7 @@ import { openCustomMealModal, openMealPresetsModal } from './nutrition/nutrition
 import { openInbodyModal } from './body/inbody.js';
 import {
   LIBRARY_UI_GROUPS, getLibraryExerciseById, addLibraryExerciseToDate, addMultipleLibraryExercisesToDate,
-  toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal, updateExerciseLibraryResultsOnly
+  toggleFavoriteExercise, restoreDefaultExercises, openExerciseDetailModal, openCustomExerciseModal, updateExerciseLibraryResultsOnly, openWorkoutAddExerciseModal
 } from './workout/exercise-library.js';
 import {
   getRoutineById, copyRoutineToCustom, applyRoutineToDate,
@@ -338,13 +338,51 @@ function toggleSetDone(exId, partId, setIdx) {
   if (nextDone) {
     const allList = getTodayExerciseList(ui.selectedDate);
     const lastEntry = allList[allList.length - 1];
-    const isLast = lastEntry && lastEntry.ex.id === exId && setIdx === getTargetSetCount(ex, partId, ui.selectedDate) - 1;
+    const isLast = lastEntry && lastEntry.ex.id === exId && setIdx === exLog.sets.length - 1;
     if (isLast) {
       stopRestTimer(); releaseWakeLock(); showToast('마지막 세트 완료! 오늘 운동 수고하셨습니다');
     } else {
       requestWakeLockOnWorkout(); startRestTimer(ex.restSec, ex.name);
     }
   }
+}
+
+
+let activeUndoTimer = null;
+function showUndoSnackbar(message, onUndo) {
+  let el = document.getElementById('undoSnackbar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'undoSnackbar';
+    el.className = 'undo-snackbar';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `
+    <span style="font-size:13px;font-weight:700;">${escapeHtml(message)}</span>
+    <button type="button" class="btn xs primary" id="undoSnackbarActionBtn" style="min-height:34px;padding:4px 12px;">실행 취소</button>
+  `;
+  el.classList.add('show');
+  clearTimeout(activeUndoTimer);
+  const btn = document.getElementById('undoSnackbarActionBtn');
+  if (btn) {
+    btn.onclick = () => {
+      clearTimeout(activeUndoTimer);
+      el.classList.remove('show');
+      if (onUndo) onUndo();
+    };
+  }
+  activeUndoTimer = setTimeout(() => { el.classList.remove('show'); }, 5000);
+}
+
+function refreshExerciseSetsDom(exId, partId) {
+  const ex = getExercisesForPartOnDate(partId, ui.selectedDate).find(e => e.id === exId);
+  if (!ex) return;
+  const wrap = document.querySelector(`.ex-sets-wrap[data-ex-sets-wrap="${exId}"]`);
+  if (!wrap) return;
+  const disp = getDisplaySetsForExercise(ex, partId, ui.selectedDate);
+  wrap.innerHTML = renderExerciseSetsHtml(ex, partId, disp.sets);
+  updateExerciseCardStatus(exId, partId, false);
+  updateWorkoutProgressSummary();
 }
 
 // Global Event Delegation
@@ -967,7 +1005,40 @@ appMain.addEventListener('click', (e) => {
   }
 
   const addExPartBtn = e.target.closest('[data-add-ex-part]');
-  if (addExPartBtn) { openExerciseModal(addExPartBtn.dataset.addExPart, null, 'week', null, () => { closeModal(); renderApp(); }); return; }
+  if (addExPartBtn) {
+    openWorkoutAddExerciseModal(addExPartBtn.dataset.addExPart, ui.selectedDate, () => { renderApp(); });
+    return;
+  }
+
+  const addSetBtn = e.target.closest('[data-add-set-btn]');
+  if (addSetBtn) {
+    const exId = addSetBtn.dataset.exId;
+    const partId = addSetBtn.dataset.partId;
+    const res = addSetToExercise(exId, partId, ui.selectedDate);
+    if (res) refreshExerciseSetsDom(exId, partId);
+    return;
+  }
+
+  const delSetBtn = e.target.closest('[data-del-set-btn]');
+  if (delSetBtn) {
+    const row = delSetBtn.closest('.set-row');
+    if (!row) return;
+    const exId = row.dataset.exId;
+    const partId = row.dataset.partId;
+    const setIdx = Number(row.dataset.setIdx);
+    const res = deleteSetFromExercise(exId, partId, setIdx, ui.selectedDate);
+    if (res) {
+      refreshExerciseSetsDom(exId, partId);
+      const undoPayload = res.undoData;
+      showUndoSnackbar(`${undoPayload.exName} ${setIdx + 1}세트 삭제됨`, () => {
+        if (restoreDeletedSet(undoPayload)) {
+          refreshExerciseSetsDom(undoPayload.exId, undoPayload.partId);
+          showToast('삭제한 세트를 복구했습니다.');
+        }
+      });
+    }
+    return;
+  }
 
   const doneBtn = e.target.closest('[data-done-btn]');
   if (doneBtn) { const row = doneBtn.closest('.set-row'); if (row) toggleSetDone(row.dataset.exId, row.dataset.partId, Number(row.dataset.setIdx)); return; }

@@ -202,7 +202,7 @@ export function renderHomeTab() {
         <div class="streak-mini">
           <div class="flex-between">
             <span class="dim">현재 연속 기록</span>
-            ${g.achievedMilestone ? `<span class="pill primary" style="padding:1px 6px;font-size:10.5px;">${escapeHtml(g.achievedMilestone.label)}</span>` : ''}
+            ${g.achievedMilestone ? `<span class="pill gold" style="padding:1px 6px;font-size:10.5px;">${escapeHtml(g.achievedMilestone.label)}</span>` : ''}
           </div>
           <div style="font-size:18px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;">${g.currentStreak}<span style="font-size:12px;color:var(--text-muted);font-weight:600;">일</span></div>
           <div class="dim">휴식일 자동 보호</div>
@@ -280,11 +280,11 @@ export function renderHomeTab() {
         </div>
         <div>
           <div class="flex-between" style="font-size:11.5px;"><span class="muted">탄수</span><strong>${stats.carbs}/${targets.carbs}g</strong></div>
-          <div class="dash-macro-bar"><div class="dash-macro-fill" style="width:${carbPct}%;background:#38bdf8;"></div></div>
+          <div class="dash-macro-bar"><div class="dash-macro-fill" style="width:${carbPct}%;background:#7d98a1;"></div></div>
         </div>
         <div>
           <div class="flex-between" style="font-size:11.5px;"><span class="muted">지방</span><strong>${stats.fat}/${targets.fat}g</strong></div>
-          <div class="dash-macro-bar"><div class="dash-macro-fill" style="width:${fatPct}%;background:#f59e0b;"></div></div>
+          <div class="dash-macro-bar"><div class="dash-macro-fill" style="width:${fatPct}%;background:#c59b5f;"></div></div>
         </div>
       </div>
     </div>

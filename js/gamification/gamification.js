@@ -216,7 +216,7 @@ export function showLevelUpBanner(newLevel, totalXp) {
   }
   el.innerHTML = `
     <div>
-      <div style="font-size:11.5px;font-weight:800;color:var(--primary);">LEVEL UP</div>
+      <div style="font-size:11.5px;font-weight:800;color:var(--gold);">LEVEL UP</div>
       <div style="font-size:14.5px;font-weight:800;">레벨 ${newLevel} 달성 · 누적 ${totalXp.toLocaleString()} XP</div>
     </div>
     <span class="xp-level-badge">LV.${newLevel}</span>
@@ -236,12 +236,12 @@ export function openAchievementsModal() {
     </div>
     <div style="margin-bottom:12px;">
       ${g.achievements.map(a => `
-        <div class="meal-item" style="opacity:${a.unlocked ? '1' : '0.58'};border-color:${a.unlocked ? 'var(--primary-border)' : 'var(--border)'};">
+        <div class="meal-item" style="opacity:${a.unlocked ? '1' : '0.58'};border-color:${a.unlocked ? 'var(--gold-border)' : 'var(--border)'};">
           <div>
             <div style="font-size:13.5px;font-weight:700;">${a.unlocked ? '✓ ' : '○ '}${escapeHtml(a.title)}</div>
             <div class="dim">${escapeHtml(a.desc)}${a.unlockedAt ? ` · ${escapeHtml(a.unlockedAt)}` : ''}</div>
           </div>
-          <span class="pill ${a.unlocked ? 'primary' : ''}">+${a.xp} XP</span>
+          <span class="pill ${a.unlocked ? 'gold' : ''}">+${a.xp} XP</span>
         </div>
       `).join('')}
     </div>

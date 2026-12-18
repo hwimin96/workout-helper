@@ -86,7 +86,7 @@ export function createDefaultTricepsTemplate() {
 
 export function createDefaultBicepsTemplate() {
   return [
-    { id: 'ex_curl', name: '덤벨 / 이지바 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 10, countVolume: true, secondaryParts: [] },
+    { id: 'ex_curl', name: '덤벨 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 10, countVolume: true, secondaryParts: [] },
     { id: 'ex_inc_curl', name: '인클라인 덤벨 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 8, countVolume: true, secondaryParts: [] },
     { id: 'ex_hammer_curl', name: '해머 컬', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 1, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 10, countVolume: true, secondaryParts: [] }
   ];
@@ -107,12 +107,12 @@ export function createDefaultTemplates() {
     chest: [
       { id: 'ex_bench', name: '벤치프레스', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 60, countVolume: true, secondaryParts: ['triceps', 'shoulders'] },
       { id: 'ex_inc_db', name: '인클라인 덤벨 프레스', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true, secondaryParts: ['shoulders', 'triceps'] },
-      { id: 'ex_dips', name: '딥스 / 체스트 프레스', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 45, countVolume: true, secondaryParts: ['triceps'] },
-      { id: 'ex_fly', name: '케이블 / 펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 40, countVolume: true, secondaryParts: [] }
+      { id: 'ex_dips', name: '딥스', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 45, countVolume: true, secondaryParts: ['triceps'] },
+      { id: 'ex_fly', name: '펙덱 플라이', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 40, countVolume: true, secondaryParts: [] }
     ],
     back: [
-      { id: 'ex_pulldown', name: '풀업 / 랫풀다운', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 60, countVolume: true, secondaryParts: ['biceps'] },
-      { id: 'ex_bb_row', name: '바벨 / 티바 로우', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 55, countVolume: true, secondaryParts: ['biceps'] },
+      { id: 'ex_pulldown', name: '랫풀다운', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 60, countVolume: true, secondaryParts: ['biceps'] },
+      { id: 'ex_bb_row', name: '바벨 벤트오버 로우', type: 'main', sets: 4, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 55, countVolume: true, secondaryParts: ['biceps'] },
       { id: 'ex_cable_row', name: '시티드 케이블 로우', type: 'acc', sets: 3, repMin: 10, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 55, countVolume: true, secondaryParts: ['biceps'] },
       { id: 'ex_arm_pd', name: '암풀다운', type: 'acc', sets: 3, repMin: 12, repMax: 15, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 30, countVolume: true, secondaryParts: [] }
     ],
@@ -120,7 +120,7 @@ export function createDefaultTemplates() {
       { id: 'ex_squat', name: '바벨 스쿼트', type: 'main', sets: 4, repMin: 6, repMax: 8, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 80, countVolume: true, secondaryParts: ['abs'] },
       { id: 'ex_rdl', name: '루마니안 데드리프트', type: 'main', sets: 3, repMin: 8, repMax: 10, increment: 2.5, restSec: 120, isTimed: false, isBodyweight: false, defaultWeight: 70, countVolume: true, secondaryParts: ['back'] },
       { id: 'ex_bss', name: '불가리안 스플릿 스쿼트', type: 'acc', sets: 3, repMin: 10, repMax: 10, increment: 2, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 12, countVolume: true, secondaryParts: [] },
-      { id: 'ex_kb_swing', name: '케틀벨 스윙 / 박스 점프', type: 'acc', sets: 3, repMin: 12, repMax: 12, increment: 2, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 16, countVolume: true, secondaryParts: [] },
+      { id: 'ex_kb_swing', name: '케틀벨 스윙', type: 'acc', sets: 3, repMin: 12, repMax: 12, increment: 2, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 16, countVolume: true, secondaryParts: [] },
       { id: 'ex_plank', name: '플랭크', type: 'core', sets: 3, repMin: 45, repMax: 60, increment: 5, restSec: 60, isTimed: true, isBodyweight: false, defaultWeight: 0, countVolume: true, secondaryParts: ['abs'] }
     ],
     shoulders: [
@@ -174,7 +174,7 @@ export function createDefaultSettings() {
 export function createInitialState() {
   const mondayKey = getMondayKey(getTodayStr());
   return {
-    version: 12,
+    version: 13,
     templates: createDefaultTemplates(),
     activityTypes: createDefaultActivityTypes(),
     mealPresets: createDefaultMealPresets(),
@@ -192,6 +192,7 @@ export function createInitialState() {
     sleepLogs: {},
     sleepSettings: { targetMinutes: 450 },
     gamification: { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 },
+    exerciseLegacyMap: {},
     settings: createDefaultSettings()
   };
 }

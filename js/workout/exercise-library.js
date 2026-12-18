@@ -873,3 +873,394 @@ export function openCustomExerciseModal(editId, onSaved) {
     if (onSaved) onSaved();
   };
 }
+
+
+export function normalizeExerciseName(name) {
+  return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function findLibraryExerciseByName(name) {
+  const target = normalizeExerciseName(name);
+  if (!target) return null;
+  return getMergedExerciseLibrary(true).find(ex => normalizeExerciseName(ex.name) === target) || null;
+}
+
+// Auto-register a custom exercise into st.customExercises without creating duplicates
+export function registerCustomExerciseToLibrary({
+  name,
+  category = 'chest',
+  primaryMuscle = null,
+  type = 'compound',
+  equipment = 'dumbbell',
+  defaultSets = 3,
+  repMin = 8,
+  repMax = 12,
+  restSec = 90,
+  increment = 2.5,
+  defaultWeight = 20,
+  isTimed = false,
+  isBodyweight = false,
+  isCardio = false,
+  description = '',
+  memo = ''
+}) {
+  const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!cleanName) return { exercise: null, created: false, duplicate: false };
+
+  const existing = findLibraryExerciseByName(cleanName);
+  if (existing) {
+    // Re-activate if it was hidden/inactive
+    const st = getState();
+    if (existing.isActive === false) {
+      if (existing.isCustom) {
+        const t = (st.customExercises || []).find(c => c.id === existing.id);
+        if (t) t.isActive = true;
+      } else {
+        if (!st.exerciseOverrides) st.exerciseOverrides = {};
+        st.exerciseOverrides[existing.id] = { ...(st.exerciseOverrides[existing.id] || {}), isActive: true, _deleted: false };
+      }
+      saveState(st);
+    }
+    return { exercise: existing, created: false, duplicate: true };
+  }
+
+  const st = getState();
+  if (!Array.isArray(st.customExercises)) st.customExercises = [];
+  const pMuscle = primaryMuscle || category;
+  const newEx = {
+    id: `cx_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    name: cleanName,
+    category,
+    primaryMuscle: pMuscle,
+    secondaryMuscles: [],
+    type,
+    equipment: isBodyweight ? 'bodyweight' : equipment,
+    defaultSets: Math.max(1, Number(defaultSets) || 3),
+    repMin: Math.max(1, Number(repMin) || 8),
+    repMax: Math.max(Number(repMin) || 8, Number(repMax) || 12),
+    restSec: Math.max(0, Number(restSec) || 90),
+    increment: Math.max(0, Number(increment) || (isTimed ? 5 : (isBodyweight ? 2 : 2.5))),
+    defaultWeight: (isTimed || isBodyweight) ? 0 : (Number(defaultWeight) || 20),
+    isTimed: Boolean(isTimed),
+    isBodyweight: Boolean(isBodyweight),
+    isCardio: Boolean(isCardio),
+    description: String(description || '').trim(),
+    memo: String(memo || '').trim(),
+    isBuiltIn: false,
+    isCustom: true,
+    isFavorite: false,
+    isActive: true
+  };
+  st.customExercises.push(newEx);
+  saveState(st);
+  return { exercise: newEx, created: true, duplicate: false };
+}
+
+// 2-way Workout Add Exercise Modal:
+//   Tab A: 운동 라이브러리에서 불러오기 (IME-safe search, category & type filters, multi-select / instant add, duplicate guard)
+//   Tab B: 직접 운동 추가 (auto-registers to Exercise Library + adds to current workout)
+export function openWorkoutAddExerciseModal(defaultPartId, targetDate, onDone) {
+  const mapPartToUiCat = (pid) => ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'lower', 'abs'].includes(pid) ? pid : 'all';
+  const mapPartToLibCat = (pid) => pid === 'lower' ? 'quads' : (['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs'].includes(pid) ? pid : 'chest');
+
+  let activeMode = 'library'; // 'library' | 'custom'
+  let searchQuery = '';
+  let catFilter = mapPartToUiCat(defaultPartId);
+  let typeFilter = 'all';
+  let isComposing = false;
+  const selectedIds = new Set();
+  const openGroups = new Set(catFilter !== 'all' ? [catFilter] : ['chest']);
+
+  const renderModalShell = () => {
+    openModal(`
+      <div class="flex-between" style="margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">운동 종목 추가</h3>
+        <button type="button" class="btn xs" id="wkAddCloseBtn">닫기</button>
+      </div>
+
+      <div class="segment-bar" style="margin-bottom:10px;">
+        <button type="button" class="segment-btn ${activeMode === 'library' ? 'active' : ''}" data-wk-add-mode="library">라이브러리에서 불러오기</button>
+        <button type="button" class="segment-btn ${activeMode === 'custom' ? 'active' : ''}" data-wk-add-mode="custom">직접 운동 추가</button>
+      </div>
+
+      <div id="wkAddModeBody"></div>
+    `);
+
+    document.getElementById('wkAddCloseBtn').onclick = () => { closeModal(); if (onDone) onDone(); };
+    document.querySelectorAll('[data-wk-add-mode]').forEach(btn => {
+      btn.onclick = () => {
+        activeMode = btn.dataset.wkAddMode;
+        document.querySelectorAll('[data-wk-add-mode]').forEach(b => b.classList.toggle('active', b.dataset.wkAddMode === activeMode));
+        renderModeBody();
+      };
+    });
+
+    renderModeBody();
+  };
+
+  const renderModeBody = () => {
+    const bodyEl = document.getElementById('wkAddModeBody');
+    if (!bodyEl) return;
+
+    if (activeMode === 'library') {
+      bodyEl.innerHTML = `
+        <div class="field" style="margin-bottom:8px;">
+          <input id="wkLibSearchInput" class="input" type="search" autocomplete="off" placeholder="운동명, 부위, 장비 검색..." value="${escapeHtml(searchQuery)}" />
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <select id="wkLibCatSel" class="select" style="min-height:38px;font-size:13px;">
+            <option value="all" ${catFilter === 'all' ? 'selected' : ''}>모든 부위</option>
+            ${LIBRARY_UI_GROUPS.map(g => `<option value="${g.id}" ${catFilter === g.id ? 'selected' : ''}>${g.emoji} ${g.label}</option>`).join('')}
+          </select>
+          <select id="wkLibTypeSel" class="select" style="min-height:38px;font-size:13px;">
+            <option value="all" ${typeFilter === 'all' ? 'selected' : ''}>모든 유형</option>
+            ${EXERCISE_TYPES.map(t => `<option value="${t.id}" ${typeFilter === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+          </select>
+        </div>
+        <div id="wkLibListBox" style="max-height:44dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:10px;"></div>
+        <div class="flex-between" style="gap:6px;padding-top:8px;border-top:1px solid var(--border);">
+          <button type="button" class="btn sm" id="wkLibClearBtn">선택 해제</button>
+          <button type="button" class="btn sm primary" id="wkLibBatchBtn" style="flex:1;">종목을 선택하세요</button>
+        </div>
+      `;
+
+      const listBox = document.getElementById('wkLibListBox');
+      const searchInp = document.getElementById('wkLibSearchInput');
+      const catSel = document.getElementById('wkLibCatSel');
+      const typeSel = document.getElementById('wkLibTypeSel');
+      const batchBtn = document.getElementById('wkLibBatchBtn');
+      const clearBtn = document.getElementById('wkLibClearBtn');
+
+      const updateFooter = () => {
+        const c = selectedIds.size;
+        batchBtn.textContent = c > 0 ? `${c}개 운동에 추가` : '종목을 선택하세요';
+        batchBtn.disabled = c === 0;
+        batchBtn.style.opacity = c === 0 ? '0.5' : '1';
+        clearBtn.disabled = c === 0;
+        clearBtn.style.opacity = c === 0 ? '0.5' : '1';
+      };
+
+      const renderList = () => {
+        const alreadySet = getAlreadyAddedExerciseIdsForDate(targetDate);
+        const all = getMergedExerciseLibrary(false);
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = all.filter(ex => {
+          if (catFilter !== 'all' && mapExerciseToUiGroup(ex) !== catFilter) return false;
+          if (typeFilter !== 'all' && ex.type !== typeFilter) return false;
+          if (q) {
+            const grp = getUiGroupMeta(mapExerciseToUiGroup(ex));
+            const hay = `${ex.name} ${grp.label} ${getCategoryLabel(ex.category)} ${getEquipmentLabel(ex.equipment)} ${ex.description || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listBox.innerHTML = `
+            <div style="text-align:center;padding:18px 8px;">
+              <p class="muted" style="margin:0 0 10px;">검색 결과가 없습니다.</p>
+              <button type="button" class="btn xs primary" id="wkLibSwitchToCustomBtn">'${escapeHtml(searchQuery.trim() || '새 운동')}' 직접 추가하기</button>
+            </div>
+          `;
+          const swBtn = document.getElementById('wkLibSwitchToCustomBtn');
+          if (swBtn) {
+            swBtn.onclick = () => {
+              activeMode = 'custom';
+              document.querySelectorAll('[data-wk-add-mode]').forEach(b => b.classList.toggle('active', b.dataset.wkAddMode === activeMode));
+              renderModeBody();
+            };
+          }
+          updateFooter();
+          return;
+        }
+
+        const renderRow = (ex, showBadge) => {
+          const isAdded = alreadySet.has(ex.id);
+          const isSel = selectedIds.has(ex.id);
+          const grp = getUiGroupMeta(mapExerciseToUiGroup(ex));
+          return `
+            <div class="lib-row ${isSel ? 'selected' : ''}" style="margin-bottom:5px;padding:8px;">
+              <button type="button" class="lib-select-btn" data-wklib-sel="${escapeHtml(ex.id)}" ${isAdded ? 'disabled style="opacity:0.4;"' : ''} aria-label="${escapeHtml(ex.name)} 선택">✓</button>
+              <button type="button" class="lib-row-main" data-wklib-sel="${escapeHtml(ex.id)}">
+                <div style="font-size:13.5px;font-weight:700;">
+                  ${escapeHtml(ex.name)}
+                  ${showBadge ? `<span class="pill" style="margin-left:4px;">${grp.label}</span>` : ''}
+                  ${isAdded ? `<span class="pill success" style="margin-left:4px;">추가됨</span>` : ''}
+                  ${ex.isCustom ? `<span class="pill primary" style="margin-left:4px;">내 운동</span>` : ''}
+                </div>
+                <div class="dim">${escapeHtml(getCategoryLabel(ex.category))} · ${escapeHtml(getExerciseTypeLabel(ex.type))} · ${escapeHtml(getEquipmentLabel(ex.equipment))}</div>
+              </button>
+              <button type="button" class="btn xs ${isAdded ? '' : 'primary'}" data-wklib-instant="${escapeHtml(ex.id)}" ${isAdded ? 'disabled style="opacity:0.45;"' : ''}>${isAdded ? '됨' : '+'}</button>
+            </div>
+          `;
+        };
+
+        if (q) {
+          listBox.innerHTML = filtered.map(ex => renderRow(ex, true)).join('');
+        } else {
+          listBox.innerHTML = LIBRARY_UI_GROUPS.map(grp => {
+            const items = filtered.filter(ex => mapExerciseToUiGroup(ex) === grp.id);
+            if (items.length === 0) return '';
+            const isOpen = catFilter !== 'all' || openGroups.has(grp.id);
+            const selInGrp = items.filter(ex => selectedIds.has(ex.id)).length;
+            return `
+              <div class="lib-cat-group ${isOpen ? '' : 'collapsed'}" style="margin-bottom:7px;">
+                <button type="button" class="lib-cat-header" style="min-height:42px;padding:8px 10px;font-size:13.5px;" data-wklib-grp="${grp.id}">
+                  <div class="flex-row" style="gap:6px;">
+                    <span>${grp.emoji} ${grp.label}</span>
+                    <span class="pill">${items.length}</span>
+                    ${selInGrp > 0 ? `<span class="pill primary">${selInGrp}</span>` : ''}
+                  </div>
+                  <span class="dim">${isOpen ? '▴' : '▾'}</span>
+                </button>
+                <div class="lib-cat-body" style="padding:6px;">
+                  ${items.map(ex => renderRow(ex, false)).join('')}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+        updateFooter();
+      };
+
+      // IME-safe search listeners
+      searchInp.addEventListener('compositionstart', () => { isComposing = true; });
+      searchInp.addEventListener('compositionend', (e) => { isComposing = false; searchQuery = e.target.value; renderList(); });
+      searchInp.addEventListener('input', (e) => { if (e.isComposing || isComposing) return; searchQuery = e.target.value; renderList(); });
+      catSel.addEventListener('change', (e) => { catFilter = e.target.value; if (catFilter !== 'all') openGroups.add(catFilter); renderList(); });
+      typeSel.addEventListener('change', (e) => { typeFilter = e.target.value; renderList(); });
+
+      listBox.addEventListener('click', (e) => {
+        const grpBtn = e.target.closest('[data-wklib-grp]');
+        if (grpBtn) {
+          const gid = grpBtn.dataset.wklibGrp;
+          if (openGroups.has(gid)) openGroups.delete(gid); else openGroups.add(gid);
+          renderList();
+          return;
+        }
+        const instBtn = e.target.closest('[data-wklib-instant]');
+        if (instBtn) {
+          const ex = getLibraryExerciseById(instBtn.dataset.wklibInstant);
+          if (ex) {
+            const r = addLibraryExerciseToDate(ex, targetDate);
+            if (r !== 'duplicate') { closeModal(); if (onDone) onDone(); }
+          }
+          return;
+        }
+        const selBtn = e.target.closest('[data-wklib-sel]');
+        if (selBtn) {
+          const id = selBtn.dataset.wklibSel;
+          if (getAlreadyAddedExerciseIdsForDate(targetDate).has(id)) {
+            showToast('이미 오늘 운동에 추가된 종목입니다.');
+            return;
+          }
+          if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+          renderList();
+        }
+      });
+
+      clearBtn.onclick = () => { selectedIds.clear(); renderList(); };
+      batchBtn.onclick = () => {
+        if (selectedIds.size === 0) return;
+        addMultipleLibraryExercisesToDate(selectedIds, targetDate);
+        closeModal();
+        if (onDone) onDone();
+      };
+
+      renderList();
+      return;
+    }
+
+    // Mode B: 직접 운동 추가 (자동 라이브러리 등록)
+    const initCat = mapPartToLibCat(defaultPartId);
+    bodyEl.innerHTML = `
+      <form id="wkDirectAddForm">
+        <div class="field">
+          <label for="wkDirName">운동명 (필수)</label>
+          <input id="wkDirName" class="input" type="text" value="${escapeHtml(searchQuery.trim())}" placeholder="예: 덤벨 풀오버" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="wkDirCat">운동 부위</label>
+            <select id="wkDirCat" class="select">
+              ${LIBRARY_CATEGORIES.filter(c => c.id !== 'cardio').map(c => `<option value="${c.id}" ${c.id === initCat ? 'selected' : ''}>${c.emoji} ${c.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label for="wkDirType">운동 유형</label>
+            <select id="wkDirType" class="select">
+              ${EXERCISE_TYPES.filter(t => t.id !== 'cardio').map(t => `<option value="${t.id}">${t.label}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="wkDirMode">기록 방식</label>
+            <select id="wkDirMode" class="select">
+              <option value="weight">무게 × 횟수</option>
+              <option value="bodyweight">맨몸 (횟수 + 추가중량)</option>
+              <option value="timed">시간형 (초)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wkDirEquip">사용 장비</label>
+            <select id="wkDirEquip" class="select">
+              ${EQUIPMENT_TYPES.filter(eq => eq.id !== 'cardio').map(eq => `<option value="${eq.id}" ${eq.id === 'dumbbell' ? 'selected' : ''}>${eq.label}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="wkDirSets">세트 수</label><input id="wkDirSets" class="input" type="text" inputmode="numeric" value="3" /></div>
+          <div class="field"><label for="wkDirMin">최소(회/초)</label><input id="wkDirMin" class="input" type="text" inputmode="numeric" value="8" /></div>
+          <div class="field"><label for="wkDirMax">최대(회/초)</label><input id="wkDirMax" class="input" type="text" inputmode="numeric" value="12" /></div>
+        </div>
+        <div class="field">
+          <label for="wkDirDesc">운동 설명 (선택)</label>
+          <input id="wkDirDesc" class="input" type="text" placeholder="자극 부위, 세팅 팁 등" />
+        </div>
+        <div class="dim" style="margin-bottom:10px;">※ 직접 추가한 운동은 오늘 운동 기록에 추가되면서 <strong>운동 라이브러리에도 자동 등록</strong>됩니다.</div>
+        <button type="submit" class="btn primary block">운동 추가 및 라이브러리 등록</button>
+      </form>
+    `;
+
+    document.getElementById('wkDirectAddForm').onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('wkDirName').value.trim();
+      if (!name) return;
+      const cat = document.getElementById('wkDirCat').value;
+      const type = document.getElementById('wkDirType').value;
+      const mode = document.getElementById('wkDirMode').value;
+      const equip = document.getElementById('wkDirEquip').value;
+      const sets = Math.max(1, parseInt(document.getElementById('wkDirSets').value, 10) || 3);
+      const repMin = Math.max(1, parseInt(document.getElementById('wkDirMin').value, 10) || 8);
+      const repMax = Math.max(repMin, parseInt(document.getElementById('wkDirMax').value, 10) || 12);
+      const desc = document.getElementById('wkDirDesc').value.trim();
+
+      const reg = registerCustomExerciseToLibrary({
+        name,
+        category: cat,
+        primaryMuscle: cat,
+        type,
+        equipment: equip,
+        defaultSets: sets,
+        repMin,
+        repMax,
+        restSec: type === 'compound' ? 120 : 90,
+        isTimed: mode === 'timed',
+        isBodyweight: mode === 'bodyweight' || equip === 'bodyweight',
+        description: desc
+      });
+
+      if (!reg.exercise) return;
+      const addRes = addLibraryExerciseToDate(reg.exercise, targetDate);
+      if (addRes !== 'duplicate') {
+        if (reg.created) showToast(`'${reg.exercise.name}' 추가 및 라이브러리 자동 등록 완료`);
+        else showToast(`기존 라이브러리의 '${reg.exercise.name}'을(를) 운동에 추가했습니다.`);
+      }
+      closeModal();
+      if (onDone) onDone();
+    };
+  };
+
+  renderModalShell();
+}

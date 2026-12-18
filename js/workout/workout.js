@@ -15,7 +15,7 @@ import {
 } from './progressive-overload.js';
 import { getAllExerciseCatalog, getExerciseStats } from './exercise-history.js';
 import { getWeeklyMuscleVolume } from './volume-analysis.js';
-import { renderExerciseLibraryView } from './exercise-library.js';
+import { renderExerciseLibraryView, registerCustomExerciseToLibrary } from './exercise-library.js';
 import { renderRoutinePresetsView } from './routine-presets.js';
 import { renderCardioSection } from './cardio.js';
 
@@ -59,12 +59,97 @@ export function ensureExerciseLog(dateStr, ex, partId) {
     const targetCount = getTargetSetCount(ex, partId, dateStr);
     const cur = log.exercises[ex.id];
     cur.name = ex.name; cur.partId = partId; cur.isTimed = Boolean(ex.isTimed); cur.isBodyweight = Boolean(ex.isBodyweight);
-    while (cur.sets.length < targetCount) {
-      const last = cur.sets[cur.sets.length - 1] || { weight: (ex.isTimed || ex.isBodyweight) ? 0 : (ex.defaultWeight || 0), reps: ex.repMin || 8 };
-      cur.sets.push({ weight: last.weight, reps: last.reps, rpe: '', done: false });
+    if (!cur._customSets) {
+      while (cur.sets.length < targetCount) {
+        const last = cur.sets[cur.sets.length - 1] || { weight: (ex.isTimed || ex.isBodyweight) ? 0 : (ex.defaultWeight || 0), reps: ex.repMin || 8 };
+        cur.sets.push({ weight: last.weight, reps: last.reps, rpe: '', done: false });
+      }
     }
   }
   return log.exercises[ex.id];
+}
+
+
+const TRASH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+
+export function renderExerciseSetsHtml(ex, partId, sets) {
+  const rowsHtml = sets.length === 0
+    ? `<div class="dim" style="text-align:center;padding:10px 4px;">세트가 없습니다. 아래 버튼으로 세트를 추가하세요.</div>`
+    : sets.map((s, idx) => `
+      <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(partId)}" data-set-idx="${idx}">
+        <div class="set-controls">
+          <span class="set-num-badge">${idx + 1}</span>
+          ${!ex.isTimed ? `
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1">−</button>
+              <div class="step-input-wrap">
+                <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" />
+                <span class="step-unit">${ex.isBodyweight ? '+kg' : 'kg'}</span>
+              </div>
+              <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1">+</button>
+            </div>
+          ` : ''}
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1">−</button>
+            <div class="step-input-wrap">
+              <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" />
+              <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
+            </div>
+            <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1">+</button>
+          </div>
+          <button type="button" class="done-btn" data-done-btn aria-label="${idx + 1}세트 완료">${s.done ? '✓' : (idx + 1)}</button>
+          <button type="button" class="set-del-btn" data-del-set-btn aria-label="${idx + 1}세트 삭제" title="세트 삭제">${TRASH_SVG}</button>
+        </div>
+      </div>
+    `).join('');
+
+  return `
+    <div class="ex-sets-list">${rowsHtml}</div>
+    <button type="button" class="add-set-btn" data-add-set-btn data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(partId)}">
+      + 세트 추가
+    </button>
+  `;
+}
+
+export function addSetToExercise(exId, partId, dateStr = ui.selectedDate) {
+  const ex = getExercisesForPartOnDate(partId, dateStr).find(e => e.id === exId);
+  if (!ex) return null;
+  const exLog = ensureExerciseLog(dateStr, ex, partId);
+  const prev = exLog.sets[exLog.sets.length - 1];
+  const nextWeight = ex.isTimed ? 0 : (prev ? Number(prev.weight) || 0 : (ex.isBodyweight ? 0 : (Number(ex.defaultWeight) || 0)));
+  const nextReps = prev ? (Number(prev.reps) || Number(ex.repMin) || 8) : (Number(ex.repMin) || 8);
+  exLog.sets.push({ weight: nextWeight, reps: nextReps, rpe: '', done: false });
+  exLog._customSets = true;
+  saveState(getState());
+  return { ex, sets: exLog.sets };
+}
+
+export function deleteSetFromExercise(exId, partId, setIdx, dateStr = ui.selectedDate) {
+  const ex = getExercisesForPartOnDate(partId, dateStr).find(e => e.id === exId);
+  if (!ex) return null;
+  const exLog = ensureExerciseLog(dateStr, ex, partId);
+  if (setIdx < 0 || setIdx >= exLog.sets.length) return null;
+  const [removedSet] = exLog.sets.splice(setIdx, 1);
+  exLog._customSets = true;
+  saveState(getState());
+  return {
+    ex,
+    sets: exLog.sets,
+    undoData: { dateStr, exId, partId, setIdx, removedSet: { ...removedSet }, exName: ex.name }
+  };
+}
+
+export function restoreDeletedSet(undoData) {
+  if (!undoData) return null;
+  const { dateStr, exId, partId, setIdx, removedSet } = undoData;
+  const ex = getExercisesForPartOnDate(partId, dateStr).find(e => e.id === exId);
+  if (!ex) return null;
+  const exLog = ensureExerciseLog(dateStr, ex, partId);
+  const insertAt = Math.min(Math.max(0, setIdx), exLog.sets.length);
+  exLog.sets.splice(insertAt, 0, { ...removedSet });
+  exLog._customSets = true;
+  saveState(getState());
+  return { ex, sets: exLog.sets };
 }
 
 export function getLastCompletedWorkoutDay(beforeDateStr) {
@@ -390,32 +475,8 @@ function renderWorkoutLogView() {
             </div>
             <div class="ex-prev-line">${escapeHtml(prevLine)}</div>
             ${rec.ready ? `<div class="ex-rec-box">${escapeHtml(rec.text)}</div>` : ''}
-            <div>
-              ${disp.sets.map((s, idx) => `
-                <div class="set-row ${s.done ? 'done' : ''}" data-ex-id="${escapeHtml(ex.id)}" data-part-id="${escapeHtml(part.id)}" data-set-idx="${idx}">
-                  <div class="set-controls">
-                    ${!ex.isTimed ? `
-                      <div class="stepper">
-                        <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="-1">−</button>
-                        <div class="step-input-wrap">
-                          <input type="text" inputmode="decimal" class="step-input" data-field="weight" value="${s.weight}" />
-                          <span class="step-unit">${ex.isBodyweight ? '+kg' : 'kg'}</span>
-                        </div>
-                        <button type="button" class="step-btn" data-step-btn data-field="weight" data-dir="1">+</button>
-                      </div>
-                    ` : ''}
-                    <div class="stepper">
-                      <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="-1">−</button>
-                      <div class="step-input-wrap">
-                        <input type="text" inputmode="numeric" class="step-input" data-field="reps" value="${s.reps}" />
-                        <span class="step-unit">${ex.isTimed ? '초' : '회'}</span>
-                      </div>
-                      <button type="button" class="step-btn" data-step-btn data-field="reps" data-dir="1">+</button>
-                    </div>
-                    <button type="button" class="done-btn" data-done-btn>${s.done ? '✓' : (idx + 1)}</button>
-                  </div>
-                </div>
-              `).join('')}
+            <div class="ex-sets-wrap" data-ex-sets-wrap="${escapeHtml(ex.id)}">
+              ${renderExerciseSetsHtml(ex, part.id, disp.sets)}
             </div>
           </div>
         </div>
@@ -528,6 +589,25 @@ export function openExerciseModal(partId, editIdx, defaultScope, customMondayKey
       secondaryParts
     };
     if (updated.repMax < updated.repMin) updated.repMax = updated.repMin;
+    if (!isEdit) {
+      const catId = partId === 'lower' ? 'quads' : (['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs'].includes(partId) ? partId : 'chest');
+      const reg = registerCustomExerciseToLibrary({
+        name: updated.name,
+        category: catId,
+        primaryMuscle: catId,
+        type: updated.type === 'main' ? 'compound' : (updated.type === 'core' ? 'core' : 'isolation'),
+        equipment: updated.isBodyweight ? 'bodyweight' : 'dumbbell',
+        defaultSets: updated.sets,
+        repMin: updated.repMin,
+        repMax: updated.repMax,
+        restSec: updated.restSec,
+        increment: updated.increment,
+        defaultWeight: updated.defaultWeight,
+        isTimed: updated.isTimed,
+        isBodyweight: updated.isBodyweight
+      });
+      if (reg.exercise) updated.id = reg.exercise.id;
+    }
     if (scope === 'week') {
       const plan = ensureWeekPlanForWrite(mondayKey);
       if (!Array.isArray(plan.exerciseOverrides[partId])) plan.exerciseOverrides[partId] = JSON.parse(JSON.stringify(st.templates[partId] || []));

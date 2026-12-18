@@ -10,7 +10,7 @@
 }
 
 .meal-slot-btn { min-height: 40px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
-.meal-slot-btn.active { background: var(--primary); color: #fff; }
+.meal-slot-btn.active { background: var(--primary); color: var(--primary-ink); }
 
 .water-inline {
   display: flex;

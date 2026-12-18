@@ -5096,6 +5096,40 @@ export const BUILTIN_EXERCISES = [
     "prosCons": "",
     "alternatives": [],
     "muscleRatio": null
+  },
+  {
+    "id": "lib_quad_box_jump",
+    "name": "박스 점프",
+    "category": "quads",
+    "primaryMuscle": "quads",
+    "secondaryMuscles": [
+      "glutes",
+      "calves"
+    ],
+    "type": "compound",
+    "equipment": "other",
+    "defaultSets": 3,
+    "repMin": 10,
+    "repMax": 12,
+    "restSec": 90,
+    "increment": 1,
+    "defaultWeight": 0,
+    "isTimed": false,
+    "isBodyweight": true,
+    "isCardio": false,
+    "description": "하체 폭발력과 순발력을 기르는 플라이오메트릭 점프 운동",
+    "memo": "",
+    "isBuiltIn": true,
+    "isCustom": false,
+    "isFavorite": false,
+    "isActive": true,
+    "imageUrl": "",
+    "howTo": "",
+    "cautions": "",
+    "difficulty": "intermediate",
+    "prosCons": "",
+    "alternatives": [],
+    "muscleRatio": null
   }
 ];
 
@@ -5296,3 +5330,13 @@ export const BUILTIN_ROUTINES = [
     ]
   }
 ];
+
+// Legacy combined exercise ID -> individual separated exercise IDs (preserves historical compatibility)
+export const LEGACY_SPLIT_EXERCISE_MAP = {
+  ex_curl: { legacyName: '덤벨 / 이지바 컬', primaryName: '덤벨 컬', splitIds: ['ex_curl', 'lib_bi_ez_curl'] },
+  ex_dips: { legacyName: '딥스 / 체스트 프레스', primaryName: '딥스', splitIds: ['ex_dips', 'lib_chest_press_m'] },
+  ex_fly: { legacyName: '케이블 / 펙덱 플라이', primaryName: '펙덱 플라이', splitIds: ['ex_fly', 'lib_chest_cable_cross'] },
+  ex_pulldown: { legacyName: '풀업 / 랫풀다운', primaryName: '랫풀다운', splitIds: ['ex_pulldown', 'ex_bw_pullup'] },
+  ex_bb_row: { legacyName: '바벨 / 티바 로우', primaryName: '바벨 벤트오버 로우', splitIds: ['ex_bb_row', 'lib_back_tbar'] },
+  ex_kb_swing: { legacyName: '케틀벨 스윙 / 박스 점프', primaryName: '케틀벨 스윙', splitIds: ['ex_kb_swing', 'lib_quad_box_jump'] }
+};

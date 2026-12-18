@@ -40,8 +40,12 @@ export function canExerciseProgress(ex, sets) {
 
 export function getDisplaySetsForExercise(ex, partId, dateStr) {
   const st = getState();
-  const targetCount = getTargetSetCount(ex, partId, dateStr);
-  const existing = st.dailyLogs[dateStr]?.exercises?.[ex.id]?.sets;
+  const baseTargetCount = getTargetSetCount(ex, partId, dateStr);
+  const exLogObj = st.dailyLogs[dateStr]?.exercises?.[ex.id];
+  const existing = exLogObj?.sets;
+  const targetCount = (exLogObj && Array.isArray(existing) && (exLogObj._customSets || existing.length > baseTargetCount))
+    ? existing.length
+    : baseTargetCount;
   const prev = getLastCompletedSession(ex.id, dateStr);
   const inc = Number(ex.increment) || 0;
 

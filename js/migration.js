@@ -1,4 +1,5 @@
 import { getTodayStr, getMondayKey, addDays, WEEK_ORDER } from './utils.js';
+import { BUILTIN_EXERCISES, LEGACY_SPLIT_EXERCISE_MAP } from './workout/exercise-library-data.js';
 import {
   BODY_PARTS, EXCLUDED_VOLUME_IDS, makePlanPartItem,
   createDefaultTemplates, createDefaultActivityTypes, createDefaultMealPresets,
@@ -20,6 +21,7 @@ export const STORAGE_KEY_BACKUP_BEFORE_V9 = 'myWorkoutHelperApp_v2_backup_before
 export const STORAGE_KEY_BACKUP_BEFORE_V10 = 'myWorkoutHelperApp_v2_backup_before_v10';
 export const STORAGE_KEY_BACKUP_BEFORE_V11 = 'myWorkoutHelperApp_v2_backup_before_v11';
 export const STORAGE_KEY_BACKUP_BEFORE_V12 = 'myWorkoutHelperApp_v2_backup_before_v12';
+export const STORAGE_KEY_BACKUP_BEFORE_V13 = 'myWorkoutHelperApp_v2_backup_before_v13';
 export const STORAGE_KEY_PRE_IMPORT = 'myWorkoutHelperApp_v2_pre_import_backup';
 
 const DEFAULT_SECONDARY_MAP = {
@@ -266,6 +268,7 @@ function migrateV7ToV8(st, rawBefore) {
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
+  if (!st.exerciseLegacyMap || typeof st.exerciseLegacyMap !== 'object') st.exerciseLegacyMap = {};
 
   if (Array.isArray(st.mealPresets)) {
     const defMap = {};
@@ -322,6 +325,7 @@ function migrateV8ToV9(st, rawBefore) {
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
+  if (!st.exerciseLegacyMap || typeof st.exerciseLegacyMap !== 'object') st.exerciseLegacyMap = {};
   if (st.dailyLogs && typeof st.dailyLogs === 'object') {
     Object.keys(st.dailyLogs).forEach(d => {
       const l = st.dailyLogs[d];
@@ -355,6 +359,7 @@ function migrateV9ToV10(st, rawBefore) {
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
+  if (!st.exerciseLegacyMap || typeof st.exerciseLegacyMap !== 'object') st.exerciseLegacyMap = {};
   st.version = 10;
   return st;
 }
@@ -421,6 +426,99 @@ function migrateV11ToV12(st, rawBefore) {
   return st;
 }
 
+
+// v13 migration: Separate combined exercise names into individual library/template items while preserving all historical dailyLogs
+function migrateV12ToV13(st, rawBefore) {
+  backupKeyOnce(STORAGE_KEY_BACKUP_BEFORE_V13, rawBefore);
+  if (!st.exerciseLegacyMap || typeof st.exerciseLegacyMap !== 'object') {
+    st.exerciseLegacyMap = {};
+  }
+
+  // Record built-in legacy split mapping for traceability
+  Object.entries(LEGACY_SPLIT_EXERCISE_MAP).forEach(([legacyId, info]) => {
+    if (!st.exerciseLegacyMap[legacyId]) {
+      st.exerciseLegacyMap[legacyId] = {
+        originalName: info.legacyName,
+        splitIds: [...info.splitIds]
+      };
+    }
+  });
+
+  // 1) Normalize known combined names in templates & weeklyPlans.exerciseOverrides (keeps exact IDs & user sets/reps/restSec)
+  const cleanTemplateList = (arr) => {
+    if (!Array.isArray(arr)) return arr;
+    return arr.map(ex => {
+      if (!ex || !ex.id) return ex;
+      const meta = LEGACY_SPLIT_EXERCISE_MAP[ex.id];
+      if (meta && ex.name === meta.legacyName) {
+        return { ...ex, name: meta.primaryName };
+      }
+      return ex;
+    });
+  };
+
+  if (st.templates && typeof st.templates === 'object') {
+    Object.keys(st.templates).forEach(pid => {
+      st.templates[pid] = cleanTemplateList(st.templates[pid]);
+    });
+  }
+  if (st.weeklyPlans && typeof st.weeklyPlans === 'object') {
+    Object.keys(st.weeklyPlans).forEach(wk => {
+      const ov = st.weeklyPlans[wk]?.exerciseOverrides;
+      if (ov && typeof ov === 'object') {
+        Object.keys(ov).forEach(pid => {
+          ov[pid] = cleanTemplateList(ov[pid]);
+        });
+      }
+    });
+  }
+
+  // 2) Split user customExercises that combine multiple exercises with ' / ' (only when clearly separated)
+  if (Array.isArray(st.customExercises) && st.customExercises.length > 0) {
+    const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const existingNames = new Set(BUILTIN_EXERCISES.map(e => norm(e.name)));
+    const nextCustom = [];
+
+    st.customExercises.forEach((cx, idx) => {
+      if (!cx || !cx.name) return;
+      const rawName = String(cx.name).trim();
+      // Split only on explicit spaced slash ' / ' or comma ', ' where each part is >= 2 chars
+      const parts = rawName.includes(' / ')
+        ? rawName.split(' / ').map(p => p.trim()).filter(p => p.length >= 2)
+        : (rawName.includes(', ') ? rawName.split(', ').map(p => p.trim()).filter(p => p.length >= 2) : [rawName]);
+
+      if (parts.length > 1) {
+        const splitIds = [];
+        parts.forEach((pName, pIdx) => {
+          const nKey = norm(pName);
+          const builtinMatch = BUILTIN_EXERCISES.find(b => norm(b.name) === nKey);
+          if (builtinMatch) {
+            splitIds.push(builtinMatch.id);
+            return;
+          }
+          if (existingNames.has(nKey)) return;
+          existingNames.add(nKey);
+          const newId = pIdx === 0 ? cx.id : `${cx.id}_split_${pIdx}_${idx}`;
+          splitIds.push(newId);
+          nextCustom.push({ ...cx, id: newId, name: pName });
+        });
+        st.exerciseLegacyMap[cx.id] = { originalName: rawName, splitIds };
+      } else {
+        const nKey = norm(rawName);
+        if (!existingNames.has(nKey)) {
+          existingNames.add(nKey);
+          nextCustom.push(cx);
+        }
+      }
+    });
+    st.customExercises = nextCustom;
+  }
+
+  // NOTE: st.dailyLogs is intentionally NEVER modified or deleted so historical records remain 100% intact.
+  st.version = 13;
+  return st;
+}
+
 export function normalizeState(st, rawBefore) {
   if (!st || typeof st !== 'object') return createInitialState();
   if (!st.templates) st.templates = createDefaultTemplates();
@@ -438,6 +536,7 @@ export function normalizeState(st, rawBefore) {
   if (!st.sleepLogs || typeof st.sleepLogs !== 'object') st.sleepLogs = {};
   if (!st.sleepSettings || typeof st.sleepSettings !== 'object') st.sleepSettings = { targetMinutes: 450 };
   if (!st.gamification || typeof st.gamification !== 'object') st.gamification = { claimedEvents: {}, unlockedAchievements: {}, lastNotifiedLevel: 1, bestStreak: 0 };
+  if (!st.exerciseLegacyMap || typeof st.exerciseLegacyMap !== 'object') st.exerciseLegacyMap = {};
   if (!st.settings) st.settings = createDefaultSettings();
   if (!st.settings.focusPart) st.settings.focusPart = 'chest';
   if (!st.settings.nutritionTargets) {
@@ -463,6 +562,7 @@ export function normalizeState(st, rawBefore) {
   if ((Number(st.version) || 9) < 10) st = migrateV9ToV10(st, rawBefore);
   if ((Number(st.version) || 10) < 11) st = migrateV10ToV11(st, rawBefore);
   if ((Number(st.version) || 11) < 12) st = migrateV11ToV12(st, rawBefore);
+  if ((Number(st.version) || 12) < 13) st = migrateV12ToV13(st, rawBefore);
 
   st.activityTypes = st.activityTypes.filter(a => a && a.id !== 'weights').map(a => ({ ...a, kind: 'duration' }));
   BODY_PARTS.forEach(bp => {

@@ -14,8 +14,8 @@
 }
 
 .xp-hero-card {
-  background: linear-gradient(145deg, #171c15 0%, #14161a 100%);
-  border: 1px solid var(--primary-border);
+  background: var(--surface);
+  border: 1px solid var(--gold-border);
   border-radius: var(--radius);
   padding: 14px;
   margin-bottom: var(--space-gap);
@@ -27,8 +27,8 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-ink);
+  background: var(--gold);
+  color: var(--gold-ink);
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: -0.2px;
@@ -90,9 +90,9 @@
 }
 
 .ach-chip.unlocked {
-  border-color: var(--primary-border);
-  background: var(--primary-soft);
-  color: var(--primary);
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 
 .dash-primary-card {
@@ -157,11 +157,11 @@
 .home-cal-num { font-size: 12px; font-weight: 700; line-height: 1; }
 .home-cal-dots { display: flex; align-items: center; justify-content: center; gap: 2.5px; min-height: 6px; }
 .rec-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
-.rec-dot.workout { background: #a3e635; }
-.rec-dot.diet { background: #22c55e; }
-.rec-dot.sup { background: #a78bfa; }
-.rec-dot.sleep { background: #f59e0b; }
-.rec-dot.body { background: #f472b6; }
+.rec-dot.workout { background: #a3a58a; }
+.rec-dot.diet { background: #7ea17c; }
+.rec-dot.sup { background: #9a8eb5; }
+.rec-dot.sleep { background: #c5ae7b; }
+.rec-dot.body { background: #b88b92; }
 .home-cal-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 11px; color: var(--text-muted); }
 .home-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .home-cal-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
