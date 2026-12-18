@@ -581,11 +581,11 @@ export function openExerciseModal(partId, editIdx, defaultScope, customMondayKey
   const ex = isDayEdit
     ? (getExerciseDefForDate(customExId, partId, ui.selectedDate) || { id: customExId, name: '', type: 'acc', sets: 3, repMin: 8, repMax: 12, increment: 2.5, restSec: 90, isTimed: false, isBodyweight: false, defaultWeight: 20, countVolume: true, secondaryParts: [] })
     : (isEdit ? list[editIdx] : {
-    id: `ex_${Date.now()}_${Math.floor(Math.random() * 1000)}`, name: '', type: 'acc',
-    sets: 3, repMin: 10, repMax: 12, increment: partId === 'bodyweight' ? 2 : 2.5, restSec: 90,
-    isTimed: false, isBodyweight: partId === 'bodyweight', defaultWeight: partId === 'bodyweight' ? 0 : 20,
-    countVolume: true, secondaryParts: []
-  };
+      id: `ex_${Date.now()}_${Math.floor(Math.random() * 1000)}`, name: '', type: 'acc',
+      sets: 3, repMin: 10, repMax: 12, increment: partId === 'bodyweight' ? 2 : 2.5, restSec: 90,
+      isTimed: false, isBodyweight: partId === 'bodyweight', defaultWeight: partId === 'bodyweight' ? 0 : 20,
+      countVolume: true, secondaryParts: []
+    });
   const initMode = getRecordMode(ex);
   const incLabelForMode = (m) => m === 'timed' ? '증량 단위 (초)' : (m === 'bodyweight' ? '증량 단위 (회)' : '증량 단위 (kg)');
   const secSet = new Set(Array.isArray(ex.secondaryParts) ? ex.secondaryParts : []);

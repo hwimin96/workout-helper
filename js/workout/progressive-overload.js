@@ -1,10 +1,10 @@
-export function makeSetId(prefix = 's') {
-  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-}
-
 import { getState, isLowerVol70ForDate } from '../storage.js';
 import { roundNum, formatSetRecord } from '../utils.js';
 import { getExerciseSessions } from './exercise-history.js';
+
+export function makeSetId(prefix = 's') {
+  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
 
 export function getLastCompletedSession(exId, beforeDateStr) {
   const st = getState();
